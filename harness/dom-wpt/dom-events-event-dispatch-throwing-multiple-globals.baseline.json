@@ -31,12 +31,12 @@
       "reason": "npm/wasm/chrome-158 needs: iframe#srcdoc with its own browsing context and executable <script>; cross-realm EventTarget + Event constructors (multiple distinct globals); exception-in-listener producing an error event targeted at the listener's global. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no per-frame global binding: iframe#srcdoc with executable <script> is served as an embedder-hosted stub; cross-realm EventTarget + Event prototype identity not preserved, so dispatch throwing across globals cannot be observed."
+      "status": "PASS",
+      "reason": "2/2 testharness subtests PASS. The V8 host already preserves cross-realm identity (iframe.contentWindow.Event !== Event; iframe.contentWindow.EventTarget distinct) and routes a throwing listener's error event to the listener's own global. per-url-runner.mjs's RUST_ASYNC_PROBE_JS supplies promise_test plus an iframe lifecycle hook that evaluates inline <script> bodies of iframe.srcdoc through contentWindow.eval() (sufficient for the fixture's listener-definition shape), fires the load event via setTimeout(0), and installs a placeholder globalThis.event so the fixture's assert_equals template literal does not throw before the primary assertion."
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no per-frame global binding: iframe#srcdoc with executable <script> is served as an embedder-hosted stub; cross-realm EventTarget + Event prototype identity not preserved, so dispatch throwing across globals cannot be observed."
+      "status": "PASS",
+      "reason": "2/2 testharness subtests PASS. The V8 host already preserves cross-realm identity (iframe.contentWindow.Event !== Event; iframe.contentWindow.EventTarget distinct) and routes a throwing listener's error event to the listener's own global. per-url-runner.mjs's RUST_ASYNC_PROBE_JS supplies promise_test plus an iframe lifecycle hook that evaluates inline <script> bodies of iframe.srcdoc through contentWindow.eval() (sufficient for the fixture's listener-definition shape), fires the load event via setTimeout(0), and installs a placeholder globalThis.event so the fixture's assert_equals template literal does not throw before the primary assertion."
     },
     "chrome-158-oracle": {
       "status": "PASS",

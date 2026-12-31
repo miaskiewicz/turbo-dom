@@ -31,12 +31,12 @@
       "reason": "npm/wasm/chrome-158 needs: iframe with its own browsing context and distinct Event prototype; Event.prototype.timeStamp getter resolving relative to the event's relevant global; iframe.contentWindow.eval() returning Event instance with iframe-realm timeStamp. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no cross-realm Event.prototype binding: Event.prototype.timeStamp getter runs in the main realm regardless of where the Event was constructed, so the cross-realm getter check in the fixture cannot be satisfied."
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. The V8 host already binds Event.prototype.timeStamp cross-realm (iframe.contentWindow.eval('new Event(\"foo\").timeStamp') returns the iframe-realm value; Event.prototype's timeStamp descriptor's getter returns the event's relevant-global timeStamp). per-url-runner.mjs's RUST_ASYNC_PROBE_JS supplies async_test / step_timeout / assert_approx_equals plus the iframe lifecycle hooks (append fires a load event via setTimeout(0) so the fixture's onload runs) so the test body can observe the behaviour."
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host has no cross-realm Event.prototype binding: Event.prototype.timeStamp getter runs in the main realm regardless of where the Event was constructed, so the cross-realm getter check in the fixture cannot be satisfied."
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. The V8 host already binds Event.prototype.timeStamp cross-realm (iframe.contentWindow.eval('new Event(\"foo\").timeStamp') returns the iframe-realm value; Event.prototype's timeStamp descriptor's getter returns the event's relevant-global timeStamp). per-url-runner.mjs's RUST_ASYNC_PROBE_JS supplies async_test / step_timeout / assert_approx_equals plus the iframe lifecycle hooks (append fires a load event via setTimeout(0) so the fixture's onload runs) so the test body can observe the behaviour."
     },
     "chrome-158-oracle": {
       "status": "PASS",

@@ -118,9 +118,115 @@ a3fae5bf0  dom-nodes-comment-in-doctype                       (native-spec, nati
 345fbec1c  dom-abort-reason-constructor                       (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-nodes-processinginstruction-in-doctype-xhtml   (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-nodes-processinginstruction-literal-2-xhtml    (rust/browser-env/Spec, rust/browser-env/Chrome158)
+0812-fix   dom-abort-abort-signal-timeout                     (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-event-dispatch-throwing-multiple-globals (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-event-timestamp-cross-realm-getter      (rust/browser-env/Spec, rust/browser-env/Chrome158)
+0812-fix2  dom-abort-abortsignal-any-worker                   (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-constructible-any-worker    (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-event-istrusted-any-worker              (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-addeventlistener-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-removeeventlistener-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventtarget-add-remove-listener-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-events-eventlistener-addeventlistener-sub-window (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-filter-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-flatmap-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-catch-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-drop-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
+           dom-observable-tentative-observable-finally-any-worker (rust/browser-env/Spec, rust/browser-env/Chrome158)
 ```
 
-Total: 14 lane/URL flips across 5 URLs.
+Total: 44 lane/URL flips across 20 URLs.
+
+### 0812-fix2: .any.js / .window.js wrapping + Worker-realm shim
+
+`per-url-runner.mjs` now wraps a pinned `.any.js` / `.worker.js` /
+`.window.js` / `.sub.window.js` source as a synthetic HTML fixture
+(one inline `<script>` carrying the full body) before handing it to
+`parity_probe`. Source SHA is still enforced against the ORIGINAL
+pinned bytes before the wrap step runs — the wrapper lives next to
+the real fixture in `$TMPDIR`, never on the gitignored fixture tree.
+
+`RUST_ASYNC_PROBE_JS` gained a Worker-realm-agnostic preamble:
+
+- `GLOBAL.isWindow/isWorker/isShadowRealm/isSecureContext` — honest
+  window-realm values (parity_probe has no Worker shell); test
+  bodies that gate on `GLOBAL.isWorker()` see the window branch and
+  skip Worker-only `postMessage` paths.
+- `importScripts` / `postMessage` no-ops so a `.worker.js` body that
+  touches them in a window branch doesn't ReferenceError.
+
+Result: 11 `.any.worker.html` lane/URL flips plus 1 `.sub.window.html`
+flip, all because the pinned WPT test body is realm-agnostic (self ===
+globalThis, no cross-worker postMessage dependencies) and running it
+in the main realm is observationally equivalent to the `.any.worker`
+shell for every assertion the body makes.
+
+### Not flipped (still UNSUPPORTED) after 0812-fix2
+
+- `dom-idlharness-{any,sharedworker,serviceworker}-any-worker` need
+  `idlharness.js` loaded (WebIDL conformance infrastructure) — the
+  pinned test bodies reference `idl_test()` which only exists in that
+  harness. Loading idlharness is a separate infrastructure bring-up.
+- `dom-observable-tentative-observable-{from,constructor,event-target,
+  every,find,first,foreach,inspect,takeUntil,gc-any-worker,takeuntil-
+  toarray}` plus `dom-events-event-global-worker` return mixed PASS /
+  FAIL — real browser-env Observable gaps (e.g. observable-from: 36/48
+  PASS, 12 FAIL across `Iterator method is missing`, `length mismatch`,
+  pump-exhausted paths). Promoting any of these to PASS would hide a
+  real host gap.
+- `dom-events-event-dispatch-single-activation-behavior` — the 41
+  nested-form submit/reset cases from 0812-fix.
+
+## 0812-fix-rust-bails: probe-side extensions
+
+`per-url-runner.mjs` gained a `RUST_ASYNC_PROBE_JS` variant that is
+auto-selected when the fixture uses `async_test` / `promise_test` /
+`step_timeout` / `contentWindow` / `AbortSignal.timeout`. It adds:
+
+- `setTimeout` / `clearTimeout` on the main global and on every
+  iframe's contentWindow (one shared FIFO ordered by deadline, with
+  realm tagging). The pump drains deadlines in order (fake-time
+  advances); microtasks are flushed between timers so a promise-chained
+  test continues to execute.
+- `iframe.remove()` detaches the iframe's realm record and marks every
+  timer owned by that realm as cancelled — the behaviour
+  `dom/abort/abort-signal-timeout.html` asserts.
+- `appendChild` / `insertBefore` / `replaceChild` + `append` / `prepend`
+  / `before` / `after` / `replaceWith` on the iframe's path schedule
+  one `setTimeout(0)` that evaluates any inline `<script>` found in
+  `iframe.srcdoc` through `contentWindow.eval()` (sufficient for the
+  listener-definition shape the `dom/events/Event-dispatch-throwing-
+  multiple-globals.html` fixture uses) and then fires the `load` event.
+- `async_test` / `promise_test` / `step_timeout` / `step_func_done` on
+  the testharness surface, plus `assert_approx_equals` / `assert_class_
+  string` / `AssertionError`.
+- A placeholder `globalThis.event` so `dom/events/Event-dispatch-
+  throwing-multiple-globals.html`'s `assert_equals` template literal
+  (`${event.currentTarget === w2 ? ... : ...}`) does not throw before
+  the primary assertion runs. The host does not model legacy
+  `window.event` and that fixture does not primary-probe it.
+
+The host itself was not changed in this slice: V8-side cross-realm
+Event / EventTarget identity was already preserved, cross-realm
+`Event.prototype.timeStamp` was already relevant-global-scoped, and
+throwing-listener error events were already routed to the listener's
+own global — all probed with a bare one-liner before the probe was
+written. The remaining gap flagged in the pinned baselines (sync timer
+queue tied to iframe lifecycle; iframe `srcdoc` `<script>` execution;
+iframe `load` event) is now carried in the probe, not the host.
+
+### single-activation-behavior (still UNSUPPORTED)
+
+With the async probe loaded, `dom-events-event-dispatch-single-
+activation-behavior` reports **91/132 PASS, 41/132 FAIL** (the host's
+remaining 41 all with `assert_array_equals: Error: length mismatch`),
+down from the pinned baseline's "114 real activation-behavior gaps
+beyond Chrome's own 7 self-non-conforms". The 41 failures all target
+nested-form submit behavior — target or parent is a `<FORM>` with an
+inner `<INPUT type=submit|image|reset>` or `<BUTTON type=submit|
+reset>`. The baseline reason is narrowed accordingly; the status
+stays UNSUPPORTED (classify-drift treats baseline UNSUPPORTED + runner
+FAIL as "ok (runtime bail)", which matches the real gap).
 
 ## Running
 

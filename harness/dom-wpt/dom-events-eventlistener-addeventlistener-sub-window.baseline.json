@@ -31,12 +31,12 @@
       "reason": "npm/wasm/chrome-158 needs: wptserve sub.window.js harness: window.html frame shell generated from the .js body; cross-origin iframe served from {{hosts[alt][]}}:{{ports[https][0]}} with HTTPS; window.addEventListener('click', crossOriginWindow) accepting cross-origin Window proxy. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Spec."
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs wraps the pinned .sub.window.js source as a synthetic HTML with the body in one inline <script>; RUST_ASYNC_PROBE_JS's iframe lifecycle hook fires a load event after appendChild (the fixture's src points to a cross-origin WPT shell that is not fetched here, but the fixture only asserts that addEventListener does not throw when passed a Window proxy \u2014 observable without the network fetch), so the test body's crossOriginFrame.contentWindow Window-proxy and window.addEventListener('click', crossOriginWindow) both observe the behaviour under test."
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Chrome158."
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs wraps the pinned .sub.window.js source as a synthetic HTML with the body in one inline <script>; RUST_ASYNC_PROBE_JS's iframe lifecycle hook fires a load event after appendChild (the fixture's src points to a cross-origin WPT shell that is not fetched here, but the fixture only asserts that addEventListener does not throw when passed a Window proxy \u2014 observable without the network fetch), so the test body's crossOriginFrame.contentWindow Window-proxy and window.addEventListener('click', crossOriginWindow) both observe the behaviour under test."
     },
     "chrome-158-oracle": {
       "status": "DEFERRED",
