@@ -168,6 +168,7 @@ pub use text_ranges::{SourceRangeBox, TextGeometryError};
 
 /// A stable identity from the caller's source tree, independent of its position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct SourceId(pub u64);
 
 /// A node identity at a path in this immutable forest (root index, child index,

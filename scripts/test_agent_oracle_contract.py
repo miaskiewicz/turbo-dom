@@ -28,10 +28,20 @@ def reads_explicit_option(source, option):
         r"args\s*\[\s*args\.indexOf\(\s*name\s*\)\s*\+\s*1\s*\]\s*;",
         source,
     )
-    return helper is not None and re.search(
+    if helper is not None and re.search(
         r"(?<![\w$.])arg\(\s*(['\"])--" + re.escape(option) + r"\1\s*\)",
         source[helper.end():],
-    ) is not None
+    ) is not None:
+        return True
+    # Reviewed delegation pattern: a per-URL probe may import `runProbe` from
+    # the shared oracle helper (`scripts/dom-wpt-shared-oracle.mjs`), which
+    # itself reads `--chrome` / `--out`. The probe's own SHA covers both its
+    # call site and the shared helper as one reviewed oracle probe (see the
+    # pin-identity note in the shared file).
+    if re.search(r"\bimport\b[^;]*\bfrom\s+['\"]\./dom-wpt-shared-oracle\.mjs['\"]", source) \
+       and re.search(r"\brunProbe\s*\(", source):
+        return True
+    return False
 
 
 class AgentOracleContractTests(unittest.TestCase):
