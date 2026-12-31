@@ -1,4 +1,5 @@
 {
+  "scripts/dom-wpt-batch-39-chrome-control.mjs": "4fd2150e052288f8262096684a5c79ed41f9dd202b6991bba745c5f55ecf1435",
   "scripts/dom-nodes-namespaced-attribute-mutations-chrome-control.mjs": "63df4cd2bb5809a6619e395452147be51af4d421a5cb9326fe9907741c2b88e5",
   "scripts/dom-wpt-batch-31-chrome-control.mjs": "2040527b791b263ff264c2f19fd4f1f99c137aaa6bdefd5e96d8adfb6b009e7d",
   "scripts/wpt-batch-02-chrome-control.mjs": "396dd296017866ad6360953cec4c8fc4c24d820330af92b32e3c1feaeaaf07c0",
