@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/ranges/Range-expand-shadow.tentative.html",
+  "source": "dom/ranges/Range-expand-shadow.tentative.html",
+  "sha256": "b50a5539f91aaf7bb60eb8812c56ecf25d20e7da9d5ffffd1793fbf71357d868",
+  "bytes": 5842,
+  "relativeResources": [],
+  "description": "Range.expand() (Blink non-standard API) must not cross declarative shadow roots; tentative upstream test"
+}

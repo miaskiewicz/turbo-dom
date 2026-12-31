@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/ranges/Range-expand-shadow.tentative.html",
+  "source": "dom/ranges/Range-expand-shadow.tentative.html",
+  "sourceSha256": "b50a5539f91aaf7bb60eb8812c56ecf25d20e7da9d5ffffd1793fbf71357d868",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "playwrightCoreVersion": "1.64.1-flashwright.12",
+  "capturedAt": "2026-12-31T01:21:22.950Z",
+  "harnessCompletion": {
+    "status": "OK",
+    "message": ""
+  },
+  "summary": {
+    "pass": 13,
+    "fail": 0,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition": 0,
+    "total": 13
+  },
+  "results": [
+    {
+      "name": "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('word') after shadow host does not enter shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('sentence') after shadow host does not enter shadow tree",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('word') starting inside shadow root does not escape to document",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('sentence') starting inside shadow root does not escape to document",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('block') starting inside shadow root does not escape to document",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand('document') starting inside shadow root does not escape to document",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "Range.expand(\"word\") when document has display:none does not crash",
+      "status": "PASS",
+      "message": ""
+    }
+  ]
+}

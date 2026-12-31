@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html",
+  "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+  "sourceSha256": "bcf153322a5ed7480b907513aeb9e6467d303de726175d30164b59bfc203e4d6",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "playwrightCoreVersion": "1.64.1-flashwright.12",
+  "capturedAt": "2026-12-31T01:21:17.961Z",
+  "harnessCompletion": {
+    "status": "OK",
+    "message": ""
+  },
+  "summary": {
+    "pass": 2,
+    "fail": 4,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition": 0,
+    "total": 6
+  },
+  "results": [
+    {
+      "name": "stopPropagation in a capture handler on Element cancels bubble handlers on the same target",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+      "status": "FAIL",
+      "message": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+    },
+    {
+      "name": "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+      "status": "FAIL",
+      "message": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+    },
+    {
+      "name": "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+      "status": "FAIL",
+      "message": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+    },
+    {
+      "name": "stopPropagation in a capture handler on Document cancels bubble handlers on the same target",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "stopPropagation in a capture message handler on Window cancels bubble message handlers for postMessage()",
+      "status": "FAIL",
+      "message": "assert_not_equals: stopPropagation in the capture handler should have canceled this bubble handler. got disallowed value \"stopPropagation-cancel-bubbling-0.92356371567933\""
+    }
+  ]
+}

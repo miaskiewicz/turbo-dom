@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/EventListener-handleEvent.html",
+  "source": "dom/events/EventListener-handleEvent.html",
+  "sha256": "6e70daac4ad17084d097fcddfe3a2e3c0246eebe6541b3ed44accfcf39d8d12d",
+  "bytes": 2969,
+  "relativeResources": [],
+  "description": "EventListener.handleEvent member resolution and this-binding; interoperable callable fallback"
+}

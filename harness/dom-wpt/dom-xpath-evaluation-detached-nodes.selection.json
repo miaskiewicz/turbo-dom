@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/xpath-evaluation-detached-nodes.html",
+  "source": "dom/xpath-evaluation-detached-nodes.html",
+  "sha256": "d7e39aca20ae7bf35c88549fdfb47bafd98e443f53b7b716ff9b0222c2a2c409",
+  "bytes": 13946,
+  "relativeResources": [],
+  "description": "XPathEvaluator.evaluate over detached attributes and disconnected subtrees; ORDERED_NODE_SNAPSHOT_TYPE semantics"
+}
