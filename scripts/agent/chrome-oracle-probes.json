@@ -288,5 +288,13 @@
   "scripts/wpt-batch-08-chrome-control.mjs": "8cc3afa40f4dc5b54ea9bfa790b5bb509d90ca5e716fb3031b884c66ca036d9d",
   "scripts/wpt-batch-07-chrome-control.mjs": "0e9dcb2a80d9a145466cba58e29762bfbb289e3dcd3ad09c318db18334cc992a",
   "scripts/wpt-batch-03-moveBefore-chrome-control.mjs": "49249ba03ed2ae5a52c3ed6c77d74ef4f0b7c2f1ab72b4cb76011eaa2f5d4bde",
-  "scripts/wpt-batch-04-chrome-control.mjs": "7573bf6d8c3c254caefadcff1f89bee7e244c1d3a1dc60c8a3080ea1c2e094d8"
+  "scripts/wpt-batch-04-chrome-control.mjs": "7573bf6d8c3c254caefadcff1f89bee7e244c1d3a1dc60c8a3080ea1c2e094d8",
+  "scripts/dom-events-event-listener-not-fully-active-navigated-chrome-control.mjs": "ffa25c8198805326621a2f8b5658bcef61a68f693379e48826f43a6b4e700bbd",
+  "scripts/dom-events-event-listener-not-fully-active-target-chrome-control.mjs": "cdf7a66d54e6f5a9314853749b53925ad1a32163cfd99e3e9b29248575dec6ce",
+  "scripts/dom-nodes-document-base-url-not-live-window-chrome-control.mjs": "1078668dba1327eb22002795d7b24caa82eeaa1ff7bc1fdf08087fb2c9c65d57",
+  "scripts/dom-nodes-document-characterset-normalization-1-chrome-control.mjs": "e5de292044326e8e769d506eccac6ed11ee58511751e173e6fcd6ac82d45f842",
+  "scripts/dom-nodes-document-characterset-normalization-2-chrome-control.mjs": "b9516c1b9ec1d419e4efc79ac71e6155a58b09941020e0f99f1625312a74ccc4",
+  "scripts/dom-nodes-document-clonenode-about-base-url-relative-window-chrome-control.mjs": "f5f1e428fabcd87aeb12a471e01640e9f71ae82295140e94a1cef09ab7ff123f",
+  "scripts/dom-nodes-document-clonenode-about-base-url-window-chrome-control.mjs": "e79486c21fa2701c4c2b0c70a9c9eae9686d2fe7b6f8c529fc349776b17d91ef",
+  "scripts/dom-nodes-document-url-chrome-control.mjs": "cc439bf9b216a89bbe6a4ea7ba04a2143fa3b6aed09f6b90ea18b4606bcf9dd8"
 }
