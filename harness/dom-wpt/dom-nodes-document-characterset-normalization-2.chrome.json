@@ -1,0 +1,1732 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-characterset-normalization-2.chrome",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-characterSet-normalization-2.html",
+  "source": "dom/nodes/Document-characterSet-normalization-2.html",
+  "oracle": {
+    "schema": 1,
+    "id": "dom-wpt:/dom/nodes/Document-characterSet-normalization-2.html",
+    "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "chrome": {
+      "version": "158.0.8127.88",
+      "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "url": "/dom/nodes/Document-characterSet-normalization-2.html",
+    "target": "http://127.0.0.1:54718/dom/nodes/Document-characterSet-normalization-2.html",
+    "timedOut": false,
+    "harnessStatus": {
+      "status": 0,
+      "message": null
+    },
+    "subtests": [
+      {
+        "name": "Name \"KOI8-R\" has label \"cskoi8r\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"cskoi8r\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"cskoi8r\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8-r\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8-r\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8-r\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8_r\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8_r\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-R\" has label \"koi8_r\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-R\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-U\" has label \"koi8-ru\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-U\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-U\" has label \"koi8-ru\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-U\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-U\" has label \"koi8-ru\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-U\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-U\" has label \"koi8-u\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-U\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-U\" has label \"koi8-u\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-U\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"KOI8-U\" has label \"koi8-u\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"KOI8-U\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"mac\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"mac\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"mac\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"csmacintosh\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"csmacintosh\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"csmacintosh\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"macintosh\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"macintosh\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"macintosh\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"x-mac-roman\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"x-mac-roman\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"macintosh\" has label \"x-mac-roman\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"macintosh\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"dos-874\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"dos-874\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"dos-874\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso-8859-11\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso-8859-11\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso-8859-11\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso8859-11\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso8859-11\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso8859-11\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso885911\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso885911\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"iso885911\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"tis-620\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"tis-620\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"tis-620\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"windows-874\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"windows-874\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-874\" has label \"windows-874\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-874\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"cp1250\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"cp1250\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"cp1250\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"windows-1250\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"windows-1250\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"windows-1250\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"x-cp1250\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"x-cp1250\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1250\" has label \"x-cp1250\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1250\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"cp1251\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"cp1251\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"cp1251\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"windows-1251\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"windows-1251\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"windows-1251\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"x-cp1251\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"x-cp1251\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1251\" has label \"x-cp1251\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1251\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ansi_x3.4-1968\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ansi_x3.4-1968\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ansi_x3.4-1968\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ascii\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ascii\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ascii\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"cp1252\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"cp1252\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"cp1252\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"cp819\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"cp819\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"cp819\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"csisolatin1\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"csisolatin1\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"csisolatin1\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ibm819\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ibm819\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"ibm819\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso-8859-1\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso-8859-1\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso-8859-1\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso-ir-100\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso-ir-100\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso-ir-100\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso8859-1\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso8859-1\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso8859-1\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso88591\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso88591\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso88591\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso_8859-1\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso_8859-1\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso_8859-1\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso_8859-1:1987\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso_8859-1:1987\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"iso_8859-1:1987\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"l1\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"l1\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"l1\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"latin1\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"latin1\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"latin1\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"us-ascii\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"us-ascii\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"us-ascii\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"windows-1252\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"windows-1252\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"windows-1252\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"x-cp1252\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"x-cp1252\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"x-cp1252\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"x-user-defined\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"x-user-defined\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1252\" has label \"x-user-defined\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1252\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"cp1253\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"cp1253\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"cp1253\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"windows-1253\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"windows-1253\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"windows-1253\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"x-cp1253\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"x-cp1253\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1253\" has label \"x-cp1253\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1253\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"cp1254\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"cp1254\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"cp1254\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"csisolatin5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"csisolatin5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"csisolatin5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso-8859-9\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso-8859-9\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso-8859-9\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso-ir-148\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso-ir-148\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso-ir-148\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso8859-9\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso8859-9\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso8859-9\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso88599\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso88599\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso88599\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso_8859-9\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso_8859-9\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso_8859-9\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso_8859-9:1989\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso_8859-9:1989\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"iso_8859-9:1989\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"l5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"l5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"l5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"latin5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"latin5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"latin5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"windows-1254\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"windows-1254\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"windows-1254\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"x-cp1254\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"x-cp1254\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1254\" has label \"x-cp1254\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1254\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"cp1255\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"cp1255\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"cp1255\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"windows-1255\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"windows-1255\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"windows-1255\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"x-cp1255\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"x-cp1255\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1255\" has label \"x-cp1255\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1255\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"cp1256\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"cp1256\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"cp1256\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"windows-1256\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"windows-1256\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"windows-1256\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"x-cp1256\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"x-cp1256\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1256\" has label \"x-cp1256\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1256\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"cp1257\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"cp1257\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"cp1257\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"windows-1257\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"windows-1257\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"windows-1257\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"x-cp1257\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"x-cp1257\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1257\" has label \"x-cp1257\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1257\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"cp1258\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"cp1258\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"cp1258\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"windows-1258\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"windows-1258\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"windows-1258\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"x-cp1258\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"x-cp1258\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"windows-1258\" has label \"x-cp1258\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"windows-1258\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"x-mac-cyrillic\" has label \"x-mac-cyrillic\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"x-mac-cyrillic\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"x-mac-cyrillic\" has label \"x-mac-cyrillic\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"x-mac-cyrillic\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"x-mac-cyrillic\" has label \"x-mac-cyrillic\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"x-mac-cyrillic\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"x-mac-cyrillic\" has label \"x-mac-ukrainian\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"x-mac-cyrillic\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"x-mac-cyrillic\" has label \"x-mac-ukrainian\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"x-mac-cyrillic\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"x-mac-cyrillic\" has label \"x-mac-ukrainian\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"x-mac-cyrillic\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"chinese\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"chinese\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"chinese\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"csgb2312\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"csgb2312\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"csgb2312\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"csiso58gb231280\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"csiso58gb231280\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"csiso58gb231280\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb2312\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb2312\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb2312\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb_2312\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb_2312\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb_2312\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb_2312-80\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb_2312-80\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gb_2312-80\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gbk\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gbk\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"gbk\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"iso-ir-58\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"iso-ir-58\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"iso-ir-58\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"x-gbk\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"x-gbk\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"GBK\" has label \"x-gbk\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"GBK\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"gb18030\" has label \"gb18030\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"gb18030\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"gb18030\" has label \"gb18030\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"gb18030\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"gb18030\" has label \"gb18030\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"gb18030\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"big5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"big5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"big5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"big5-hkscs\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"big5-hkscs\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"big5-hkscs\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"cn-big5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"cn-big5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"cn-big5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"csbig5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"csbig5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"csbig5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"x-x-big5\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"x-x-big5\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Big5\" has label \"x-x-big5\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Big5\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"cseucpkdfmtjapanese\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"cseucpkdfmtjapanese\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"cseucpkdfmtjapanese\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"euc-jp\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"euc-jp\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"euc-jp\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"x-euc-jp\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"x-euc-jp\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-JP\" has label \"x-euc-jp\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"ISO-2022-JP\" has label \"csiso2022jp\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"ISO-2022-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"ISO-2022-JP\" has label \"csiso2022jp\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"ISO-2022-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"ISO-2022-JP\" has label \"csiso2022jp\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"ISO-2022-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"ISO-2022-JP\" has label \"iso-2022-jp\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"ISO-2022-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"ISO-2022-JP\" has label \"iso-2022-jp\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"ISO-2022-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"ISO-2022-JP\" has label \"iso-2022-jp\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"ISO-2022-JP\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"csshiftjis\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"csshiftjis\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"csshiftjis\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"ms932\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"ms932\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"ms932\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"ms_kanji\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"ms_kanji\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"ms_kanji\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"shift-jis\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"shift-jis\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"shift-jis\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"shift_jis\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"shift_jis\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"shift_jis\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"sjis\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"sjis\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"sjis\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"windows-31j\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"windows-31j\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"windows-31j\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"x-sjis\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"x-sjis\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"Shift_JIS\" has label \"x-sjis\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"Shift_JIS\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"cseuckr\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"cseuckr\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"cseuckr\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"csksc56011987\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"csksc56011987\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"csksc56011987\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"euc-kr\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"euc-kr\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"euc-kr\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"iso-ir-149\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"iso-ir-149\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"iso-ir-149\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"korean\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"korean\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"korean\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ks_c_5601-1987\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ks_c_5601-1987\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ks_c_5601-1987\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ks_c_5601-1989\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ks_c_5601-1989\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ks_c_5601-1989\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ksc5601\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ksc5601\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ksc5601\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ksc_5601\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ksc_5601\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"ksc_5601\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"windows-949\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"windows-949\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"EUC-KR\" has label \"windows-949\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"EUC-KR\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"csiso2022kr\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"csiso2022kr\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"csiso2022kr\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"hz-gb-2312\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"hz-gb-2312\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"hz-gb-2312\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-cn\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-cn\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-cn\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-cn-ext\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-cn-ext\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-cn-ext\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-kr\" (characterSet)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-kr\" (inputEncoding)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      },
+      {
+        "name": "Name \"replacement\" has label \"iso-2022-kr\" (charset)",
+        "status": 1,
+        "message": "assert_equals: expected \"replacement\" but got \"UTF-8\""
+      }
+    ],
+    "subtestRollup": {
+      "1": 339
+    },
+    "consoleMessages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "pageErrors": []
+  },
+  "wptServeSubstituteCaveat": "same encoding.py caveat as -1.",
+  "probe": "scripts/dom-nodes-document-characterset-normalization-2-chrome-control.mjs"
+}

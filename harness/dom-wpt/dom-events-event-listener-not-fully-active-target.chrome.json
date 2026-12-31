@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "id": "dom-events-event-listener-not-fully-active-target.chrome",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-listener-not-fully-active-target.html",
+  "source": "dom/events/event-listener-not-fully-active-target.html",
+  "oracle": {
+    "schema": 1,
+    "id": "dom-wpt:/dom/events/event-listener-not-fully-active-target.html",
+    "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "chrome": {
+      "version": "158.0.8127.88",
+      "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "url": "/dom/events/event-listener-not-fully-active-target.html",
+    "target": "http://127.0.0.1:54697/dom/events/event-listener-not-fully-active-target.html",
+    "timedOut": false,
+    "harnessStatus": {
+      "status": 0,
+      "message": null
+    },
+    "subtests": [
+      {
+        "name": "EventTarget created in a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "EventTarget created in a removed iframe, with an event from that iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "EventTarget created in a removed iframe, with a listener added after removal",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "dispatchEvent() on an EventTarget in a removed iframe returns true",
+        "status": 1,
+        "message": "assert_true: expected true got false"
+      },
+      {
+        "name": "Dispatch still happens for an EventTarget in a removed iframe, only the listeners are skipped",
+        "status": 1,
+        "message": "assert_equals: target expected object \"[object EventTarget]\" but got null"
+      },
+      {
+        "name": "handleEvent is not looked up for an EventTarget in a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Removing the iframe from within a listener skips the remaining listeners on the same target",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Removing the iframe during the capture phase skips the remaining objects in the event path",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Window of a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Document of a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Element of a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Event handler IDL attribute on an element in a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Compiled event handler content attribute on an element in a removed iframe",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "AbortSignal from a removed iframe is still aborted",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Abort listeners on an AbortSignal from a removed iframe do not run",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "It is the target's global that matters, not the event's",
+        "status": 0,
+        "message": null
+      }
+    ],
+    "subtestRollup": {
+      "0": 14,
+      "1": 2
+    },
+    "consoleMessages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "pageErrors": []
+  },
+  "wptServeSubstituteCaveat": "self-contained test; wpt-serve substitute is byte-equivalent to wpt-serve for this URL.",
+  "probe": "scripts/dom-events-event-listener-not-fully-active-target-chrome-control.mjs"
+}

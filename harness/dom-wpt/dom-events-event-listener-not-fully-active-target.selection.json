@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "dom-events-event-listener-not-fully-active-target.selection",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-listener-not-fully-active-target.html",
+  "source": "dom/events/event-listener-not-fully-active-target.html",
+  "pinnedResources": [
+    {
+      "path": "dom/events/event-listener-not-fully-active-target.html",
+      "gitBlob": "ece406c4643b73ed01702709f805b1eda6b0d6b3",
+      "sha256": "c31ceab8d2d9be6ed3579bb367e66b5351247b2f3f786fad961ed79823cc5f53",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/events/event-listener-not-fully-active-target.html",
+      "bytes": 8138
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharness.js",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharnessreport.js",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/events/resources/not-fully-active-helpers.js",
+      "gitBlob": "820fa01a8afcbaeec11293fb6dda4fff2a093554",
+      "sha256": "6576255280fe3743aae996e592ed96ef123dabf7caed74a64d44d7f16fdaf3e0",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/events/resources/not-fully-active-helpers.js",
+      "bytes": 1205
+    }
+  ]
+}

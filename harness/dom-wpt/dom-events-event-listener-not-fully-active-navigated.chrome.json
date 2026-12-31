@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "dom-events-event-listener-not-fully-active-navigated.chrome",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-listener-not-fully-active-navigated.html",
+  "source": "dom/events/event-listener-not-fully-active-navigated.html",
+  "oracle": {
+    "schema": 1,
+    "id": "dom-wpt:/dom/events/event-listener-not-fully-active-navigated.html",
+    "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "chrome": {
+      "version": "158.0.8127.88",
+      "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "url": "/dom/events/event-listener-not-fully-active-navigated.html",
+    "target": "http://127.0.0.1:54693/dom/events/event-listener-not-fully-active-navigated.html",
+    "timedOut": false,
+    "harnessStatus": {
+      "status": 0,
+      "message": null
+    },
+    "subtests": [
+      {
+        "name": "Targets in a document that its iframe has navigated away from",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot destructure property 'document' of 'window.frameAPI' as it is undefined.\""
+      },
+      {
+        "name": "Targets in a nested iframe whose parent document is no longer fully active",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot destructure property 'document' of 'window.frameAPI' as it is undefined.\""
+      },
+      {
+        "name": "Targets in a nested iframe whose parent iframe was removed",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot destructure property 'document' of 'window.frameAPI' as it is undefined.\""
+      }
+    ],
+    "subtestRollup": {
+      "1": 3
+    },
+    "consoleMessages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "pageErrors": []
+  },
+  "wptServeSubstituteCaveat": "scripts/dom-wpt-shared-oracle.mjs stubs wpt-serve with a static server; frameURL = resources/not-fully-active-frame.html is missing at the pin (closure-gap) so the test encounters 404s \u2014 the recorded Chrome 158 failures are what Chrome reports with that gap in place, not what it would report against a full wpt-serve.",
+  "probe": "scripts/dom-events-event-listener-not-fully-active-navigated-chrome-control.mjs"
+}

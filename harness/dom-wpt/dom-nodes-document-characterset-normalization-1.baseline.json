@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-characterset-normalization-1.baseline",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-characterSet-normalization-1.html",
+  "source": "dom/nodes/Document-characterSet-normalization-1.html",
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: iframe contentDocument.characterSet/inputEncoding/charset are honest stubs; no HTTP server, no byte-encoding <meta> normalization, no iframe load cycle."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: iframe contentDocument.characterSet/inputEncoding/charset are honest stubs; no HTTP server, no byte-encoding <meta> normalization, no iframe load cycle."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: iframe contentDocument.characterSet/inputEncoding/charset are honest stubs; no HTTP server, no byte-encoding <meta> normalization, no iframe load cycle."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: iframe contentDocument.characterSet/inputEncoding/charset are honest stubs; no HTTP server, no byte-encoding <meta> normalization, no iframe load cycle."
+    },
+    "rust/browser-env/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "browser-env has no HTTP client, no wpt-serve .py handler integration, no encoding.py execution; iframe navigation to an encoding handler is not modelled."
+    },
+    "rust/browser-env/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "browser-env has no HTTP client, no wpt-serve .py handler integration, no encoding.py execution; iframe navigation to an encoding handler is not modelled."
+    }
+  },
+  "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",
+  "chrome158OracleRef": "dom-nodes-document-characterset-normalization-1.chrome.json"
+}
