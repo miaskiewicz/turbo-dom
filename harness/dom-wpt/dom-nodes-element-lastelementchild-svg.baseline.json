@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 7,
+  "url": "/dom/nodes/Element-lastElementChild-svg.svg",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": {
+    "role": "permanent regression gate",
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "baselineChangeIsOneCommitWithImplementation": true
+  },
+  "npmLanes": {
+    "native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "No application/xhtml+xml / image/svg+xml document route in src/runtime/. turbo-dom-parser (native addon + wasm) parses text/html only via html5ever."
+    },
+    "native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "No application/xhtml+xml / image/svg+xml document route in src/runtime/. turbo-dom-parser (native addon + wasm) parses text/html only via html5ever."
+    },
+    "wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "No application/xhtml+xml / image/svg+xml document route in src/runtime/. turbo-dom-parser (native addon + wasm) parses text/html only via html5ever."
+    },
+    "wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "No application/xhtml+xml / image/svg+xml document route in src/runtime/. turbo-dom-parser (native addon + wasm) parses text/html only via html5ever."
+    }
+  },
+  "rustBrowserEnvLane": {
+    "status": "UNSUPPORTED",
+    "reason": "crates/turbo-dom-browser-env::parse_xml_document_units (xml-rs via crates/turbo-dom/src/rtdom/xml_documents.rs) can parse the source, but no batch-07 controller routes embedded testharness.js through it."
+  }
+}

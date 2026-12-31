@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "batch": 7,
+  "url": "/dom/nodes/Element-firstElementChild-entity.svg",
+  "source": "dom/nodes/Element-firstElementChild-entity.svg",
+  "sourceGitBlob": "3a20ea79ab0151c03f30db4f33454068ab4d0c8c",
+  "sourceSha256": "1362fc04a300a742456cb9e61d760567d536e42cce8de3ceb929ff28d16c3ec5",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/Element-firstElementChild-entity.svg",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "mime": "image/svg+xml",
+  "fileKind": "svg",
+  "hostGroups": [
+    "xml-mime"
+  ],
+  "prerequisites": [
+    "Original application/xhtml+xml/image/svg+xml/XML route and genuine product parser/doctype/entities/CDATA/namespaces; SAXES adapter gets no parser credit."
+  ],
+  "npmFourLanes": [
+    "native/spec",
+    "native/chrome-158",
+    "wasm/spec",
+    "wasm/chrome-158"
+  ],
+  "rustLane": "real browser-env V8 probe only after original host dependencies are present; otherwise explicit unsupported",
+  "resourceIds": [
+    {
+      "path": "dom/nodes/Element-firstElementChild-entity.svg",
+      "gitBlob": "3a20ea79ab0151c03f30db4f33454068ab4d0c8c",
+      "bytesRetained": true,
+      "sha256": "1362fc04a300a742456cb9e61d760567d536e42cce8de3ceb929ff28d16c3ec5"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytesRetained": true,
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytesRetained": true,
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}
