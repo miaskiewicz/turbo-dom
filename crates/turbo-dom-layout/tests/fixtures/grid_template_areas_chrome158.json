@@ -1,0 +1,208 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "6c549aac64b64b4c56bbe85646fa488df662c94909a2ba9688181e612d0029d4",
+  "cases": [
+    {
+      "id": "simple-2x2-full",
+      "areas": [
+        "\"a a\"",
+        "\"a a\""
+      ],
+      "rows": 2,
+      "cols": 2,
+      "query": "a",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 3,
+        "rowStart": 1,
+        "rowEnd": 3
+      }
+    },
+    {
+      "id": "simple-column-rect",
+      "areas": [
+        "\"a\"",
+        "\"a\""
+      ],
+      "rows": 2,
+      "cols": 1,
+      "query": "a",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 2,
+        "rowStart": 1,
+        "rowEnd": 3
+      }
+    },
+    {
+      "id": "three-cols-a",
+      "areas": [
+        "\"a b c\""
+      ],
+      "rows": 1,
+      "cols": 3,
+      "query": "a",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 2,
+        "rowStart": 1,
+        "rowEnd": 2
+      }
+    },
+    {
+      "id": "three-cols-b",
+      "areas": [
+        "\"a b c\""
+      ],
+      "rows": 1,
+      "cols": 3,
+      "query": "b",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 2,
+        "columnEnd": 3,
+        "rowStart": 1,
+        "rowEnd": 2
+      }
+    },
+    {
+      "id": "three-cols-c",
+      "areas": [
+        "\"a b c\""
+      ],
+      "rows": 1,
+      "cols": 3,
+      "query": "c",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 3,
+        "columnEnd": 4,
+        "rowStart": 1,
+        "rowEnd": 2
+      }
+    },
+    {
+      "id": "holy-grail-header",
+      "areas": [
+        "\"h h h\"",
+        "\"n m s\"",
+        "\"f f f\""
+      ],
+      "rows": 3,
+      "cols": 3,
+      "query": "h",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 4,
+        "rowStart": 1,
+        "rowEnd": 2
+      }
+    },
+    {
+      "id": "holy-grail-nav",
+      "areas": [
+        "\"h h h\"",
+        "\"n m s\"",
+        "\"f f f\""
+      ],
+      "rows": 3,
+      "cols": 3,
+      "query": "n",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 2,
+        "rowStart": 2,
+        "rowEnd": 3
+      }
+    },
+    {
+      "id": "holy-grail-main-wide",
+      "areas": [
+        "\"h h h\"",
+        "\"n m m\"",
+        "\"f f f\""
+      ],
+      "rows": 3,
+      "cols": 3,
+      "query": "m",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 2,
+        "columnEnd": 4,
+        "rowStart": 2,
+        "rowEnd": 3
+      }
+    },
+    {
+      "id": "holy-grail-foot",
+      "areas": [
+        "\"h h h\"",
+        "\"n m m\"",
+        "\"f f f\""
+      ],
+      "rows": 3,
+      "cols": 3,
+      "query": "f",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 4,
+        "rowStart": 3,
+        "rowEnd": 4
+      }
+    },
+    {
+      "id": "all-same-3x3",
+      "areas": [
+        "\"a a a\"",
+        "\"a a a\"",
+        "\"a a a\""
+      ],
+      "rows": 3,
+      "cols": 3,
+      "query": "a",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 4,
+        "rowStart": 1,
+        "rowEnd": 4
+      }
+    },
+    {
+      "id": "multi-row-with-dots",
+      "areas": [
+        "\"a .\"",
+        "\"a .\""
+      ],
+      "rows": 2,
+      "cols": 2,
+      "query": "a",
+      "chromeGridTemplateAreasValid": true,
+      "expectedLines": {
+        "columnStart": 1,
+        "columnEnd": 2,
+        "rowStart": 1,
+        "rowEnd": 3
+      }
+    },
+    {
+      "id": "non-rectangular-L",
+      "areas": [
+        "\"a a\"",
+        "\"a b\""
+      ],
+      "rows": 2,
+      "cols": 2,
+      "query": "a",
+      "chromeGridTemplateAreasValid": false,
+      "expectedLines": null
+    }
+  ]
+}
