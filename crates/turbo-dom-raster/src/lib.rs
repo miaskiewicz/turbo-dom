@@ -26,6 +26,13 @@ mod capture_resources;
 pub use capture_resources::{capture_resources, CaptureResources, ImageMetadata};
 mod border_pixels;
 mod canvas_image_data;
+/// Straight-alpha ↔ premultiplied-alpha byte round-trip for the canvas
+/// backing (Skia's `SkMulDiv255Round` and Chrome's single-precision
+/// `U8_FROM_FLOAT` unpremultiply), pinned byte-exact against Chrome 158's
+/// `putImageData` / `getImageData` boundary (turbo-dom#672). Pure helpers
+/// only; the op-replay path in `paint_canvas` keeps its own copies while
+/// that file is contested.
+pub mod canvas_imagedata;
 mod canvas_ops;
 mod capture_geometry;
 #[cfg(test)]
