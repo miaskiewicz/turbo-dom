@@ -15,12 +15,12 @@
   },
   "lanes": {
     "npm/native/spec": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/native/spec needs: XHTML/XML parser emitting ProcessingInstruction nodes with target/data; ProcessingInstruction interface in global. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
     },
     "npm/native/chrome-158": {
-      "status": "UNSUPPORTED",
-      "reason": "npm/native/chrome-158 needs: XHTML/XML parser emitting ProcessingInstruction nodes with target/data; ProcessingInstruction interface in global. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
     },
     "npm/wasm/spec": {
       "status": "UNSUPPORTED",
@@ -31,12 +31,12 @@
       "reason": "XHTML lane requires wasm parseXml build + XHTML runtime entry point; neither is present in this delivery"
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Spec."
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs driving parity_probe (turbo-dom-browser-env V8 15.8.62.31 host) through --wpt-html; 1/1 subtests PASS"
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "turbo-dom-browser-env V8 host lacks iframe navigation + per-frame realm + the capabilities listed in hostNeeds. Profile: Chrome158."
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs driving parity_probe (turbo-dom-browser-env V8 15.8.62.31 host) through --wpt-html; 1/1 subtests PASS"
     },
     "chrome-158-oracle": {
       "status": "DEFERRED",

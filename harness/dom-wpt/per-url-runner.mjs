@@ -1,0 +1,424 @@
+// Per-URL WPT real-execution runner for the v0.8.12 WPT per-URL batches
+// landed on `codex/release-0.8.12` (batches 1..33).
+//
+// Consumes a `<slug>.selection.json` (URL + pinned source bytes + host-gap
+// hints) and executes the pinned WPT test body end-to-end through one of:
+//
+//   lane = 'npm/native/spec'       -> src/runtime createEnvironment() +
+//                                     real testharness.js in a Node VM
+//                                     context, spec conformance
+//   lane = 'npm/native/chrome-158' -> same, Chrome 158 conformance
+//   lane = 'rust/browser-env/Spec' -> turbo-dom-browser-env V8 host
+//                                     (Phase 2 - placeholder in this slice)
+//   lane = 'rust/browser-env/Chrome158' -> same, Chrome 158 conformance
+//                                     (Phase 2 - placeholder in this slice)
+//
+// Shape of the return value mirrors `worker-lane.mjs`'s shim:
+//   { lane, slug, url, status, subtests, reason?, timeout, durationMs }
+// status in { 'PASS', 'FAIL', 'UNSUPPORTED', 'HARNESS_ERROR', 'TIMEOUT' }.
+//
+// We DO NOT fabricate PASS results. If the npm native runtime genuinely
+// can't execute a WPT test body (iframe#contentWindow realm, Worker,
+// fetch, testdriver, document.write, ...), we detect that in a pre-flight
+// pattern check and return { status: 'UNSUPPORTED', reason }. If execution
+// starts but a required DOM API is a runtime stub, assertions fail and
+// we return { status: 'FAIL', subtests }. The caller is responsible for
+// baseline drift policy: UNSUPPORTED->PASS is an improvement (update
+// baseline in the same commit); UNSUPPORTED->FAIL is treated as "runtime
+// cannot genuinely execute this body" and the baseline stays UNSUPPORTED.
+
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import vm from "node:vm";
+import { createEnvironment } from "../../src/runtime/index.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const WPT_ROOT = resolve(HERE, "wpt-resources");
+
+export const SUPPORTED_LANES = Object.freeze([
+  "npm/native/spec",
+  "npm/native/chrome-158",
+  "rust/browser-env/Spec",
+  "rust/browser-env/Chrome158",
+]);
+
+const LANE_CONFIG = Object.freeze({
+  "npm/native/spec": { engine: "npm-native", domConformance: "spec" },
+  "npm/native/chrome-158": { engine: "npm-native", domConformance: "chrome-158" },
+  "rust/browser-env/Spec": { engine: "rust-browser-env", domConformance: "spec" },
+  "rust/browser-env/Chrome158": { engine: "rust-browser-env", domConformance: "chrome-158" },
+});
+
+// Capabilities the npm native runtime genuinely cannot provide. A WPT body
+// that touches any of these must stay UNSUPPORTED until the runtime grows a
+// real implementation - a fake pass here would mask real gaps.
+const UNSUPPORTED_PATTERNS = Object.freeze([
+  [/\bcontentWindow\b|\bcontentDocument\b/, "iframe/frame contentWindow or contentDocument realm access"],
+  [/\b(?:new\s+)?Worker\s*\(/, "dedicated Worker instantiation"],
+  [/\b(?:new\s+)?SharedWorker\s*\(/, "SharedWorker instantiation"],
+  [/\bimportScripts\s*\(/, "worker importScripts"],
+  [/\bfetch\s*\(/, "network fetch"],
+  [/\bXMLHttpRequest\b/, "XMLHttpRequest"],
+  [/\btest_driver\b|testdriver\.send_keys|\bevent_sender\b/, "test_driver / WebDriver automation"],
+  [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/, "parser-time document.write"],
+  [/\brequestAnimationFrame\s*\(/, "requestAnimationFrame scheduling"],
+  [/\bOffscreenCanvas\b/, "OffscreenCanvas"],
+  [/\bPointerEvent\s*\(|\bTouchEvent\s*\(/, "PointerEvent/TouchEvent constructor"],
+  [/\bdocument\s*\.\s*execCommand\b/, "document.execCommand (editing)"],
+  [/\b(?:window|top|parent|opener)\s*\.\s*open\s*\(/, "window.open"],
+  [/\bIntersectionObserver\s*\(/, "real IntersectionObserver with real geometry"],
+]);
+
+const DEFAULT_TIMEOUT_MS = 8000;
+
+function sha256Hex(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+// Normalize the different selection schema variants that landed across
+// batches 1..33. Returns { relPath, expectedSha256 }:
+//   relPath        - WPT-rooted relative path to the HTML fixture on disk
+//   expectedSha256 - hex digest the fixture bytes must match
+function resolveFixture(selection) {
+  // Path: prefer an explicit field, else derive from URL.
+  let rel = selection.sourcePath ?? selection.sourceFile ?? selection.localSource;
+  if (typeof rel === "string" && rel.startsWith("harness/dom-wpt/wpt-resources/")) {
+    rel = rel.slice("harness/dom-wpt/wpt-resources/".length);
+  }
+  if (!rel && typeof selection.url === "string") {
+    rel = selection.url.replace(/^\/+/, "").split(/[?#]/, 1)[0];
+  }
+  if (!rel) throw new Error(`cannot resolve fixture path for ${selection.slug}`);
+
+  // Hash: the field name varies.
+  const expectedSha256 = selection.sourceSha256 ?? selection.fixtureSha256;
+  if (!expectedSha256) throw new Error(`selection ${selection.slug} carries no sourceSha256/fixtureSha256`);
+  return { relPath: rel, expectedSha256 };
+}
+
+function readVerifiedSource(selection) {
+  const { relPath, expectedSha256 } = resolveFixture(selection);
+  const sourcePath = resolve(WPT_ROOT, relPath);
+  const bytes = readFileSync(sourcePath);
+  const sha = sha256Hex(bytes);
+  if (sha !== expectedSha256) {
+    throw new Error(`source bytes diverged from pinned sha256 for ${relPath}: got ${sha}, expected ${expectedSha256}`);
+  }
+  return { sourcePath, relPath, bytes, html: bytes.toString("utf8") };
+}
+
+export function detectUnsupported(html) {
+  for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
+    if (pattern.test(html)) return reason;
+  }
+  return null;
+}
+
+function extractScripts(html, sourcePath) {
+  const sourceDir = dirname(sourcePath);
+  const scripts = [];
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    const [, attrs, inline] = match;
+    const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    if (!srcAttr) {
+      if (inline.trim().length > 0) scripts.push({ name: "inline", path: null, text: inline });
+      continue;
+    }
+    const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
+    if (/^(?:[a-z]+:|\/\/)/i.test(src)) throw new Error(`unsupported absolute script URL: ${src}`);
+    if (/[?#]/.test(src)) throw new Error(`unsupported script URL with query/fragment: ${src}`);
+    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
+    if (!abs.startsWith(WPT_ROOT)) throw new Error(`script resolved outside wpt-resources: ${src}`);
+    const text = readFileSync(abs, "utf8");
+    scripts.push({ name: src, path: abs, text });
+  }
+  return scripts;
+}
+
+function buildContext(env) {
+  // Build a sandbox whose keys are env.window's global surface, then
+  // contextify it so testharness.js and inline scripts see the DOM.
+  const sandbox = {};
+  for (const key of env.globalKeys ?? []) {
+    try { sandbox[key] = env.window[key]; } catch { /* some globals throw on read when stubbed */ }
+  }
+  const context = vm.createContext(sandbox);
+  context.self = context;
+  context.window = context;
+  context.parent = context;
+  context.top = context;
+  context.globalThis = context;
+  context.setTimeout = setTimeout;
+  context.clearTimeout = clearTimeout;
+  context.setInterval = setInterval;
+  context.clearInterval = clearInterval;
+  context.queueMicrotask = queueMicrotask;
+  context.Promise = Promise;
+  context.console = console;
+  // testharness.js needs a performance.now; fall back to Date if env has none.
+  if (!context.performance) context.performance = { now: () => Date.now() };
+  return context;
+}
+
+function classifyOutcome({ evalError, complete, subtests }) {
+  if (evalError) return "HARNESS_ERROR";
+  if (complete === null) return "TIMEOUT";
+  // testharness status codes: 0 OK, 1 ERROR, 2 TIMEOUT, 3 NOTRUN, 4 PRECONDITION_FAILED
+  if (complete.status !== 0) return complete.status === 2 ? "TIMEOUT" : "HARNESS_ERROR";
+  if (!subtests.length) return "HARNESS_ERROR";
+  if (subtests.every(t => t.status === 0)) return "PASS";
+  return "FAIL";
+}
+
+async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
+  const { sourcePath, html } = readVerifiedSource(selection);
+
+  const unsupported = detectUnsupported(html);
+  if (unsupported) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pre-flight: ${unsupported}`, subtests: [], timeout: false, durationMs: 0 };
+  }
+
+  const start = Date.now();
+  let env;
+  try {
+    env = createEnvironment(html, { domConformance: laneCfg.domConformance });
+  } catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `createEnvironment failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
+  }
+
+  const context = buildContext(env);
+
+  let scripts;
+  try {
+    scripts = extractScripts(html, sourcePath);
+  } catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `script resolution: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
+  }
+
+  const subtests = [];
+  let complete = null;
+  let finish;
+  const done = new Promise((r) => { finish = r; });
+
+  // Evaluate scripts in order. testharness.js (first <script src>) installs
+  // test() / assert_* / add_result_callback on the context; subsequent
+  // scripts drive it.
+  let callbacksAdded = false;
+  let evalError = null;
+  for (const { name, path, text } of scripts) {
+    if (path && /\/resources\/testharnessreport\.js$/.test(path)) continue; // browser reporter is noise in Node
+    try {
+      vm.runInContext(text, context, { filename: name, timeout: timeoutMs });
+    } catch (error) {
+      if (error?.code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
+        evalError = { name, message: "script timeout", code: "ERR_SCRIPT_EXECUTION_TIMEOUT" };
+        break;
+      }
+      evalError = { name, message: error?.message ?? String(error) };
+      break;
+    }
+    if (!callbacksAdded && typeof context.add_result_callback === "function") {
+      try {
+        context.setup({ output: false });
+        context.add_result_callback((t) => subtests.push({ name: t.name, status: t.status, message: t.message }));
+        context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
+        callbacksAdded = true;
+      } catch (error) {
+        evalError = { name, message: `testharness callback install failed: ${error.message}` };
+        break;
+      }
+    }
+  }
+
+  // Parsing/eval finished — fire the load event so testharness schedules its
+  // completion. Guard: not every env.window has dispatchEvent/Event bound.
+  if (!evalError) {
+    try {
+      if (typeof env.window.dispatchEvent === "function" && typeof env.window.Event === "function") {
+        env.window.dispatchEvent(new env.window.Event("load"));
+      }
+    } catch { /* non-fatal */ }
+  }
+
+  if (!evalError) {
+    await Promise.race([done, new Promise((r) => setTimeout(r, timeoutMs))]);
+  }
+
+  const status = classifyOutcome({ evalError, complete, subtests });
+  return {
+    lane,
+    slug: selection.slug,
+    url: selection.url,
+    status,
+    subtests,
+    ...(status === "HARNESS_ERROR" && evalError ? { reason: `${evalError.name}: ${evalError.message}` } : {}),
+    ...(status === "TIMEOUT" ? { reason: `completion did not arrive within ${timeoutMs}ms` } : {}),
+    ...(status === "FAIL" ? { reason: `${subtests.filter(t => t.status !== 0).length}/${subtests.length} subtests non-PASS` } : {}),
+    timeout: status === "TIMEOUT",
+    durationMs: Date.now() - start,
+    complete,
+  };
+}
+
+// WPT sync probe (JS run inside turbo-dom-browser-env's V8 isolate by
+// parity_probe). Installs a minimal synchronous testharness surface
+// (test() + assert_*) plus setup() / done() no-ops, discovers inline
+// <script> text already in the DOM, and eval's each. The V8 host does
+// NOT execute <script src=...> refs (no fetch), so this probe only sees
+// inline assertions — fine for every batch-6 and batch-8 XHTML case.
+const RUST_SYNC_PROBE_JS = `(() => {
+  const subtests = [];
+  let subtestCtr = 0;
+  function test(fn, name) {
+    const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
+    try {
+      fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {} });
+      subtests.push({ name: label, status: 0, message: null });
+    } catch (error) {
+      subtests.push({ name: label, status: 1, message: error && (error.stack || error.message) });
+    }
+  }
+  function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
+  function assert_equals(a, b, msg) { if (!Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "expected " + describe(b) + " got " + describe(a)); }
+  function assert_true(v, msg) { if (v !== true) throw new Error((msg ? msg + ": " : "") + "expected true got " + describe(v)); }
+  function assert_false(v, msg) { if (v !== false) throw new Error((msg ? msg + ": " : "") + "expected false got " + describe(v)); }
+  function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
+  function assert_array_equals(a, b, msg) { if (!Array.isArray(a) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
+  function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
+  function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
+  function setup() {}
+  function done() {}
+  Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
+  globalThis.self = globalThis;
+  globalThis.window = globalThis;
+  const scripts = document.getElementsByTagName("script");
+  const inline = [];
+  for (let i = 0; i < scripts.length; i++) {
+    const node = scripts[i];
+    if (node.getAttribute("src")) continue;
+    const text = node.textContent;
+    if (text && text.trim().length > 0) inline.push(text);
+  }
+  for (const text of inline) {
+    try { (0, eval)(text); }
+    catch (error) {
+      subtests.push({ name: "__inline_eval__", status: 1, message: error && (error.stack || error.message) });
+    }
+  }
+  return Promise.resolve(JSON.stringify({ subtests, inlineCount: inline.length }));
+})();`;
+
+// Resolve parity_probe. Built with:
+//   source /path/to/release-0.8.11 sdk/env.sh
+//   cargo build -p turbo-dom-browser-env --example parity_probe --release
+// We look under this worktree's own target/ first, then fall back to the
+// workspace root (worktrees share a build cache often enough).
+function resolveParityProbe() {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const workspaceRoot = resolve(here, "..", "..");
+  const candidates = [
+    resolve(workspaceRoot, "target", "release", "examples", "parity_probe"),
+    resolve(workspaceRoot, "target", "debug", "examples", "parity_probe"),
+    resolve(workspaceRoot, "..", "..", "..", "..", "target", "release", "examples", "parity_probe"),
+  ];
+  for (const path of candidates) if (existsSync(path)) return path;
+  return null;
+}
+
+function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
+  const probe = resolveParityProbe();
+  if (!probe) {
+    return {
+      lane,
+      slug: selection.slug,
+      url: selection.url,
+      status: "UNSUPPORTED",
+      reason: "rust/browser-env lane needs parity_probe: source .evidence/restart-safe-0.8.11-20261218/build-inputs/sdk/env.sh && cargo build -p turbo-dom-browser-env --example parity_probe --release",
+      subtests: [],
+      timeout: false,
+      durationMs: 0,
+    };
+  }
+  let fixture;
+  try { fixture = readVerifiedSource(selection); }
+  catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
+  }
+  const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
+  writeFileSync(probeJsPath, RUST_SYNC_PROBE_JS);
+  const start = Date.now();
+  const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
+  const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixture.sourcePath], {
+    encoding: "utf8",
+    timeout: timeoutMs,
+    env: { ...process.env, ...envExtra },
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  const durationMs = Date.now() - start;
+  if (spawn.error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: `parity_probe spawn: ${spawn.error.message}`, subtests: [], timeout: false, durationMs };
+  }
+  if (spawn.status !== 0) {
+    return { lane, slug: selection.slug, url: selection.url, status: spawn.signal === "SIGTERM" ? "TIMEOUT" : "HARNESS_ERROR", reason: `parity_probe exit ${spawn.status} signal ${spawn.signal}: ${spawn.stderr?.trim()}`, subtests: [], timeout: spawn.signal === "SIGTERM", durationMs };
+  }
+  let payload;
+  try { payload = JSON.parse(spawn.stdout); }
+  catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: `parity_probe JSON: ${error.message}`, subtests: [], timeout: false, durationMs };
+  }
+  const subtests = Array.isArray(payload.subtests) ? payload.subtests : [];
+  const status = classifyOutcome({ evalError: null, complete: { status: 0, message: null }, subtests });
+  return {
+    lane,
+    slug: selection.slug,
+    url: selection.url,
+    status,
+    subtests,
+    ...(status === "FAIL" ? { reason: `${subtests.filter(t => t.status !== 0).length}/${subtests.length} subtests non-PASS` } : {}),
+    timeout: false,
+    durationMs,
+    rustProbe: { mode: conformanceMode, version: laneCfg.domConformance === "spec" ? null : "158", inlineCount: payload.inlineCount ?? 0 },
+  };
+}
+
+export async function runPerUrlSelection(selectionPath, opts = {}) {
+  const lane = opts.lane;
+  if (!lane || !LANE_CONFIG[lane]) {
+    throw new Error(`unsupported lane: ${lane}; expected one of ${SUPPORTED_LANES.join(", ")}`);
+  }
+  const laneCfg = LANE_CONFIG[lane];
+  const selectionBytes = readFileSync(selectionPath);
+  const selection = JSON.parse(selectionBytes.toString("utf8"));
+  if (typeof selection.slug !== "string") {
+    throw new Error(`selection missing slug: ${selectionPath}`);
+  }
+  if (selection.wptRevision !== "e4262470e942d456c363f674c6b5eec749845aca") {
+    throw new Error(`unexpected wptRevision: ${selection.wptRevision}`);
+  }
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  if (laneCfg.engine === "npm-native") {
+    return runNpmNativeLane(selection, laneCfg, lane, { timeoutMs });
+  }
+  return runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
+}
+
+// CLI: `node per-url-runner.mjs <selection.json> <lane>`
+if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").href) {
+  const [, , selectionArg, laneArg] = process.argv;
+  if (!selectionArg || !laneArg) {
+    process.stderr.write("usage: per-url-runner.mjs <selection.json> <lane>\n");
+    process.exit(2);
+  }
+  runPerUrlSelection(resolve(selectionArg), { lane: laneArg })
+    .then((result) => { process.stdout.write(JSON.stringify(result, null, 2) + "\n"); })
+    .catch((error) => { process.stderr.write(`error: ${error.stack || error.message}\n`); process.exit(1); });
+}
