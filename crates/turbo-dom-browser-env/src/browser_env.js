@@ -7404,7 +7404,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         // 'frames' comes from the child context's own installWindowSelfReferences (= childWin);
         // overwriting it with [] breaks cross-realm `parent.frames[n]` and `childWin[n]` lookup
         // through the WindowProperties indexed interceptor.
-        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent','frames'];
+        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent','frames','length'];
         for (var memberIndex = 0; memberIndex < nativeMembers.length; memberIndex++) delete frameMembers[nativeMembers[memberIndex]];
       }
       $O.assign(childWin,frameMembers);
