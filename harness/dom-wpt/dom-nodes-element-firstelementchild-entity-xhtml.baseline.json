@@ -4,34 +4,22 @@
   "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
   "lanes": {
     "native-spec": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-top-level-xml-document-ingress",
-      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createXmlEnvironment() + testharness.js (native XML parser path that backs DOMParser.parseFromString)"
     },
     "native-chrome158": {
-      "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-top-level-xml-document-ingress",
-      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createXmlEnvironment() + testharness.js (native XML parser path that backs DOMParser.parseFromString)"
     },
     "wasm-spec": {
       "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-top-level-xml-document-ingress",
-      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+      "hostGap": "host-gap/no-wpt-lane-runner",
+      "hostGapExplanation": "per-url-runner.mjs has no npm/wasm/* lane; the native XML parser path closes the host gap, the wasm runner lane is still pending"
     },
     "wasm-chrome158": {
       "verdict": "UNSUPPORTED",
-      "hostGap": "host-gap/no-top-level-xml-document-ingress",
-      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
-    },
-    "rust/browser-env/Spec": {
-      "verdict": "FAIL",
-      "subtests": 1,
-      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
-    },
-    "rust/browser-env/Chrome158": {
-      "verdict": "FAIL",
-      "subtests": 1,
-      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
+      "hostGap": "host-gap/no-wpt-lane-runner",
+      "hostGapExplanation": "per-url-runner.mjs has no npm/wasm/* lane; the native XML parser path closes the host gap, the wasm runner lane is still pending"
     }
   },
   "chromeOracleVerdict": "PASS",

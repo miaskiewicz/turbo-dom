@@ -17,7 +17,7 @@ import {validateCssResultProtocol} from './css-result-protocol.mjs';
 //   env.reset();                 // Layer 5: cheap per-file reset
 //   env.reset('<body>next</body>');
 
-import { Document, prepareHtmlPiDocumentUnits, loadHtmlDocument } from './dom.mjs';
+import { Document, DOMParser, prepareHtmlPiDocumentUnits, loadHtmlDocument } from './dom.mjs';
 import { initializeDocumentBase, refreshDocumentBase } from './url-reflection.mjs';
 import { createWindow } from './window.mjs';
 import { unpack } from './buffer.mjs';
@@ -155,6 +155,53 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
       if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
       document.__active = null;
       document.__cookieJar = null;
+    },
+  };
+}
+
+// Top-level XML document ingress for XML / XHTML / SVG fixtures. Uses the same
+// native XML parser that backs DOMParser.parseFromString, then wraps the result
+// in a window so WPT-style harnesses that open .xhtml / .svg / .xml top-level
+// documents can run end to end (dom-wpt batch 6 + batch 8). The return shape
+// mirrors createEnvironment's; reset() re-parses the stored source bytes.
+const XML_INGRESS_CONTENT_TYPES = new Set(['text/xml','application/xml','application/xhtml+xml','image/svg+xml']);
+function validateXmlContentType(contentType) {
+  if (!XML_INGRESS_CONTENT_TYPES.has(contentType)) throw new TypeError(`turbo-dom: createXmlEnvironment contentType must be one of text/xml / application/xml / application/xhtml+xml / image/svg+xml, got ${contentType}`);
+  return contentType;
+}
+function xmlEnvironmentDocument(source, contentType, profile, collectionBackend) {
+  const document = new DOMParser().parseFromString(source, contentType);
+  setDocumentConformance(document, profile.id);
+  setDocumentCollectionBackend(document, collectionBackend, collectionBackend === 'auto' && parserAllowsOptionalNativeHost());
+  return document;
+}
+export function createXmlEnvironment(xml, options = {}) {
+  admitEnvironmentCreation();
+  const contentType = validateXmlContentType(options.contentType ?? 'application/xml');
+  const mode = validateDomConformance(options.domConformance, options.chromeVersion);
+  const profile = resolveDomConformance(mode);
+  const {domBackend,cssBackend} = environmentBackendOptions(options);
+  if (domBackend !== 'js') throw new TypeError(`turbo-dom: createXmlEnvironment supports only domBackend "js" (got ${domBackend})`);
+  if (options.parser) setParserMode(options.parser);
+  const collectionBackend = options.collectionBackend ?? 'auto';
+
+  let currentXml = formValueString(xml);
+  let document = xmlEnvironmentDocument(currentXml, contentType, profile, collectionBackend);
+  const win = createWindow(document, { ...options, cssBackend });
+  refreshDocumentBase(document);
+
+  return {
+    window: win.window,
+    get document() { return document; },
+    get conformance() { return profile; },
+    touched: win.touched,
+    globalKeys: win.globalKeys,
+    reset(nextXml) {
+      if (nextXml !== undefined) currentXml = formValueString(nextXml);
+      retireCanvasDocument(document);
+      document = xmlEnvironmentDocument(currentXml, contentType, profile, collectionBackend);
+      win.resetGlobals(document);
+      refreshDocumentBase(document);
     },
   };
 }

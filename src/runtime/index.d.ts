@@ -90,6 +90,12 @@ export interface Environment {
 
 export declare function createEnvironment(html?: string, options?: EnvironmentOptions): Environment;
 
+/** Top-level XML document ingress (XML / XHTML / SVG). Parses through the same
+ * native XML parser that backs DOMParser.parseFromString and wraps the resulting
+ * XMLDocument in a window. The accepted `contentType`s are `text/xml`,
+ * `application/xml`, `application/xhtml+xml`, and `image/svg+xml`. */
+export declare function createXmlEnvironment(xml: string, options?: EnvironmentOptions & { contentType?: 'text/xml' | 'application/xml' | 'application/xhtml+xml' | 'image/svg+xml' }): Environment;
+
 /** Inject a ready parser binding; `null` clears it. */
 export declare function setParser(binding: ParserBinding | null): void;
 /** Force a parser mode; `null` consults the environment again. */

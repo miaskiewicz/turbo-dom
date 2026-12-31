@@ -41,20 +41,29 @@ test(`[dom-wpt batch 6] ${slug} selection + Chrome 158 agree`, () => {
 	assert.equal(baseline.xfailInOracle, chrome.xfailInOracle);
 });
 
-test(`[dom-wpt batch 6] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
-	const lanes = Object.values(baseline.lanes);
-	assert.ok(lanes.length === 4, "four lanes");
-	for (const lane of lanes) {
-		assert.equal(
-			lane.verdict,
-			"UNSUPPORTED",
-			`a lane changed verdict without a baseline update: ${JSON.stringify(lane)}`,
-		);
-		assert.equal(
-			lane.hostGap,
-			selection.url === "/dom/nodes/moveBefore/stylesheet-no-refetch.html"
-				? "host-gap/no-network-fetch+no-performance-resource-timing"
-				: "host-gap/no-top-level-xml-document-ingress",
-		);
+test(`[dom-wpt batch 6] ${slug} baseline matches the promoted lane shape`, () => {
+	// Shape locked after the dom-wpt batch-6 XML-ingress flip: native-* lanes run
+	// through createXmlEnvironment() and should match the Chrome oracle; wasm-*
+	// lanes stay UNSUPPORTED (no npm/wasm/* runner lane yet) behind a harness-side
+	// host gap. A silent drift either way fails this gate.
+	const entries = Object.entries(baseline.lanes);
+	assert.equal(entries.length, 4, "four lanes");
+	for (const [key, lane] of entries) {
+		if (key === "native-spec" || key === "native-chrome158") {
+			assert.equal(
+				lane.verdict,
+				"PASS",
+				`native-* lane regressed from PASS: ${key} -> ${JSON.stringify(lane)}`,
+			);
+		} else if (key === "wasm-spec" || key === "wasm-chrome158") {
+			assert.equal(
+				lane.verdict,
+				"UNSUPPORTED",
+				`wasm-* lane changed verdict without a baseline update: ${key} -> ${JSON.stringify(lane)}`,
+			);
+			assert.equal(lane.hostGap, "host-gap/no-wpt-lane-runner");
+		} else {
+			assert.fail(`unexpected lane key ${key}`);
+		}
 	}
 });
