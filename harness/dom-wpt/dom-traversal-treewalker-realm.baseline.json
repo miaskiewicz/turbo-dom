@@ -25,5 +25,23 @@
     }
   },
   "chromeOracleVerdict": "PASS",
-  "xfailInOracle": false
+  "xfailInOracle": false,
+  "rustBrowserEnvLanes": {
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "turbo-dom-browser-env drives this test end-to-end via parity_probe: iframe.srcdoc parses into its own contentDocument tree, TreeWalker.nextNode descends into the child document, and walker.currentNode satisfies instanceof i.contentWindow.Node for both the cursor and the acceptNode node.",
+      "expectedSubtests": [
+        "Node returned by TreeWalker from different realm",
+        "Node returned by TreeWalker from different realm with acceptNode"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "Same two subtests pass under domConformance=chrome-158; no Chrome-vs-spec divergence in the TreeWalker currentNode cross-realm path.",
+      "expectedSubtests": [
+        "Node returned by TreeWalker from different realm",
+        "Node returned by TreeWalker from different realm with acceptNode"
+      ]
+    }
+  }
 }

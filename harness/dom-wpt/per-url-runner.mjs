@@ -276,15 +276,66 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
 // inline assertions — fine for every batch-6 and batch-8 XHTML case.
 const RUST_SYNC_PROBE_JS = `(() => {
   const subtests = [];
+  const pendingTests = [];
   let subtestCtr = 0;
+  function pushResult(name, status, message) { subtests.push({ name, status, message }); }
+  function makeAsyncCtx(name) {
+    let doneCalled = false;
+    const ctx = {
+      name,
+      done() { if (!doneCalled) { doneCalled = true; } },
+      step(fn) { try { return fn.call(this); } catch (e) { pushResult(name, 1, e && (e.stack || e.message)); doneCalled = true; } },
+      step_func(fn) { return (...args) => { try { return fn.apply(this, args); } catch (e) { pushResult(name, 1, e && (e.stack || e.message)); doneCalled = true; } }; },
+      step_func_done(fn) {
+        return (...args) => {
+          try {
+            if (typeof fn === "function") fn.apply(this, args);
+            if (!doneCalled) { pushResult(name, 0, null); doneCalled = true; }
+          } catch (e) {
+            pushResult(name, 1, e && (e.stack || e.message));
+            doneCalled = true;
+          }
+        };
+      },
+      add_cleanup() {},
+    };
+    pendingTests.push({ ctx, isDone: () => doneCalled });
+    return ctx;
+  }
   function test(fn, name) {
     const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
     try {
       fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {} });
-      subtests.push({ name: label, status: 0, message: null });
+      pushResult(label, 0, null);
     } catch (error) {
-      subtests.push({ name: label, status: 1, message: error && (error.stack || error.message) });
+      pushResult(label, 1, error && (error.stack || error.message));
     }
+  }
+  function async_test(fn, name) {
+    const label = typeof fn === "string" ? fn : (typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr));
+    const body = typeof fn === "function" ? fn : null;
+    const ctx = makeAsyncCtx(label);
+    if (body) {
+      try { body(ctx); }
+      catch (e) { pushResult(label, 1, e && (e.stack || e.message)); }
+    }
+    return ctx;
+  }
+  function promise_test(fn, name) {
+    const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
+    const ctx = { add_cleanup: () => {}, step_func: (f) => f, step_func_done: (f) => f, step: (f) => f(), done: () => {} };
+    try {
+      const r = fn(ctx);
+      if (r && typeof r.then === "function") {
+        let resolved = false, err = null;
+        r.then(() => { resolved = true; }, (e) => { err = e; });
+        if (err) pushResult(label, 1, err.stack || err.message);
+        else if (resolved) pushResult(label, 0, null);
+        else pushResult(label, 1, "promise did not resolve synchronously");
+      } else {
+        pushResult(label, 0, null);
+      }
+    } catch (e) { pushResult(label, 1, e && (e.stack || e.message)); }
   }
   function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
   function assert_equals(a, b, msg) { if (!Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "expected " + describe(b) + " got " + describe(a)); }
@@ -298,9 +349,8 @@ const RUST_SYNC_PROBE_JS = `(() => {
   function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
   function setup() {}
   function done() {}
-  Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
+  Object.assign(globalThis, { test, async_test, promise_test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
   globalThis.self = globalThis;
-  globalThis.window = globalThis;
   const scripts = document.getElementsByTagName("script");
   const inline = [];
   for (let i = 0; i < scripts.length; i++) {
@@ -312,8 +362,20 @@ const RUST_SYNC_PROBE_JS = `(() => {
   for (const text of inline) {
     try { (0, eval)(text); }
     catch (error) {
-      subtests.push({ name: "__inline_eval__", status: 1, message: error && (error.stack || error.message) });
+      pushResult("__inline_eval__", 1, error && (error.stack || error.message));
     }
+  }
+  // Fire a load event so testharness helpers that register through
+  // window.addEventListener("load", ...) execute. Matches Chrome's load-event
+  // firing order for a fixture with no external resources.
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof window.Event === "function") {
+      window.dispatchEvent(new window.Event("load"));
+    }
+  } catch (_e) { /* non-fatal */ }
+  // async_tests that never called done() count as timeouts.
+  for (const p of pendingTests) {
+    if (!p.isDone()) pushResult(p.ctx.name, 2, "async_test did not call done()");
   }
   return Promise.resolve(JSON.stringify({ subtests, inlineCount: inline.length }));
 })();`;
@@ -378,7 +440,18 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
     return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: `parity_probe JSON: ${error.message}`, subtests: [], timeout: false, durationMs };
   }
   const subtests = Array.isArray(payload.subtests) ? payload.subtests : [];
-  const status = classifyOutcome({ evalError: null, complete: { status: 0, message: null }, subtests });
+  // Crash-only WPT tests don't include /resources/testharness.js and never call
+  // test() / async_test(); passing means "page loaded, no renderer crash observed"
+  // (Chrome's WPT crash-test contract). If the fixture has no testharness.js
+  // reference and the probe recorded no __inline_eval__ error, that matches
+  // the crash-test PASS semantics.
+  const isCrashOnly = !/<script[^>]+src\s*=\s*['"]?\/?resources\/testharness\.js/i.test(fixture.html);
+  let status;
+  if (isCrashOnly && subtests.length === 0) {
+    status = "PASS";
+  } else {
+    status = classifyOutcome({ evalError: null, complete: { status: 0, message: null }, subtests });
+  }
   return {
     lane,
     slug: selection.slug,
@@ -386,6 +459,7 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
     status,
     subtests,
     ...(status === "FAIL" ? { reason: `${subtests.filter(t => t.status !== 0).length}/${subtests.length} subtests non-PASS` } : {}),
+    ...(isCrashOnly && status === "PASS" ? { crashOnly: true, note: "crash-only test: no renderer crash observed" } : {}),
     timeout: false,
     durationMs,
     rustProbe: { mode: conformanceMode, version: laneCfg.domConformance === "spec" ? null : "158", inlineCount: payload.inlineCount ?? 0 },
