@@ -186,6 +186,50 @@ globalThis, no cross-worker postMessage dependencies) and running it
 in the main realm is observationally equivalent to the `.any.worker`
 shell for every assertion the body makes.
 
+### 0812-rust-probe-script-closure: inliner + real testharness.js
+
+`per-url-runner.mjs` now carries `inlineScriptClosure(html, sourcePath)`
+that mirrors `detectUnsupportedWithScripts`'s path-resolution template
+(`WPT_ROOT` + `sourceDir`, protocol / `//` / query / fragment URLs
+rejected, paths escaping `WPT_ROOT` rejected), but — unlike the
+pre-flight scan — does NOT skip `/resources/testharness(report).js`
+and instead inlines its bytes as the script body of the same `<script>`
+element. `RUST_ASYNC_PROBE_JS` detects the real testharness surface
+after each inline eval (`add_result_callback` + `add_completion_callback`
+both defined) and routes subtests through those callbacks instead of
+the shim's own `test` / `async_test` / `promise_test`; the shim
+remains as a fallback for fixtures that do not carry testharness.js.
+A synthetic `load` event is dispatched on the main global so
+testharness's load-gated setup advances.
+
+Spot-check numbers (TreeWalker + MutObs, the sessions local_4903aace
+flagged):
+
+- `dom-traversal-treewalker-realm` → **PASS 2/2** but its pinned baseline
+  carries only `native-{spec,chrome158}` / `wasm-{spec,chrome158}` lanes
+  — no `rust/browser-env/*` lane to flip (old schema; the closure-style
+  flip belongs with that session when the lanes are added).
+- `dom-traversal-treewalker-acceptnode-filter-cross-realm` → FAIL 0/5
+  (real browser-env TreeWalker cross-realm AcceptNodeFilter gap).
+- `dom-nodes-mutationobserver-document` → FAIL 1/4 (parser-time
+  MutationObserver on document — real host gap).
+- `dom-nodes-mutationobserver-{cross-realm-callback-report-exception,
+  nested-crash,xml-parser}` selection files carry no slug (pre-existing
+  schema issue, not an infrastructure gap).
+
+Remaining 16 Rust UNSUPPORTED (idlharness-\*, observable-tentative-\*,
+event-global-worker) re-ran under the real-testharness probe: no clean
+flips. Observable-from reports 35/48 PASS, observable-constructor
+34/44 PASS — the remaining failures are real browser-env Observable
+semantic gaps (not probe limits). Flipping any of them to PASS would
+mask real host gaps. The infrastructure change still lands — it is a
+prerequisite for every future fix that depends on the WPT testharness
+behaving authoritatively (promise_test completion status, timeout
+reporting, assert_* that the probe shim never covered).
+
+No baseline flips in this slice. REAL-COVERAGE.md flip count stays at
+44 lane/URL across 20 URLs.
+
 ### Not flipped (still UNSUPPORTED) after 0812-fix2
 
 - `dom-idlharness-{any,sharedworker,serviceworker}-any-worker` need

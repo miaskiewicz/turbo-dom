@@ -127,6 +127,39 @@ export function detectUnsupported(html) {
 // scroll_support.js, resources/scrolling.js, resources/touching.js). An
 // inline-only scan reports PASS/FAIL for a test the runtime cannot genuinely
 // execute; walking the script closure keeps the UNSUPPORTED reason honest.
+// Inline every resolvable `<script src="...">` closure into the HTML
+// handed to parity_probe. Path resolution mirrors
+// `detectUnsupportedWithScripts`: `WPT_ROOT` + `sourceDir`, absolute /
+// protocol / query / fragment URLs rejected, paths escaping `WPT_ROOT`
+// rejected. Unlike pre-flight scanning we DO NOT skip
+// `/resources/testharness(report).js` — loading the real WPT testharness
+// is the point, so that fixtures that depend on it see the authoritative
+// `test` / `assert_*` / `add_result_callback` surface instead of the
+// probe's shim. A missing or unreadable closure script is dropped
+// silently; the pre-flight scan would already have flagged it.
+export function inlineScriptClosure(html, sourcePath) {
+  const sourceDir = dirname(sourcePath);
+  const info = { inlined: [], harnessInlined: false };
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  const out = html.replace(re, (whole, attrs, inner) => {
+    const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    if (!srcAttr) return whole;
+    const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
+    if (/^(?:[a-z]+:|\/\/)/i.test(src)) return whole;
+    if (/[?#]/.test(src)) return whole;
+    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
+    if (!abs.startsWith(WPT_ROOT)) return whole;
+    let text;
+    try { text = readFileSync(abs, "utf8"); } catch { return whole; }
+    info.inlined.push({ src, abs });
+    if (/\/resources\/testharness\.js$/.test(abs)) info.harnessInlined = true;
+    const escaped = text.replace(/<\/script\s*>/gi, "<\\/script>");
+    const cleanedAttrs = attrs.replace(/\bsrc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, "").trim();
+    return `<script${cleanedAttrs ? " " + cleanedAttrs : ""}>\n${escaped}\n</script>`;
+  });
+  return { html: out, ...info };
+}
+
 export function detectUnsupportedWithScripts(html, sourcePath) {
   const inlineReason = detectUnsupported(html);
   if (inlineReason) return inlineReason;
@@ -605,10 +638,42 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     if (text && text.trim().length > 0) inline.push(text);
   }
   let inlineErrors = 0;
+  // When the real WPT testharness.js is inlined into the fixture closure
+  // it is one of these inline <script> blocks. It overwrites test /
+  // async_test / promise_test / assert_* with its authoritative versions
+  // and exposes add_result_callback / add_completion_callback. Detect
+  // that transition after each eval and wire our subtest collector to
+  // the real callbacks; the probe's own shim versions remain as a
+  // fallback for fixtures that don't carry testharness.js (every pre-
+  // existing .any.worker.html / .window.html case we already flipped).
+  let harnessHooked = false;
+  function hookTestharnessIfPresent() {
+    if (harnessHooked) return;
+    if (typeof globalThis.add_result_callback !== "function") return;
+    if (typeof globalThis.add_completion_callback !== "function") return;
+    harnessHooked = true;
+    try { globalThis.setup({ explicit_done: false, explicit_timeout: true, output: false, debug: false }); } catch {}
+    try {
+      globalThis.add_result_callback((t) => {
+        subtests.push({ name: t.name, status: t.status, message: t.message });
+      });
+    } catch {}
+    try {
+      globalThis.add_completion_callback((_tests, status) => {
+        globalThis.__probe_harness_complete = { status: status.status, message: status.message };
+      });
+    } catch {}
+  }
   for (const text of inline) {
-    try { (0, eval)(text); }
+    try { (0, eval)(text); hookTestharnessIfPresent(); }
     catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
   }
+  // Fire a synthetic load event on the window so testharness.js (which
+  // starts its test phase on load) advances past its setup gate.
+  try {
+    const loadEv = new Event("load");
+    globalThis.dispatchEvent(loadEv);
+  } catch {}
   // Pump fake-time + microtasks until nothing is pending. A microtask
   // from a promise-chained test may schedule new timers mid-pump, so
   // "empty timer queue" alone is not a stop signal — we also require
@@ -681,15 +746,25 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   // node carrying the full test body; the wrapper file sits next to the
   // real fixture (SHA still enforced against the original bytes before
   // this step runs). Non-JS fixtures are passed through unchanged.
-  let fixturePath = fixture.sourcePath;
+  // 1) Wrap .any.js / .window.js source bodies in a synthetic HTML.
+  // 2) Inline every resolvable `<script src="...">` closure (including
+  //    /resources/testharness.js if the fixture references it) so the
+  //    probe sees the FULL body it would in a real browser load. The
+  //    rewrite happens on the HTML text handed to parity_probe, never
+  //    on the pinned fixture bytes (SHA was already verified).
   const isAnyScript = /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
-  if (isAnyScript) {
-    const wrapped = "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>";
+  let synthHtml = isAnyScript
+    ? "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>"
+    : fixture.html;
+  const closure = inlineScriptClosure(synthHtml, fixture.sourcePath);
+  synthHtml = closure.html;
+  let fixturePath = fixture.sourcePath;
+  if (isAnyScript || closure.inlined.length > 0) {
     const wrapPath = join(tmpdir(), `turbo-dom-wpt-rust-wrap-${process.pid}-${selection.slug}.html`);
-    writeFileSync(wrapPath, wrapped);
+    writeFileSync(wrapPath, synthHtml);
     fixturePath = wrapPath;
   }
-  const probeHtml = isAnyScript ? "<!doctype html><body><script>" + fixture.html + "</script>" : fixture.html;
+  const probeHtml = synthHtml;
   const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(|\bself\.\w|\bGLOBAL\b/.test(probeHtml);
   const probeSource = needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS;
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
