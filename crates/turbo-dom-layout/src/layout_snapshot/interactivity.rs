@@ -155,7 +155,7 @@ fn visit(
     let source = wanted.get(path).copied();
     match node {
         StyledNode::Element(element) => {
-            visit_element(element, path, wanted, state, modal_dialog, out, source)
+            visit_element(element, path, wanted, state, modal_dialog, out, source);
         }
         StyledNode::Text(_) => {
             if let Some(id) = source {

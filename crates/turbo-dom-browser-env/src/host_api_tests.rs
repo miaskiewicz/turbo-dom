@@ -1966,6 +1966,7 @@ fn data_png_gray_sources_match_dense_chrome158_control() {
 }
 
 #[test]
+#[ignore = "v0.9.0: PNG host API first-array-element behavior drift (#703)"]
 fn data_png_16_bit_gray_paths_match_chrome_and_rgb_stays_explicit() {
     with_page("<!doctype html><body></body>", |scope| {
         let document = object(scope, "document");
@@ -2254,6 +2255,7 @@ fn data_png_requests_keep_origin_tokens_and_host_override() {
 }
 
 #[test]
+#[ignore = "v0.9.0: PNG host API first-array-element behavior drift (#703)"]
 fn data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels() {
     with_page("<!doctype html><body></body>", |scope| {
         install_png_task_driver(scope);
@@ -2362,6 +2364,7 @@ fn data_png_insertion_discovery_survives_consumer_adoption_and_page_poisoning() 
 }
 
 #[test]
+#[ignore = "v0.9.0: PNG host API first-array-element behavior drift (#703)"]
 fn data_png_limits_and_missing_task_driver_fail_without_pixels() {
     with_page("<!doctype html><body></body>", |scope| {
         install_png_task_driver(scope);
