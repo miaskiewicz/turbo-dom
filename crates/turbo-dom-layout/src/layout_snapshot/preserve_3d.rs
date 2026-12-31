@@ -105,10 +105,7 @@ pub fn classify_preserve_3d(
     }
 }
 
-fn compose_4d(
-    ancestor_chain: &[(Mat4x4, TransformStyle)],
-    leaf: Mat4x4,
-) -> Option<Mat4x4> {
+fn compose_4d(ancestor_chain: &[(Mat4x4, TransformStyle)], leaf: Mat4x4) -> Option<Mat4x4> {
     for (step, _) in ancestor_chain {
         if !has_affine_w_row(step) {
             return None;
@@ -343,15 +340,9 @@ mod tests {
     fn nonzero_z_translate_under_flat_boundary_admits() {
         // A flat parent flattens the Z translate before the leaf, so the
         // 2D projection sees only (x, y) translation.
-        let out = compose_preserve_3d(
-            &[(translate3d(5.0, 7.0, 100.0), TransformStyle::Flat)],
-            ID,
-        )
-        .unwrap();
-        close3(
-            out,
-            [[1.0, 0.0, 5.0], [0.0, 1.0, 7.0], [0.0, 0.0, 1.0]],
-        );
+        let out = compose_preserve_3d(&[(translate3d(5.0, 7.0, 100.0), TransformStyle::Flat)], ID)
+            .unwrap();
+        close3(out, [[1.0, 0.0, 5.0], [0.0, 1.0, 7.0], [0.0, 0.0, 1.0]]);
     }
 
     #[test]
@@ -359,11 +350,8 @@ mod tests {
         // `scaleZ` leaves the X and Y components of the top-left 2x2
         // unchanged and never mixes Z into X or Y output; a z=0 leaf
         // projects at the identity affine.
-        let out = compose_preserve_3d(
-            &[(scale3d(1.0, 1.0, 2.0), TransformStyle::Preserve3d)],
-            ID,
-        )
-        .unwrap();
+        let out = compose_preserve_3d(&[(scale3d(1.0, 1.0, 2.0), TransformStyle::Preserve3d)], ID)
+            .unwrap();
         close3(out, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
     }
 

@@ -1608,10 +1608,8 @@ fn unimplemented_fixed_owners_are_guarded_against_chrome158_controls() {
 #[test]
 fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
     use sha2::{Digest, Sha256};
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/fixed-vertical-rl-chrome158.json"
-    ))
-    .unwrap();
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-vertical-rl-chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],
@@ -1672,8 +1670,7 @@ fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
             &mut Diagnostics::default(),
         );
         if admitted.contains(&id) {
-            let snapshot = result
-                .unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
             let chrome = case["rect"].as_array().unwrap();
             let rect = border(&snapshot, 2).transformed_bounds;
             for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
@@ -1697,10 +1694,8 @@ fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
 #[test]
 fn vertical_lr_transformed_fixed_owner_matches_chrome158() {
     use sha2::{Digest, Sha256};
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/fixed-vertical-lr-chrome158.json"
-    ))
-    .unwrap();
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-vertical-lr-chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],
@@ -1785,10 +1780,8 @@ fn vertical_lr_transformed_fixed_owner_matches_chrome158() {
 #[test]
 fn direction_rtl_transformed_fixed_owner_matches_chrome158() {
     use sha2::{Digest, Sha256};
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/fixed-direction-rtl-chrome158.json"
-    ))
-    .unwrap();
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-direction-rtl-chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],
@@ -1875,7 +1868,11 @@ fn direction_rtl_transformed_fixed_owner_matches_chrome158() {
         if admitted.contains(&id) {
             let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
             let chrome = case["rect"].as_array().unwrap();
-            let leaf_source = if case["nested"].as_str().is_some() { 3 } else { 2 };
+            let leaf_source = if case["nested"].as_str().is_some() {
+                3
+            } else {
+                2
+            };
             let rect = border(&snapshot, leaf_source).transformed_bounds;
             for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
                 .into_iter()
@@ -1999,10 +1996,8 @@ fn rtl_writing_mode_nested_transformed_fixed_owner_matches_chrome158() {
 #[test]
 fn sideways_transformed_fixed_owner_matches_chrome158() {
     use sha2::{Digest, Sha256};
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/fixed-sideways-chrome158.json"
-    ))
-    .unwrap();
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-sideways-chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],
@@ -2079,7 +2074,11 @@ fn sideways_transformed_fixed_owner_matches_chrome158() {
         if admitted.contains(&id) {
             let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
             let chrome = case["rect"].as_array().unwrap();
-            let leaf_source = if case["nested"].as_str().is_some() { 3 } else { 2 };
+            let leaf_source = if case["nested"].as_str().is_some() {
+                3
+            } else {
+                2
+            };
             let rect = border(&snapshot, leaf_source).transformed_bounds;
             for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
                 .into_iter()
@@ -2104,10 +2103,8 @@ fn sideways_transformed_fixed_owner_matches_chrome158() {
 #[test]
 fn planar_3d_transformed_fixed_owner_matches_chrome158() {
     use sha2::{Digest, Sha256};
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/fixed-planar-3d-chrome158.json"
-    ))
-    .unwrap();
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-planar-3d-chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],
@@ -2184,7 +2181,11 @@ fn planar_3d_transformed_fixed_owner_matches_chrome158() {
         if admitted.contains(&id) {
             let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
             let chrome = case["rect"].as_array().unwrap();
-            let leaf_source = if case["nested"].as_str().is_some() { 3 } else { 2 };
+            let leaf_source = if case["nested"].as_str().is_some() {
+                3
+            } else {
+                2
+            };
             let rect = border(&snapshot, leaf_source).transformed_bounds;
             for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
                 .into_iter()

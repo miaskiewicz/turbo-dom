@@ -148,18 +148,14 @@ pub(super) fn collect(
     out
 }
 
-fn walk(
-    live: &LiveTree<'_>,
-    capture: &LiveCapture,
-    nodes: &[StyledNode],
-    out: &mut Animations,
-) {
+fn walk(live: &LiveTree<'_>, capture: &LiveCapture, nodes: &[StyledNode], out: &mut Animations) {
     for node in nodes {
         if let StyledNode::Element(element) = node {
             if let Some(handle) = element.source {
                 let anims = collect_for_target(live, element, handle);
                 if !anims.is_empty() {
-                    out.per_target.insert(source_id(capture.document, handle), anims);
+                    out.per_target
+                        .insert(source_id(capture.document, handle), anims);
                 }
             }
             walk(live, capture, &element.children, out);
@@ -177,12 +173,18 @@ fn collect_for_target(
     }
     let mut out = Vec::new();
     for child in &element.children {
-        let StyledNode::Element(child_element) = child else { continue };
-        let Some(child_handle) = child_element.source else { continue };
+        let StyledNode::Element(child_element) = child else {
+            continue;
+        };
+        let Some(child_handle) = child_element.source else {
+            continue;
+        };
         if live.tree.namespace_uri(child_handle) != Some("http://www.w3.org/2000/svg") {
             continue;
         }
-        let Some(kind) = child_kind(live.tree.local_name(child_handle)) else { continue };
+        let Some(kind) = child_kind(live.tree.local_name(child_handle)) else {
+            continue;
+        };
         if let Some(anim) = parse_animation(live, element, child_handle, kind) {
             out.push(anim);
         }
@@ -278,7 +280,11 @@ fn parse_begin(live: &LiveTree<'_>, handle: Handle) -> f64 {
 }
 
 fn parse_repeat(live: &LiveTree<'_>, handle: Handle) -> Repeat {
-    match live.tree.get_attribute(handle, "repeatCount").map(str::trim) {
+    match live
+        .tree
+        .get_attribute(handle, "repeatCount")
+        .map(str::trim)
+    {
         None | Some("") => Repeat::Once,
         Some("indefinite") => Repeat::Indefinite,
         Some(other) => other
@@ -349,11 +355,7 @@ fn parse_values(
     Some((values, key_times))
 }
 
-fn collect_raw_values(
-    live: &LiveTree<'_>,
-    handle: Handle,
-    kind: AnimKind,
-) -> Option<Vec<String>> {
+fn collect_raw_values(live: &LiveTree<'_>, handle: Handle, kind: AnimKind) -> Option<Vec<String>> {
     if let Some(raw) = live.tree.get_attribute(handle, "values") {
         return Some(raw.split(';').map(|part| part.trim().to_string()).collect());
     }
@@ -384,8 +386,9 @@ fn parse_keyframe(raw: &str, kind: AnimKind, attribute: &str) -> Option<Keyframe
         return apply_by(suffix, kind, attribute);
     }
     match kind {
-        AnimKind::Transform(TransformType::Translate | TransformType::Scale)
-        | AnimKind::Motion => parse_pair_or_number(raw),
+        AnimKind::Transform(TransformType::Translate | TransformType::Scale) | AnimKind::Motion => {
+            parse_pair_or_number(raw)
+        }
         AnimKind::Transform(TransformType::Rotate) => raw.parse::<f64>().ok().map(Keyframe::Number),
         AnimKind::Set | AnimKind::Animate => parse_animate_value(raw, attribute),
     }
@@ -401,9 +404,7 @@ fn apply_by(suffix: &str, kind: AnimKind, attribute: &str) -> Option<Keyframe> {
 fn add_keyframes(a: &Keyframe, b: &Keyframe) -> Option<Keyframe> {
     match (a, b) {
         (Keyframe::Number(x), Keyframe::Number(y)) => Some(Keyframe::Number(x + y)),
-        (Keyframe::Pair(x1, y1), Keyframe::Pair(x2, y2)) => {
-            Some(Keyframe::Pair(x1 + x2, y1 + y2))
-        }
+        (Keyframe::Pair(x1, y1), Keyframe::Pair(x2, y2)) => Some(Keyframe::Pair(x1 + x2, y1 + y2)),
         _ => None,
     }
 }
@@ -535,7 +536,11 @@ fn parse_key_splines(
         return Some(Vec::new());
     }
     let raw = live.tree.get_attribute(handle, "keySplines")?;
-    let segments: Vec<&str> = raw.split(';').map(str::trim).filter(|s| !s.is_empty()).collect();
+    let segments: Vec<&str> = raw
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
     if segments.len() + 1 != count {
         return None;
     }
@@ -671,7 +676,10 @@ fn discrete_pick(key_times: &[f64], values: &[Keyframe], fraction: f64) -> Keyfr
             break;
         }
     }
-    values.get(bucket).cloned().unwrap_or_else(|| values[0].clone())
+    values
+        .get(bucket)
+        .cloned()
+        .unwrap_or_else(|| values[0].clone())
 }
 
 fn locate_segment(key_times: &[f64], fraction: f64) -> (usize, f64) {
@@ -684,7 +692,11 @@ fn locate_segment(key_times: &[f64], fraction: f64) -> (usize, f64) {
         let t1 = key_times[i + 1];
         if fraction < t1 || i + 1 == last {
             let span = (t1 - t0).max(0.0);
-            let local = if span <= 0.0 { 0.0 } else { (fraction - t0) / span };
+            let local = if span <= 0.0 {
+                0.0
+            } else {
+                (fraction - t0) / span
+            };
             return (i, local.clamp(0.0, 1.0));
         }
     }
@@ -698,12 +710,7 @@ fn ease_fraction(mode: CalcMode, local_u: f64, spline: Option<&[f64; 4]>) -> f64
     }
 }
 
-fn interp_keyframes(
-    mode: CalcMode,
-    a: &Keyframe,
-    b: &Keyframe,
-    fraction: f64,
-) -> Keyframe {
+fn interp_keyframes(mode: CalcMode, a: &Keyframe, b: &Keyframe, fraction: f64) -> Keyframe {
     if matches!(mode, CalcMode::Discrete) {
         return a.clone();
     }
@@ -887,7 +894,10 @@ mod tests {
     #[test]
     fn cubic_bezier_y_matches_ease_in_out_midpoint() {
         let y = cubic_bezier_y(&[0.42, 0.0, 0.58, 1.0], 0.5);
-        assert!((y - 0.5).abs() < 1e-6, "ease-in-out at 0.5 should be 0.5, got {y}");
+        assert!(
+            (y - 0.5).abs() < 1e-6,
+            "ease-in-out at 0.5 should be 0.5, got {y}"
+        );
     }
 
     fn make_animate(from: f64, to: f64, dur: f64) -> Animation {

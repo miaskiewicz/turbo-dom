@@ -15,8 +15,8 @@ use std::fmt::Write;
 
 use serde_json::Value;
 use turbo_dom_layout::{
-    layout_boxes_tree, parse_html_tree, test_support, with_fractional_css_geometry,
-    Diagnostics, HtmlOptions,
+    layout_boxes_tree, parse_html_tree, test_support, with_fractional_css_geometry, Diagnostics,
+    HtmlOptions,
 };
 
 const CONTROL: &str = include_str!("fixtures/fixed-flex-basis-content-chrome158.json");
@@ -52,7 +52,11 @@ fn case_tolerance(items: &[Value]) -> f64 {
     let has_text_or_box = items
         .iter()
         .any(|it| it["content"].as_str().is_some_and(|c| c != "empty"));
-    if has_text_or_box { 2.0 } else { 0.5 }
+    if has_text_or_box {
+        2.0
+    } else {
+        0.5
+    }
 }
 
 fn build_case_html(parent: &Value, items: &[Value]) -> String {
@@ -127,7 +131,12 @@ fn row_flex_basis_content_matches_chrome158() {
             continue;
         };
         compare_rect(
-            (parent_box.x, parent_box.y, parent_box.width, parent_box.height),
+            (
+                parent_box.x,
+                parent_box.y,
+                parent_box.width,
+                parent_box.height,
+            ),
             &parent["rects"]["parent"],
             &format!("case {case_index} parent"),
             tolerance,

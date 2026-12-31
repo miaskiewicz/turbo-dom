@@ -15,9 +15,8 @@ use turbo_dom_layout::test_support::literal::{parse_html, Node};
 use turbo_dom_layout::{build_cascade, Diagnostics, FontRegistry, ImageCtx, NoImages};
 
 fn capture(declarations: &str) -> ScrollContainment {
-    let html = format!(
-        "<div id=t style=\"overflow:auto;width:200px;height:120px;{declarations}\"></div>"
-    );
+    let html =
+        format!("<div id=t style=\"overflow:auto;width:200px;height:120px;{declarations}\"></div>");
     let nodes = parse_html(&html).unwrap();
     let identities = identity_path(&nodes);
     let fonts = FontRegistry::new();

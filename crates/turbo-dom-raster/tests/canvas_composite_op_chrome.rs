@@ -7,15 +7,13 @@
 //! byte-for-byte.
 
 use sha2::{Digest, Sha256};
-use turbo_dom_raster::skia_lowp_for_internal_probes::Rgba8;
 use turbo_dom_raster::paint_canvas_composite::{composite, CompositeOp};
+use turbo_dom_raster::skia_lowp_for_internal_probes::Rgba8;
 
 #[test]
 fn composite_ops_match_chrome158() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/canvas_composite_op_chrome158.json"
-    ))
-    .unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/canvas_composite_op_chrome158.json")).unwrap();
     assert_eq!(
         format!(
             "{:x}",

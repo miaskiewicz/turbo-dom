@@ -79,7 +79,11 @@ fn row_size(track: RowTrack, max_intrinsic: f32) -> f32 {
 }
 
 fn clamp_min_auto(min: f32, max_intrinsic: f32) -> f32 {
-    let floor = if min.is_finite() && min > 0.0 { min } else { 0.0 };
+    let floor = if min.is_finite() && min > 0.0 {
+        min
+    } else {
+        0.0
+    };
     if max_intrinsic > floor {
         max_intrinsic
     } else {
@@ -103,8 +107,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 30.0 },
-                GridChild { row: 1, intrinsic_height: 30.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 30.0,
+                },
+                GridChild {
+                    row: 1,
+                    intrinsic_height: 30.0,
+                },
             ],
             0.0,
         );
@@ -116,8 +126,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 20.0 },
-                GridChild { row: 1, intrinsic_height: 50.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 20.0,
+                },
+                GridChild {
+                    row: 1,
+                    intrinsic_height: 50.0,
+                },
             ],
             0.0,
         );
@@ -128,7 +144,10 @@ mod tests {
     fn minmax_min_wins() {
         let got = resolve_auto_rows(
             &[RowTrack::MinmaxPxAuto(80.0)],
-            &[GridChild { row: 0, intrinsic_height: 30.0 }],
+            &[GridChild {
+                row: 0,
+                intrinsic_height: 30.0,
+            }],
             0.0,
         );
         assert_eq!(got, vec![80.0]);
@@ -138,7 +157,10 @@ mod tests {
     fn minmax_content_wins() {
         let got = resolve_auto_rows(
             &[RowTrack::MinmaxPxAuto(30.0)],
-            &[GridChild { row: 0, intrinsic_height: 80.0 }],
+            &[GridChild {
+                row: 0,
+                intrinsic_height: 80.0,
+            }],
             0.0,
         );
         assert_eq!(got, vec![80.0]);
@@ -149,8 +171,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::Px(100.0), RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 30.0 },
-                GridChild { row: 2, intrinsic_height: 20.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 30.0,
+                },
+                GridChild {
+                    row: 2,
+                    intrinsic_height: 20.0,
+                },
             ],
             0.0,
         );
@@ -162,8 +190,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 20.0 },
-                GridChild { row: 0, intrinsic_height: 60.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 20.0,
+                },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 60.0,
+                },
             ],
             0.0,
         );
@@ -175,8 +209,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::Auto, RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 30.0 },
-                GridChild { row: 2, intrinsic_height: 40.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 30.0,
+                },
+                GridChild {
+                    row: 2,
+                    intrinsic_height: 40.0,
+                },
             ],
             0.0,
         );
@@ -188,8 +228,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 15.0 },
-                GridChild { row: 5, intrinsic_height: 400.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 15.0,
+                },
+                GridChild {
+                    row: 5,
+                    intrinsic_height: 400.0,
+                },
             ],
             0.0,
         );
@@ -201,8 +247,14 @@ mod tests {
         let got = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::MinmaxPxAuto(10.0)],
             &[
-                GridChild { row: 0, intrinsic_height: f32::NAN },
-                GridChild { row: 1, intrinsic_height: f32::INFINITY },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: f32::NAN,
+                },
+                GridChild {
+                    row: 1,
+                    intrinsic_height: f32::INFINITY,
+                },
             ],
             0.0,
         );
@@ -220,16 +272,28 @@ mod tests {
         let a = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 25.0 },
-                GridChild { row: 1, intrinsic_height: 25.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 25.0,
+                },
+                GridChild {
+                    row: 1,
+                    intrinsic_height: 25.0,
+                },
             ],
             0.0,
         );
         let b = resolve_auto_rows(
             &[RowTrack::Auto, RowTrack::Auto],
             &[
-                GridChild { row: 0, intrinsic_height: 25.0 },
-                GridChild { row: 1, intrinsic_height: 25.0 },
+                GridChild {
+                    row: 0,
+                    intrinsic_height: 25.0,
+                },
+                GridChild {
+                    row: 1,
+                    intrinsic_height: 25.0,
+                },
             ],
             10.0,
         );
@@ -240,7 +304,10 @@ mod tests {
     fn snap_fraction_lands_on_layout_unit_grid() {
         let got = resolve_auto_rows(
             &[RowTrack::Auto],
-            &[GridChild { row: 0, intrinsic_height: 30.5 + 1.0 / 128.0 }],
+            &[GridChild {
+                row: 0,
+                intrinsic_height: 30.5 + 1.0 / 128.0,
+            }],
             0.0,
         );
         assert_eq!(got, vec![30.5]);

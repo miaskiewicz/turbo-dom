@@ -227,13 +227,13 @@ impl BorderStyle {
 }
 
 fn rgba_to_hex(color: Rgba) -> String {
-    format!("#{:02x}{:02x}{:02x}{:02x}", color.r, color.g, color.b, color.a)
+    format!(
+        "#{:02x}{:02x}{:02x}{:02x}",
+        color.r, color.g, color.b, color.a
+    )
 }
 
-pub(super) fn geometry(
-    outline: OutlineInfo,
-    border: Rect,
-) -> FocusRingGeometry {
+pub(super) fn geometry(outline: OutlineInfo, border: Rect) -> FocusRingGeometry {
     let expand = outline.offset + outline.width;
     let bounds = Rect {
         x: border.x - expand,

@@ -180,7 +180,12 @@ fn run_case(case: &Case) {
                     .get_element_by_id(&entry.id)
                     .expect("live-popover entry stays connected");
                 let kind = tree.popover_kind(h).expect("entry in stack has a kind");
-                assert_eq!(kind_label(kind), entry.mode, "{}/{step_index}: kind diverges", case.name);
+                assert_eq!(
+                    kind_label(kind),
+                    entry.mode,
+                    "{}/{step_index}: kind diverges",
+                    case.name
+                );
             }
         }
     }
@@ -225,24 +230,18 @@ fn is_dom_ancestor(tree: &Tree, ancestor: Handle, node: Handle) -> bool {
 fn html_for_case(name: &str) -> &'static str {
     const AUTO_ONE: &str = "<div id=a popover=auto></div>";
     const AUTO_TWO: &str = "<div id=a popover=auto></div><div id=b popover=auto></div>";
-    const NESTED_AUTO: &str =
-        "<div id=outer popover=auto><div id=inner popover=auto></div></div>";
-    const MANUAL_AUTO: &str =
-        "<div id=m popover=manual></div><div id=a popover=auto></div>";
-    const MANUAL_AUTO_AUTO: &str =
-        "<div id=m popover=manual></div><div id=a popover=auto></div>\
+    const NESTED_AUTO: &str = "<div id=outer popover=auto><div id=inner popover=auto></div></div>";
+    const MANUAL_AUTO: &str = "<div id=m popover=manual></div><div id=a popover=auto></div>";
+    const MANUAL_AUTO_AUTO: &str = "<div id=m popover=manual></div><div id=a popover=auto></div>\
          <div id=b popover=auto></div>";
-    const AUTO_MANUAL: &str =
-        "<div id=a popover=auto></div><div id=b popover=manual></div>";
-    const AUTO_AND_DIALOG: &str =
-        "<div id=p popover=auto></div><dialog id=d></dialog>";
+    const AUTO_MANUAL: &str = "<div id=a popover=auto></div><div id=b popover=manual></div>";
+    const AUTO_AND_DIALOG: &str = "<div id=p popover=auto></div><dialog id=d></dialog>";
     match name {
         "single-show-popover-auto"
         | "hide-popover-pops-stack"
         | "show-popover-twice-throws"
         | "hide-popover-not-open-throws" => AUTO_ONE,
-        "two-unrelated-autos-light-dismiss"
-        | "reopen-after-hide-gets-higher-sequence" => AUTO_TWO,
+        "two-unrelated-autos-light-dismiss" | "reopen-after-hide-gets-higher-sequence" => AUTO_TWO,
         "nested-auto-popovers-coexist" => NESTED_AUTO,
         "manual-coexists-with-auto" => MANUAL_AUTO,
         "manual-not-dismissed-by-new-auto" => MANUAL_AUTO_AUTO,

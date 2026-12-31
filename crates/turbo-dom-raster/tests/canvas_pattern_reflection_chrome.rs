@@ -66,7 +66,10 @@ fn check_case(row: &serde_json::Value, counts: &mut (usize, usize)) {
         assert_eq!(actual, expected_rgba(row), "case {id}");
     } else {
         counts.1 += 1;
-        assert!(result.is_err(), "case {id} must stay rejected, got {result:?}");
+        assert!(
+            result.is_err(),
+            "case {id} must stay rejected, got {result:?}"
+        );
     }
 }
 

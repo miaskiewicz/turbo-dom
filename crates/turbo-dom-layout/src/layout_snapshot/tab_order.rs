@@ -59,7 +59,14 @@ pub(crate) fn capture(
         .collect();
     let mut candidates: Vec<Candidate> = Vec::new();
     let mut order: u32 = 0;
-    walk(styled, &mut Vec::new(), &wanted, interactivity, &mut candidates, &mut order);
+    walk(
+        styled,
+        &mut Vec::new(),
+        &wanted,
+        interactivity,
+        &mut candidates,
+        &mut order,
+    );
     // Stable sort by (bucket, tabindex, doc_order). Positive-tabindex rows
     // come first because their bucket id is 0; natural/zero rows carry
     // bucket id 1.
@@ -151,11 +158,10 @@ fn is_naturally_focusable(element: &StyledElement) -> bool {
 }
 
 fn natural_focus_tag(local: &str, element: &StyledElement) -> bool {
-    tag_focus_rule(local)
-        .map_or_else(
-            || is_contenteditable_focusable(element),
-            |rule| rule.applies_to(element),
-        )
+    tag_focus_rule(local).map_or_else(
+        || is_contenteditable_focusable(element),
+        |rule| rule.applies_to(element),
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -251,7 +257,11 @@ pub(crate) fn prev_before(order: &[SourceId], from: SourceId) -> Option<SourceId
         return None;
     }
     let index = order.iter().position(|id| *id == from)?;
-    let prev = if index == 0 { order.len() - 1 } else { index - 1 };
+    let prev = if index == 0 {
+        order.len() - 1
+    } else {
+        index - 1
+    };
     Some(order[prev])
 }
 
@@ -356,7 +366,13 @@ mod tests {
         let order = capture(&tree, &ids, &BTreeMap::new());
         assert_eq!(
             order,
-            vec![SourceId(1), SourceId(2), SourceId(3), SourceId(4), SourceId(5)],
+            vec![
+                SourceId(1),
+                SourceId(2),
+                SourceId(3),
+                SourceId(4),
+                SourceId(5)
+            ],
         );
     }
 
@@ -368,7 +384,12 @@ mod tests {
             element("input", &[("type", "hidden")], vec![]),
             element("button", &[], vec![]),
         ];
-        let ids = vec![id_at(&[0], 1), id_at(&[1], 2), id_at(&[2], 3), id_at(&[3], 4)];
+        let ids = vec![
+            id_at(&[0], 1),
+            id_at(&[1], 2),
+            id_at(&[2], 3),
+            id_at(&[3], 4),
+        ];
         let order = capture(&tree, &ids, &BTreeMap::new());
         assert_eq!(order, vec![SourceId(2), SourceId(4)]);
     }
@@ -393,7 +414,12 @@ mod tests {
             element("div", &[("contenteditable", "false")], vec![]),
             element("div", &[], vec![]),
         ];
-        let ids = vec![id_at(&[0], 1), id_at(&[1], 2), id_at(&[2], 3), id_at(&[3], 4)];
+        let ids = vec![
+            id_at(&[0], 1),
+            id_at(&[1], 2),
+            id_at(&[2], 3),
+            id_at(&[3], 4),
+        ];
         let order = capture(&tree, &ids, &BTreeMap::new());
         assert_eq!(order, vec![SourceId(1), SourceId(2)]);
     }
@@ -445,11 +471,17 @@ mod tests {
         // "" doesn't parse -> treat as missing -> button is still naturally focusable.
         let tree_a = vec![element("button", &[("tabindex", "")], vec![])];
         let ids_a = vec![id_at(&[0], 1)];
-        assert_eq!(capture(&tree_a, &ids_a, &BTreeMap::new()), vec![SourceId(1)]);
+        assert_eq!(
+            capture(&tree_a, &ids_a, &BTreeMap::new()),
+            vec![SourceId(1)]
+        );
         // Leading whitespace with an integer parses after trim.
         let tree_b = vec![element("button", &[("tabindex", "  2  ")], vec![])];
         let ids_b = vec![id_at(&[0], 1)];
-        assert_eq!(capture(&tree_b, &ids_b, &BTreeMap::new()), vec![SourceId(1)]);
+        assert_eq!(
+            capture(&tree_b, &ids_b, &BTreeMap::new()),
+            vec![SourceId(1)]
+        );
     }
 
     #[test]

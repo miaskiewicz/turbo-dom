@@ -23,10 +23,8 @@ use turbo_dom_browser_env::image_webp_anim::{
 
 #[test]
 fn every_animated_webp_decodes_to_the_chrome_158_frames() {
-    let control: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/webp_animated_chrome158.json"
-    ))
-    .unwrap();
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/webp_animated_chrome158.json")).unwrap();
     assert_eq!(control["browser"], "Chrome/158.0.8127.88");
     assert_eq!(
         control["executableSha256"],
@@ -48,7 +46,10 @@ fn every_animated_webp_decodes_to_the_chrome_158_frames() {
             .unwrap_or_else(|_| panic!("{id}: fixture bytes"));
         let expected_sha = case["sha256"].as_str().expect("sha256");
         let actual_sha = sha256_hex(&bytes);
-        assert_eq!(expected_sha, actual_sha, "{id} sha256 drifted from the probe");
+        assert_eq!(
+            expected_sha, actual_sha,
+            "{id} sha256 drifted from the probe"
+        );
 
         let decoded: AnimatedWebpFrames =
             decode_animated_webp(&bytes).unwrap_or_else(|e| panic!("{id}: decode: {e:?}"));
@@ -59,11 +60,7 @@ fn every_animated_webp_decodes_to_the_chrome_158_frames() {
         assert_eq!(decoded.canvas_height, expected_h, "{id} canvas h");
 
         let frames = case["frames"].as_array().expect("frames");
-        assert_eq!(
-            decoded.frames.len(),
-            frames.len(),
-            "{id} frame count"
-        );
+        assert_eq!(decoded.frames.len(), frames.len(), "{id} frame count");
         assert_eq!(
             case["frameCount"].as_u64().unwrap() as usize,
             decoded.frames.len(),
@@ -73,9 +70,7 @@ fn every_animated_webp_decodes_to_the_chrome_158_frames() {
         // repetitionCount contract: WebP `loop_count` 0 → infinite (Chrome:
         // Infinity, serialised as -1 here); otherwise one play plus
         // `loop_count - 1` repetitions.
-        let expected_rep = case["repetitionCount"]
-            .as_i64()
-            .expect("repetitionCount");
+        let expected_rep = case["repetitionCount"].as_i64().expect("repetitionCount");
         let computed_rep = if decoded.loop_count == 0 {
             -1i64
         } else {
@@ -115,7 +110,10 @@ fn every_animated_webp_decodes_to_the_chrome_158_frames() {
         // exercised them by composite output above. Here we also assert that
         // the module exposes both enums in a well-formed way for every frame.
         for frame in &decoded.frames {
-            assert!(matches!(frame.blend, WebpBlend::AlphaBlend | WebpBlend::NoBlend));
+            assert!(matches!(
+                frame.blend,
+                WebpBlend::AlphaBlend | WebpBlend::NoBlend
+            ));
             assert!(matches!(
                 frame.disposal,
                 WebpDispose::None | WebpDispose::DisposeToBackground

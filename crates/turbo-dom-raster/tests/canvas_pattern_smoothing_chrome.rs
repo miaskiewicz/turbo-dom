@@ -125,8 +125,9 @@ fn smoothing_patterns_match_chrome158() {
                 .unwrap()
         };
         let shape = transform_shape(&transform);
-        let raster_admits =
-            admit_fixture && shape != "unsupported" && (repeats_both || wide_no_repeat(&transform, shape));
+        let raster_admits = admit_fixture
+            && shape != "unsupported"
+            && (repeats_both || wide_no_repeat(&transform, shape));
         if raster_admits {
             admitted_match += 1;
             let actual = result.unwrap_or_else(|error| panic!("case {id}: {error}"));

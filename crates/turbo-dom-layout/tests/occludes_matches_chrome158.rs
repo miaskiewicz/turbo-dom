@@ -248,10 +248,7 @@ fn occludes_mirrors_chrome_158_hit_stack_with_opacity_gate() {
         let (snapshot, mapping) = build_snapshot(&html);
         let hit = id_for(&mapping, &hit_cid);
         let occluders = snapshot.occludes(hit);
-        let actual: Vec<String> = occluders
-            .iter()
-            .map(|id| cid_for(&mapping, *id))
-            .collect();
+        let actual: Vec<String> = occluders.iter().map(|id| cid_for(&mapping, *id)).collect();
         assert_eq!(
             actual, expected,
             "{name}: Chrome 158's filtered elementsFromPoint stack above {hit_cid:?} was \

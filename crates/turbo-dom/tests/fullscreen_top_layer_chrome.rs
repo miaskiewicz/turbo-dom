@@ -57,9 +57,7 @@ fn load_cases(bytes: &[u8]) -> Vec<Case> {
                     id: s["id"].as_str().unwrap().to_string(),
                     op: s["op"].as_str().unwrap().to_string(),
                     error: s["error"].as_str().map(str::to_string),
-                    fullscreen_element_id: s["fullscreenElementId"]
-                        .as_str()
-                        .map(str::to_string),
+                    fullscreen_element_id: s["fullscreenElementId"].as_str().map(str::to_string),
                     popover_stack: s["popoverStack"]
                         .as_array()
                         .unwrap()

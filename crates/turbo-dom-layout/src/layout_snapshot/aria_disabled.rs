@@ -220,7 +220,10 @@ mod tests {
         let tree = vec![element("button", &[("aria-disabled", "true")], vec![])];
         let ids = vec![id_at(&[0], 1)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
     }
 
     #[test]
@@ -254,7 +257,10 @@ mod tests {
         )];
         let ids = vec![id_at(&[0], 1), id_at(&[0, 0], 2)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
         assert_eq!(
             map.get(&SourceId(2)).copied(),
             Some(AriaDisabled::DisabledPropagated {
@@ -292,7 +298,10 @@ mod tests {
         )];
         let ids = vec![id_at(&[0], 1), id_at(&[0, 0], 2), id_at(&[0, 0, 0], 3)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
         assert_eq!(map.get(&SourceId(2)), None);
         assert_eq!(map.get(&SourceId(3)), None);
     }
@@ -306,7 +315,10 @@ mod tests {
         )];
         let ids = vec![id_at(&[0], 1), id_at(&[0, 0], 2)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
         assert_eq!(map.get(&SourceId(2)), None);
     }
 
@@ -326,8 +338,14 @@ mod tests {
         )];
         let ids = vec![id_at(&[0], 1), id_at(&[0, 0], 2), id_at(&[0, 0, 0], 3)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
-        assert_eq!(map.get(&SourceId(2)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
+        assert_eq!(
+            map.get(&SourceId(2)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
         assert_eq!(
             map.get(&SourceId(3)).copied(),
             Some(AriaDisabled::DisabledPropagated {
@@ -348,7 +366,10 @@ mod tests {
         )];
         let ids = vec![id_at(&[0], 1), id_at(&[0, 0], 2)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
         assert_eq!(
             map.get(&SourceId(2)).copied(),
             Some(AriaDisabled::DisabledPropagated {
@@ -409,7 +430,10 @@ mod tests {
         )];
         let ids = vec![id_at(&[0], 1), id_at(&[0, 0], 2), id_at(&[0, 1], 3)];
         let map = capture(&tree, &ids);
-        assert_eq!(map.get(&SourceId(1)).copied(), Some(AriaDisabled::DisabledSelf));
+        assert_eq!(
+            map.get(&SourceId(1)).copied(),
+            Some(AriaDisabled::DisabledSelf)
+        );
         assert_eq!(
             map.get(&SourceId(2)).copied(),
             Some(AriaDisabled::DisabledPropagated {

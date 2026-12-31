@@ -1565,7 +1565,11 @@ mod shared_layer_tests {
                 break;
             }
         }
-        Some(PngHeader { bit_depth, color_type, has_trns })
+        Some(PngHeader {
+            bit_depth,
+            color_type,
+            has_trns,
+        })
     }
 
     /// 16-bit PNG oracle: admit RGB16 + RGBA16 (Chrome's high-byte truncation),

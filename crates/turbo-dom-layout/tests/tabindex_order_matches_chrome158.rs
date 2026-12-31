@@ -35,11 +35,7 @@ fn sid_of(element: &StyledElement) -> Option<SourceId> {
 }
 
 fn collect_identities(styled: &[StyledNode]) -> Vec<SourceIdentity> {
-    fn visit(
-        nodes: &[StyledNode],
-        path: &mut Vec<usize>,
-        out: &mut Vec<SourceIdentity>,
-    ) {
+    fn visit(nodes: &[StyledNode], path: &mut Vec<usize>, out: &mut Vec<SourceIdentity>) {
         for (index, node) in nodes.iter().enumerate() {
             path.push(index);
             if let StyledNode::Element(element) = node {
@@ -106,8 +102,7 @@ fn chrome158_tabindex_order_matches_layout_snapshot() {
         "fixture must be from Chrome 158.0.8127.88",
     );
     let collector_hash = fixture["collectorSha256"].as_str().unwrap();
-    let collector_bytes =
-        include_str!("../../../scripts/tabindex-order-chrome-control.mjs");
+    let collector_bytes = include_str!("../../../scripts/tabindex-order-chrome-control.mjs");
     assert_eq!(
         collector_hash,
         &format!("{:x}", Sha256::digest(collector_bytes.as_bytes())),

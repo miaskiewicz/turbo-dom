@@ -452,8 +452,12 @@ fn parse_entries(ops_json: &str) -> Result<Vec<serde_json::Value>, String> {
 fn single_draw_image(entries: &[serde_json::Value]) -> Result<DrawImage, String> {
     let mut draw: Option<DrawImage> = None;
     for entry in entries {
-        let Some(tuple) = entry.as_array() else { continue };
-        let Some(admitted) = admit(tuple) else { continue };
+        let Some(tuple) = entry.as_array() else {
+            continue;
+        };
+        let Some(admitted) = admit(tuple) else {
+            continue;
+        };
         if draw.is_some() {
             return Err("canvas drawImage repeated-draw is unsupported".into());
         }

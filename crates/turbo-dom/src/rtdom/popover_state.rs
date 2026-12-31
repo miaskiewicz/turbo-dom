@@ -63,9 +63,7 @@ impl Tree {
     /// Is `h` in the popover stack?
     #[must_use]
     pub fn is_popover(&self, h: Handle) -> bool {
-        self.popover_stack
-            .iter()
-            .any(|&(entry, _, _)| entry == h)
+        self.popover_stack.iter().any(|&(entry, _, _)| entry == h)
     }
 
     /// `h`'s open `sequence` in the popover stack, if it is in it.
@@ -100,7 +98,11 @@ impl Tree {
     ///
     /// A successful push bumps the tree version so cached queries and computed styles
     /// see the new layer.
-    pub fn push_popover(&mut self, h: Handle, kind: PopoverKind) -> Option<(u64, Vec<(Handle, PopoverKind)>)> {
+    pub fn push_popover(
+        &mut self,
+        h: Handle,
+        kind: PopoverKind,
+    ) -> Option<(u64, Vec<(Handle, PopoverKind)>)> {
         if !self.is_live(h) || self.node_type(h) != NodeType::Element {
             return None;
         }
@@ -176,8 +178,7 @@ impl Tree {
         let watermark = committed.iter().map(|&(_, seq, _)| seq).max();
         self.popover_stack = committed;
         if let Some(seq) = watermark {
-            self.next_popover_sequence =
-                self.next_popover_sequence.max(seq.saturating_add(1));
+            self.next_popover_sequence = self.next_popover_sequence.max(seq.saturating_add(1));
         }
         self.bump();
         true
@@ -290,14 +291,16 @@ mod tests {
 
     #[test]
     fn nested_auto_popovers_coexist_when_the_outer_is_a_dom_ancestor() {
-        let mut tree = Tree::parse(
-            "<div id=outer popover=auto><div id=inner popover=auto></div></div>",
-        );
+        let mut tree =
+            Tree::parse("<div id=outer popover=auto><div id=inner popover=auto></div></div>");
         let outer = tree.get_element_by_id("outer").unwrap();
         let inner = tree.get_element_by_id("inner").unwrap();
         let (seq_outer, _) = tree.push_popover(outer, PopoverKind::Auto).unwrap();
         let (seq_inner, closed) = tree.push_popover(inner, PopoverKind::Auto).unwrap();
-        assert!(closed.is_empty(), "outer is a DOM ancestor of inner, so no dismissal");
+        assert!(
+            closed.is_empty(),
+            "outer is a DOM ancestor of inner, so no dismissal"
+        );
         assert_eq!(
             tree.popover_stack(),
             &[
@@ -317,7 +320,10 @@ mod tests {
         let b = tree.get_element_by_id("b").unwrap();
         tree.push_popover(m, PopoverKind::Manual).unwrap();
         let (_, closed_a) = tree.push_popover(a, PopoverKind::Auto).unwrap();
-        assert!(closed_a.is_empty(), "manual m is not dismissed by auto open");
+        assert!(
+            closed_a.is_empty(),
+            "manual m is not dismissed by auto open"
+        );
         assert!(tree.is_popover(m));
         let (_, closed_b) = tree.push_popover(b, PopoverKind::Auto).unwrap();
         // Opening B (not a DOM ancestor of A) dismissed A but kept M.
@@ -397,9 +403,7 @@ mod tests {
 
     #[test]
     fn popover_and_modal_dialog_stacks_are_independent() {
-        let mut tree = Tree::parse(
-            "<div id=p popover=auto></div><dialog id=d></dialog>",
-        );
+        let mut tree = Tree::parse("<div id=p popover=auto></div><dialog id=d></dialog>");
         let p = tree.get_element_by_id("p").unwrap();
         let d = tree.get_element_by_id("d").unwrap();
         tree.push_popover(p, PopoverKind::Auto).unwrap();

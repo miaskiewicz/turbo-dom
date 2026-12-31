@@ -27,8 +27,8 @@ pub use transform_origin::{
 };
 pub mod individual_transforms;
 pub mod perspective;
-pub mod will_change_promotion;
 pub mod preserve_3d;
+pub mod will_change_promotion;
 pub use preserve_3d::{
     classify_preserve_3d, compose_preserve_3d, Mat3x3 as Preserve3dMat3x3,
     Mat4x4 as Preserve3dMat4x4, PreserveClassification, TransformStyle as Preserve3dTransformStyle,
@@ -44,16 +44,16 @@ pub use frame_layers::{
     HostFrameCaptureError, HostFrameDescriptor, HostFrameLayerSnapshot, HostFrameProjection,
     HostFrameTransform, HostFrameViewport, HostFrameViewportIntersection,
 };
+pub mod aria;
 mod geometry;
 mod hit_geometry;
-pub mod aria;
 pub use aria::AriaHidden;
 pub mod aria_disabled;
 pub use aria_disabled::AriaDisabled;
 mod interactivity;
 pub use interactivity::{DisabledReason, InertReason, Interactivity};
-mod tab_order;
 mod layer_clip_cubic;
+mod tab_order;
 pub use layer_clip_cubic::{
     NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
     NativeLayerCubicClipPointError, NativeLayerCubicPointRelation,
@@ -127,8 +127,8 @@ pub use fullscreen_backdrop::{
 mod frame_census;
 pub use frame_census::FramePlaceholder;
 mod metrics;
-mod paint_metadata;
 mod occludes;
+mod paint_metadata;
 mod paint_order;
 mod paint_stack;
 pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
@@ -1098,12 +1098,8 @@ impl LayoutSnapshot {
     }
 
     /// Non-`Interactive` captured sources, in source-id order.
-    pub fn non_interactive_sources(
-        &self,
-    ) -> impl Iterator<Item = (SourceId, Interactivity)> + '_ {
-        self.interactivity
-            .iter()
-            .map(|(id, state)| (*id, *state))
+    pub fn non_interactive_sources(&self) -> impl Iterator<Item = (SourceId, Interactivity)> + '_ {
+        self.interactivity.iter().map(|(id, state)| (*id, *state))
     }
 
     /// Chrome 158 sequential focus navigation order over the captured
@@ -1160,9 +1156,7 @@ impl LayoutSnapshot {
     }
 
     /// Non-`Visible` aria-hidden sources, in source-id order.
-    pub fn aria_hidden_sources(
-        &self,
-    ) -> impl Iterator<Item = (SourceId, AriaHidden)> + '_ {
+    pub fn aria_hidden_sources(&self) -> impl Iterator<Item = (SourceId, AriaHidden)> + '_ {
         self.aria_hidden.iter().map(|(id, state)| (*id, *state))
     }
 
@@ -1186,9 +1180,7 @@ impl LayoutSnapshot {
     }
 
     /// Non-`Enabled` aria-disabled sources, in source-id order.
-    pub fn aria_disabled_sources(
-        &self,
-    ) -> impl Iterator<Item = (SourceId, AriaDisabled)> + '_ {
+    pub fn aria_disabled_sources(&self) -> impl Iterator<Item = (SourceId, AriaDisabled)> + '_ {
         self.aria_disabled.iter().map(|(id, state)| (*id, *state))
     }
 }
@@ -2219,10 +2211,7 @@ mod generated_origin_tests {
     #[test]
     fn generated_origin_empty_without_any_generated_fragment() {
         // A plain paragraph produces no `::before`/`::after`/`::marker` fragments.
-        let snapshot = snapshot_with(
-            "<!doctype html><html><body><p>plain</p></body></html>",
-            &[],
-        );
+        let snapshot = snapshot_with("<!doctype html><html><body><p>plain</p></body></html>", &[]);
         for fragment in snapshot.fragments() {
             assert!(
                 snapshot.generated_fragment_origin(fragment.index).is_none(),
@@ -2275,10 +2264,7 @@ mod generated_origin_tests {
 
     #[test]
     fn generated_origin_unknown_fragment_index_returns_none() {
-        let snapshot = snapshot_with(
-            "<!doctype html><html><body><p>plain</p></body></html>",
-            &[],
-        );
+        let snapshot = snapshot_with("<!doctype html><html><body><p>plain</p></body></html>", &[]);
         assert!(snapshot.generated_fragment_origin(usize::MAX).is_none());
     }
 

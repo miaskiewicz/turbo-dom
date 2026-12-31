@@ -618,8 +618,8 @@ fn validate_element(
             horizontal_tb_rtl: horizontal_tb_rtl_owner,
         },
     );
-    let cross_wm_rtl_wrapper_active = scope.cross_wm_rtl_wrapper_active
-        || tolerated_rtl_cross_wm_wrapper(element, scope);
+    let cross_wm_rtl_wrapper_active =
+        scope.cross_wm_rtl_wrapper_active || tolerated_rtl_cross_wm_wrapper(element, scope);
     validate_nodes(
         &element.children,
         Scope {
@@ -710,10 +710,7 @@ fn is_inside_transformed_owner_scope(scope: Scope) -> bool {
 // transformed-fixed owner. The matching path reads `direction` off the
 // element's own style to record it in the child scope.
 fn admits_vertical_or_sideways_owner(admitted: AdmittedOwner) -> bool {
-    admitted.vertical_rl
-        || admitted.vertical_lr
-        || admitted.sideways_rl
-        || admitted.sideways_lr
+    admitted.vertical_rl || admitted.vertical_lr || admitted.sideways_rl || admitted.sideways_lr
 }
 
 fn safe_flex_scope(
@@ -775,10 +772,7 @@ fn layout_complex_here(
 // owner scopes it currently inherits (the five profiles reject mixed-mode
 // nested or mixed-direction nested descendants as their own `complex_layout`
 // equivalents).
-fn any_transformed_owner_scope_breaks(
-    element: &crate::style::StyledElement,
-    scope: Scope,
-) -> bool {
+fn any_transformed_owner_scope_breaks(element: &crate::style::StyledElement, scope: Scope) -> bool {
     breaks_vertical_rl_owner(element, scope)
         || breaks_vertical_lr_owner(element, scope)
         || breaks_sideways_rl_owner(element, scope)
@@ -1104,7 +1098,9 @@ fn tolerated_rtl_cross_wm_wrapper(element: &crate::style::StyledElement, scope: 
     let wm_horizontal_tb = style
         .get("writing-mode")
         .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("horizontal-tb"));
-    let direction_rtl = style.get("direction").is_some_and(element_direction_rtl_literal);
+    let direction_rtl = style
+        .get("direction")
+        .is_some_and(element_direction_rtl_literal);
     if !wm_horizontal_tb || !direction_rtl {
         return false;
     }
@@ -1132,8 +1128,7 @@ fn tolerated_rtl_cross_wm_wrapper(element: &crate::style::StyledElement, scope: 
 // three owner profiles whose block-fragment positioner leaf rect does
 // not yet match Chrome 158 across a cross-wm wrapper.
 fn is_top_start_corner_outer_scope(scope: Scope) -> bool {
-    (scope.vertical_lr_owner && !scope.rtl_owner)
-        || (scope.sideways_lr_owner && scope.rtl_owner)
+    (scope.vertical_lr_owner && !scope.rtl_owner) || (scope.sideways_lr_owner && scope.rtl_owner)
 }
 
 // Narrow admission: a `horizontal-tb` + `direction: rtl` block owner that
@@ -1165,18 +1160,14 @@ fn horizontal_tb_rtl_child_scope(
     display: Display,
     scope: Scope,
 ) -> bool {
-    scope.horizontal_tb_rtl_owner
-        || safe_horizontal_tb_rtl_transformed_owner(element, display)
+    scope.horizontal_tb_rtl_owner || safe_horizontal_tb_rtl_transformed_owner(element, display)
 }
 
 // A descendant inside an admitted horizontal-tb + rtl owner that flips
 // `direction` to `ltr`, or re-declares a non-`horizontal-tb` writing mode,
 // drops out of the proven profile. The resulting mixed-flow layout has
 // not been verified — reject it explicitly.
-fn breaks_horizontal_tb_rtl_owner(
-    element: &crate::style::StyledElement,
-    scope: Scope,
-) -> bool {
+fn breaks_horizontal_tb_rtl_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
     if !scope.horizontal_tb_rtl_owner {
         return false;
     }
@@ -1720,10 +1711,7 @@ fn safe_vertical_rl_transformed_owner(
     let writing_mode = style
         .get("writing-mode")
         .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("vertical-rl"));
-    let block_display = matches!(
-        display,
-        Display::Block | Display::Flex | Display::Grid
-    );
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
     writing_mode
         && block_display
         && establishes_transform(style)
@@ -2033,9 +2021,9 @@ fn column_flex_count_safe(element: &crate::style::StyledElement, minimum: usize)
     if count <= COLUMN_FLEX_LEGACY_CAP {
         return true;
     }
-    element.children.iter().all(|node| {
-        matches!(node, StyledNode::Element(child) if column_child_has_literal_factor(child))
-    })
+    element.children.iter().all(
+        |node| matches!(node, StyledNode::Element(child) if column_child_has_literal_factor(child)),
+    )
 }
 
 pub(crate) fn safe_inline_flex_parent(element: &crate::style::StyledElement) -> bool {
@@ -2446,10 +2434,7 @@ fn empty_content_basis_child(child: &crate::style::StyledElement) -> bool {
     }
     match child.style.get("flex-basis") {
         Some(v) if css_whitespace_only(v) => {
-            matches!(
-                v.trim().to_ascii_lowercase().as_str(),
-                "content" | "auto"
-            )
+            matches!(v.trim().to_ascii_lowercase().as_str(), "content" | "auto")
         }
         None => true,
         _ => false,
@@ -6415,9 +6400,7 @@ fn grid_placement_child_rect(
     (width > 0.0 && height > 0.0).then_some([x, y, width, height])
 }
 
-fn grid_placement_container_axes(
-    style: &ComputedStyle,
-) -> Option<(Vec<f32>, Vec<f32>, f32, f32)> {
+fn grid_placement_container_axes(style: &ComputedStyle) -> Option<(Vec<f32>, Vec<f32>, f32, f32)> {
     let width = style.get("width").and_then(grid_literal_px)?;
     let height = style.get("height").and_then(grid_literal_px)?;
     let column_gap = grid_axis_gap(style, "column-gap")?;
@@ -6428,9 +6411,7 @@ fn grid_placement_container_axes(
     Some((columns, rows, column_gap, row_gap))
 }
 
-pub(crate) fn grid_placement_rects(
-    element: &crate::style::StyledElement,
-) -> Option<Vec<[f32; 4]>> {
+pub(crate) fn grid_placement_rects(element: &crate::style::StyledElement) -> Option<Vec<[f32; 4]>> {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
     if !(2..=12).contains(&element.children.len()) {
@@ -6449,7 +6430,12 @@ pub(crate) fn grid_placement_rects(
             StyledNode::Text(_) => return None,
         };
         out.push(grid_placement_child_rect(
-            child, &columns, &rows, &col_cum, &row_cum, (cg, rg),
+            child,
+            &columns,
+            &rows,
+            &col_cum,
+            &row_cum,
+            (cg, rg),
         )?);
     }
     Some(out)
@@ -8640,9 +8626,7 @@ mod tests {
             vec![],
         ));
         let owner = StyledNode::Element(styled_box(
-            &format!(
-                "display:block;width:{item_width}px;height:40px;transform:translate(1px,2px)"
-            ),
+            &format!("display:block;width:{item_width}px;height:40px;transform:translate(1px,2px)"),
             vec![fixed],
         ));
         let mut children = vec![owner];
@@ -9104,9 +9088,7 @@ mod tests {
         }
         let main_axis = item_height * count as f32;
         styled_box(
-            &format!(
-                "display:flex;flex-direction:column;width:80px;height:{main_axis}px"
-            ),
+            &format!("display:flex;flex-direction:column;width:80px;height:{main_axis}px"),
             children,
         )
     }
@@ -9308,7 +9290,8 @@ mod tests {
     }
 
     #[test]
-    fn vertical_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch() {
+    fn vertical_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
         let child = styled_box("display:block", vec![]);
         let scope_in = Scope {
             vertical_rl_owner: true,
@@ -9320,7 +9303,10 @@ mod tests {
         assert!(!breaks_vertical_rl_owner(&child, scope_in));
         assert!(!breaks_vertical_rl_owner(&child, scope_out));
         // Explicit vertical-rl + ltr stays inside.
-        let keep = styled_box("display:block;writing-mode:vertical-rl;direction:ltr", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-rl;direction:ltr",
+            vec![],
+        );
         assert!(inside_vertical_rl_owner(&keep, scope_in));
         assert!(!breaks_vertical_rl_owner(&keep, scope_in));
         // Orthogonal writing-mode or rtl breaks the scope.
@@ -9347,8 +9333,16 @@ mod tests {
             vertical_rl_owner: true,
             ..Scope::default()
         };
-        assert!(vertical_rl_child_scope(&owner, Display::Block, scope_default));
-        assert!(!vertical_rl_child_scope(&plain, Display::Block, scope_default));
+        assert!(vertical_rl_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!vertical_rl_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
         // Inside an already-admitted scope, every element propagates.
         assert!(vertical_rl_child_scope(&plain, Display::Block, scope_in));
     }
@@ -9413,7 +9407,8 @@ mod tests {
     }
 
     #[test]
-    fn vertical_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch() {
+    fn vertical_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
         let child = styled_box("display:block", vec![]);
         let scope_in = Scope {
             vertical_lr_owner: true,
@@ -9424,7 +9419,10 @@ mod tests {
         assert!(!inside_vertical_lr_owner(&child, scope_out));
         assert!(!breaks_vertical_lr_owner(&child, scope_in));
         assert!(!breaks_vertical_lr_owner(&child, scope_out));
-        let keep = styled_box("display:block;writing-mode:vertical-lr;direction:ltr", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-lr;direction:ltr",
+            vec![],
+        );
         assert!(inside_vertical_lr_owner(&keep, scope_in));
         assert!(!breaks_vertical_lr_owner(&keep, scope_in));
         for css in [
@@ -9449,8 +9447,16 @@ mod tests {
             vertical_lr_owner: true,
             ..Scope::default()
         };
-        assert!(vertical_lr_child_scope(&owner, Display::Block, scope_default));
-        assert!(!vertical_lr_child_scope(&plain, Display::Block, scope_default));
+        assert!(vertical_lr_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!vertical_lr_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
         assert!(vertical_lr_child_scope(&plain, Display::Block, scope_in));
     }
 
@@ -9465,7 +9471,10 @@ mod tests {
             ..Scope::default()
         };
         let inherit = styled_box("display:block", vec![]);
-        let keep = styled_box("display:block;writing-mode:vertical-rl;direction:rtl", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-rl;direction:rtl",
+            vec![],
+        );
         let flip = styled_box("display:block;direction:ltr", vec![]);
         assert!(inside_vertical_rl_owner(&inherit, scope_rtl));
         assert!(!breaks_vertical_rl_owner(&inherit, scope_rtl));
@@ -9491,7 +9500,10 @@ mod tests {
             ..Scope::default()
         };
         let inherit = styled_box("display:block", vec![]);
-        let keep = styled_box("display:block;writing-mode:vertical-lr;direction:rtl", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-lr;direction:rtl",
+            vec![],
+        );
         let flip = styled_box("display:block;direction:ltr", vec![]);
         assert!(inside_vertical_lr_owner(&inherit, scope_rtl));
         assert!(!breaks_vertical_lr_owner(&inherit, scope_rtl));
@@ -9549,8 +9561,16 @@ mod tests {
         };
         // Newly admitted rtl vertical owner records rtl; newly admitted
         // ltr vertical owner records ltr.
-        assert!(rtl_scope_direction(&rl_rtl, Scope::default(), vertical_rl_only));
-        assert!(!rtl_scope_direction(&rl_ltr, Scope::default(), vertical_rl_only));
+        assert!(rtl_scope_direction(
+            &rl_rtl,
+            Scope::default(),
+            vertical_rl_only
+        ));
+        assert!(!rtl_scope_direction(
+            &rl_ltr,
+            Scope::default(),
+            vertical_rl_only
+        ));
         // The horizontal-tb path admits only rtl owners, so any new
         // admission records rtl.
         assert!(rtl_scope_direction(
@@ -9580,7 +9600,11 @@ mod tests {
             vertical_rl_owner: true,
             ..Scope::default()
         };
-        assert!(!rtl_scope_direction(&plain, inherited_ltr, vertical_rl_only));
+        assert!(!rtl_scope_direction(
+            &plain,
+            inherited_ltr,
+            vertical_rl_only
+        ));
         // Outside any admitted scope, there is no recorded direction.
         assert!(!rtl_scope_direction(&plain, Scope::default(), no_admission));
         // Newly admitted rtl sideways-rl / sideways-lr owners record
@@ -9593,14 +9617,26 @@ mod tests {
             "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
             vec![],
         );
-        assert!(rtl_scope_direction(&sw_rtl, Scope::default(), sideways_rl_only));
-        assert!(!rtl_scope_direction(&sw_ltr, Scope::default(), sideways_lr_only));
+        assert!(rtl_scope_direction(
+            &sw_rtl,
+            Scope::default(),
+            sideways_rl_only
+        ));
+        assert!(!rtl_scope_direction(
+            &sw_ltr,
+            Scope::default(),
+            sideways_lr_only
+        ));
         let inherited_sw_rtl = Scope {
             sideways_rl_owner: true,
             rtl_owner: true,
             ..Scope::default()
         };
-        assert!(rtl_scope_direction(&plain, inherited_sw_rtl, sideways_rl_only));
+        assert!(rtl_scope_direction(
+            &plain,
+            inherited_sw_rtl,
+            sideways_rl_only
+        ));
         let inherited_sw_ltr = Scope {
             sideways_lr_owner: true,
             ..Scope::default()
@@ -9745,7 +9781,8 @@ mod tests {
     }
 
     #[test]
-    fn sideways_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch() {
+    fn sideways_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
         let child = styled_box("display:block", vec![]);
         let scope_in = Scope {
             sideways_rl_owner: true,
@@ -9757,7 +9794,10 @@ mod tests {
         assert!(!breaks_sideways_rl_owner(&child, scope_in));
         assert!(!breaks_sideways_rl_owner(&child, scope_out));
         // Explicit sideways-rl + ltr stays inside.
-        let keep = styled_box("display:block;writing-mode:sideways-rl;direction:ltr", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-rl;direction:ltr",
+            vec![],
+        );
         assert!(inside_sideways_rl_owner(&keep, scope_in));
         assert!(!breaks_sideways_rl_owner(&keep, scope_in));
         // Orthogonal / cousin writing-mode or a direction flip breaks.
@@ -9784,8 +9824,16 @@ mod tests {
             sideways_rl_owner: true,
             ..Scope::default()
         };
-        assert!(sideways_rl_child_scope(&owner, Display::Block, scope_default));
-        assert!(!sideways_rl_child_scope(&plain, Display::Block, scope_default));
+        assert!(sideways_rl_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!sideways_rl_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
         assert!(sideways_rl_child_scope(&plain, Display::Block, scope_in));
     }
 
@@ -9797,7 +9845,10 @@ mod tests {
             ..Scope::default()
         };
         let inherit = styled_box("display:block", vec![]);
-        let keep = styled_box("display:block;writing-mode:sideways-rl;direction:rtl", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-rl;direction:rtl",
+            vec![],
+        );
         let flip = styled_box("display:block;direction:ltr", vec![]);
         assert!(inside_sideways_rl_owner(&inherit, scope_rtl));
         assert!(!breaks_sideways_rl_owner(&inherit, scope_rtl));
@@ -9870,7 +9921,8 @@ mod tests {
     }
 
     #[test]
-    fn sideways_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch() {
+    fn sideways_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
         let child = styled_box("display:block", vec![]);
         let scope_in = Scope {
             sideways_lr_owner: true,
@@ -9881,7 +9933,10 @@ mod tests {
         assert!(!inside_sideways_lr_owner(&child, scope_out));
         assert!(!breaks_sideways_lr_owner(&child, scope_in));
         assert!(!breaks_sideways_lr_owner(&child, scope_out));
-        let keep = styled_box("display:block;writing-mode:sideways-lr;direction:ltr", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-lr;direction:ltr",
+            vec![],
+        );
         assert!(inside_sideways_lr_owner(&keep, scope_in));
         assert!(!breaks_sideways_lr_owner(&keep, scope_in));
         for css in [
@@ -9907,8 +9962,16 @@ mod tests {
             sideways_lr_owner: true,
             ..Scope::default()
         };
-        assert!(sideways_lr_child_scope(&owner, Display::Block, scope_default));
-        assert!(!sideways_lr_child_scope(&plain, Display::Block, scope_default));
+        assert!(sideways_lr_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!sideways_lr_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
         assert!(sideways_lr_child_scope(&plain, Display::Block, scope_in));
     }
 
@@ -9920,7 +9983,10 @@ mod tests {
             ..Scope::default()
         };
         let inherit = styled_box("display:block", vec![]);
-        let keep = styled_box("display:block;writing-mode:sideways-lr;direction:rtl", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-lr;direction:rtl",
+            vec![],
+        );
         let flip = styled_box("display:block;direction:ltr", vec![]);
         assert!(inside_sideways_lr_owner(&inherit, scope_rtl));
         assert!(!breaks_sideways_lr_owner(&inherit, scope_rtl));
@@ -10262,9 +10328,7 @@ mod tests {
                 children.push(StyledNode::Element(styled_box(&base, vec![])));
             }
         }
-        let parent_css = format!(
-            "display:flex;flex-direction:{direction};width:400px;height:40px"
-        );
+        let parent_css = format!("display:flex;flex-direction:{direction};width:400px;height:40px");
         styled_box(&parent_css, children)
     }
 
@@ -10332,9 +10396,8 @@ mod tests {
         let mut children = Vec::with_capacity(count);
         for i in 0..count {
             let basis = basis_at(i);
-            let base = format!(
-                "display:block;width:40px;height:40px;{basis};flex-grow:0;flex-shrink:0"
-            );
+            let base =
+                format!("display:block;width:40px;height:40px;{basis};flex-grow:0;flex-shrink:0");
             if i == 0 {
                 let owned = format!("{base};transform:translate(1px,2px)");
                 children.push(StyledNode::Element(styled_box(
@@ -10503,9 +10566,8 @@ mod tests {
                 let available = f64::from(*parent_width);
                 let mut group = row.clone();
                 group.children = row.children[line.clone()].to_vec();
-                let widths =
-                    literal_flex_widths(&group, available, &sizes[line.clone()])
-                        .expect("literal_flex_widths admits a wrap-reverse line");
+                let widths = literal_flex_widths(&group, available, &sizes[line.clone()])
+                    .expect("literal_flex_widths admits a wrap-reverse line");
                 for (i, got) in line.clone().zip(widths) {
                     let chrome_width = chrome_items[i][2].as_f64().unwrap();
                     assert!(
@@ -10540,8 +10602,7 @@ mod tests {
                 "wrap-reverse row with mixed px + percent basis must stay rejected \
                  ({count} items)"
             );
-            let mut pure_px =
-                mixed_percent_wrap_row(count, |_| "flex-basis:20px".to_string());
+            let mut pure_px = mixed_percent_wrap_row(count, |_| "flex-basis:20px".to_string());
             pure_px.style.set("flex-wrap", "wrap-reverse".into());
             assert!(
                 safe_wrapping_flex_parent(&pure_px),
@@ -10889,7 +10950,9 @@ mod tests {
         }
         // Reject grid-template-areas.
         let mut with_areas = base.clone();
-        with_areas.style.set("grid-template-areas", "\"a b\"".into());
+        with_areas
+            .style
+            .set("grid-template-areas", "\"a b\"".into());
         assert!(!safe_grid_placement_parent(&with_areas));
         // Reject when child count is outside 2..=12.
         let too_few = styled_box(admissible, vec![item_a.clone()]);
@@ -10903,7 +10966,10 @@ mod tests {
 
     #[test]
     fn grid_placement_cumulative_builds_line_positions() {
-        assert_eq!(grid_placement_cumulative(&[50.0, 50.0], 0.0), [0.0, 50.0, 100.0]);
+        assert_eq!(
+            grid_placement_cumulative(&[50.0, 50.0], 0.0),
+            [0.0, 50.0, 100.0]
+        );
         assert_eq!(
             grid_placement_cumulative(&[30.0, 40.0, 50.0], 4.0),
             [0.0, 34.0, 78.0, 132.0]
@@ -10917,7 +10983,9 @@ mod tests {
             grid_placement_line_pair(&style("1 / 2"), "grid-column", 3),
             Some((1, 2))
         );
-        for value in ["span 2", "1", "0 / 2", "1 / 0", "1 / 5", "auto / 2", "-1 / 2"] {
+        for value in [
+            "span 2", "1", "0 / 2", "1 / 0", "1 / 5", "auto / 2", "-1 / 2",
+        ] {
             assert!(
                 grid_placement_line_pair(&style(value), "grid-column", 3).is_none(),
                 "{value}"

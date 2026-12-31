@@ -64,7 +64,11 @@ fn chrome_158_svg_foreign_object_fixture_matches_byte_exact() {
 }
 
 fn close(got: &[f64], want: &[f64], name: &str, kind: &str) {
-    assert_eq!(got.len(), want.len(), "case `{name}` {kind} length mismatch");
+    assert_eq!(
+        got.len(),
+        want.len(),
+        "case `{name}` {kind} length mismatch"
+    );
     for (index, (g, w)) in got.iter().zip(want.iter()).enumerate() {
         let diff = (g - w).abs();
         let bound = ABS_TOL.max(REL_TOL * w.abs());
@@ -77,7 +81,11 @@ fn close(got: &[f64], want: &[f64], name: &str, kind: &str) {
 
 fn read_matrix(value: &serde_json::Value, name: &str) -> [f64; 6] {
     let arr = value.as_array().expect("matrix array");
-    assert_eq!(arr.len(), 6, "case `{name}` matrix array must have 6 entries");
+    assert_eq!(
+        arr.len(),
+        6,
+        "case `{name}` matrix array must have 6 entries"
+    );
     let mut out = [0.0f64; 6];
     for (i, entry) in arr.iter().enumerate() {
         out[i] = entry.as_f64().expect("matrix entry");

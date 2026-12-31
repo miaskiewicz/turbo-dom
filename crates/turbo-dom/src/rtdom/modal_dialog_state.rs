@@ -145,9 +145,8 @@ mod tests {
 
     #[test]
     fn push_pop_tracks_chronology_and_bumps_the_tree_version() {
-        let mut tree = Tree::parse(
-            "<dialog id=a></dialog><dialog id=b></dialog><dialog id=c></dialog>",
-        );
+        let mut tree =
+            Tree::parse("<dialog id=a></dialog><dialog id=b></dialog><dialog id=c></dialog>");
         let (a, b, c) = (
             tree.get_element_by_id("a").unwrap(),
             tree.get_element_by_id("b").unwrap(),
@@ -211,9 +210,8 @@ mod tests {
 
     #[test]
     fn set_stack_drops_duplicates_non_elements_and_non_monotonic_sequences() {
-        let mut tree = Tree::parse(
-            "<dialog id=a></dialog><dialog id=b></dialog><dialog id=c></dialog>",
-        );
+        let mut tree =
+            Tree::parse("<dialog id=a></dialog><dialog id=b></dialog><dialog id=c></dialog>");
         let (a, b, c) = (
             tree.get_element_by_id("a").unwrap(),
             tree.get_element_by_id("b").unwrap(),

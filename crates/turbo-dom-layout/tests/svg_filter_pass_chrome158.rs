@@ -66,7 +66,11 @@ fn check_admitted(case: &FilterCase) {
         let raw = case.filter[axis].as_str();
         let got = raw.and_then(parse_filter_length);
         match raw {
-            None => assert!(got.is_none(), "case `{name}` {axis} missing", name = case.name),
+            None => assert!(
+                got.is_none(),
+                "case `{name}` {axis} missing",
+                name = case.name
+            ),
             Some(value) => {
                 let got = got.unwrap_or_else(|| {
                     panic!("case `{}` {} failed to parse ({value:?})", case.name, axis)
@@ -79,11 +83,20 @@ fn check_admitted(case: &FilterCase) {
     // `primitiveUnits` it is `userSpaceOnUse`. Chrome's `filterUnits` and
     // `primitiveUnits` attributes always carry a value in the fixture (the
     // probe set them), so an unknown value here is a bug.
-    let filter_units = read_units(case.filter["filterUnits"].as_str(), FilterUnits::ObjectBoundingBox);
-    let primitive_units =
-        read_units(case.filter["primitiveUnits"].as_str(), FilterUnits::UserSpaceOnUse);
-    let want_filter = case.filter["filterUnits"].as_str().unwrap_or("objectBoundingBox");
-    let want_primitive = case.filter["primitiveUnits"].as_str().unwrap_or("userSpaceOnUse");
+    let filter_units = read_units(
+        case.filter["filterUnits"].as_str(),
+        FilterUnits::ObjectBoundingBox,
+    );
+    let primitive_units = read_units(
+        case.filter["primitiveUnits"].as_str(),
+        FilterUnits::UserSpaceOnUse,
+    );
+    let want_filter = case.filter["filterUnits"]
+        .as_str()
+        .unwrap_or("objectBoundingBox");
+    let want_primitive = case.filter["primitiveUnits"]
+        .as_str()
+        .unwrap_or("userSpaceOnUse");
     assert_eq!(
         unit_string(filter_units),
         want_filter,
@@ -127,8 +140,7 @@ fn check_rejected(case: &FilterCase) {
     let decline = decline.unwrap_or_else(|| panic!("case `{}` expected a decline", case.name));
     let want = rejection_from_tag(case.rejection.expect("rejection tag"));
     assert_eq!(
-        decline,
-        want,
+        decline, want,
         "case `{}` decline reason mismatch (got {decline:?}, want {want:?})",
         case.name,
     );
@@ -143,8 +155,9 @@ fn resolve_from_fixture(
     // narrow-resolve path end-to-end, including the rejection table.
     let attrs = raw["attrs"].as_object().map(|map| {
         map.iter()
-            .map(|(name, value)| {
-                turbo_dom_layout::Attr { name: name.clone(), value: value.as_str().unwrap_or("").to_owned() }
+            .map(|(name, value)| turbo_dom_layout::Attr {
+                name: name.clone(),
+                value: value.as_str().unwrap_or("").to_owned(),
             })
             .collect::<Vec<_>>()
     });
@@ -165,10 +178,7 @@ fn resolve_from_fixture(
             .collect(),
         ..element
     };
-    turbo_dom_layout::live::svg_filter_pass::resolve_primitive_for_tests(
-        &element,
-        previous_result,
-    )
+    turbo_dom_layout::live::svg_filter_pass::resolve_primitive_for_tests(&element, previous_result)
 }
 
 fn make_styled_element(raw: &Value) -> turbo_dom_layout::StyledElement {
@@ -207,21 +217,34 @@ fn verify_primitive(primitive: &FilterPrimitive, raw: &Value, case_name: &str) {
             },
             "feGaussianBlur",
         ) => {
-            let (want_x, want_y) = parse_std_deviation(raw_attr(raw, "stdDeviation"))
-                .unwrap_or((0.0, 0.0));
+            let (want_x, want_y) =
+                parse_std_deviation(raw_attr(raw, "stdDeviation")).unwrap_or((0.0, 0.0));
             assert_close(*std_deviation_x, want_x, case_name, "stdDeviation.x");
             assert_close(*std_deviation_y, want_y, case_name, "stdDeviation.y");
             check_input(input, raw, case_name, false);
             check_result(result.as_deref(), raw, case_name);
         }
-        (FilterPrimitive::Offset { input, dx, dy, result }, "feOffset") => {
+        (
+            FilterPrimitive::Offset {
+                input,
+                dx,
+                dy,
+                result,
+            },
+            "feOffset",
+        ) => {
             check_input(input, raw, case_name, false);
             assert_close(*dx, parse_num(raw_attr(raw, "dx"), 0.0), case_name, "dx");
             assert_close(*dy, parse_num(raw_attr(raw, "dy"), 0.0), case_name, "dy");
             check_result(result.as_deref(), raw, case_name);
         }
         (
-            FilterPrimitive::ColorMatrix { input, kind, values, result },
+            FilterPrimitive::ColorMatrix {
+                input,
+                kind,
+                values,
+                result,
+            },
             "feColorMatrix",
         ) => {
             let want_kind = match raw_attr(raw, "type").unwrap_or("matrix") {
@@ -233,7 +256,11 @@ fn verify_primitive(primitive: &FilterPrimitive, raw: &Value, case_name: &str) {
             };
             assert_eq!(*kind, want_kind, "case `{case_name}` color-matrix kind");
             let want_values = parse_num_list(raw_attr(raw, "values").unwrap_or(""));
-            assert_eq!(values.len(), want_values.len(), "case `{case_name}` values length");
+            assert_eq!(
+                values.len(),
+                want_values.len(),
+                "case `{case_name}` values length"
+            );
             for (i, (g, w)) in values.iter().zip(want_values.iter()).enumerate() {
                 assert_close(*g, *w, case_name, &format!("values[{i}]"));
             }
@@ -241,12 +268,18 @@ fn verify_primitive(primitive: &FilterPrimitive, raw: &Value, case_name: &str) {
             check_result(result.as_deref(), raw, case_name);
         }
         (
-            FilterPrimitive::ComponentTransfer { input, funcs, result },
+            FilterPrimitive::ComponentTransfer {
+                input,
+                funcs,
+                result,
+            },
             "feComponentTransfer",
         ) => {
             check_input(input, raw, case_name, false);
             check_result(result.as_deref(), raw, case_name);
-            let children = raw["children"].as_array().expect("component-transfer children");
+            let children = raw["children"]
+                .as_array()
+                .expect("component-transfer children");
             for child in children {
                 let slot = match child["tag"].as_str().expect("tag") {
                     "feFuncR" => 0,
@@ -265,14 +298,25 @@ fn verify_primitive(primitive: &FilterPrimitive, raw: &Value, case_name: &str) {
         }
         (FilterPrimitive::Merge { nodes, result }, "feMerge") => {
             let children = raw["children"].as_array().expect("merge children");
-            assert_eq!(nodes.len(), children.len(), "case `{case_name}` merge node count");
+            assert_eq!(
+                nodes.len(),
+                children.len(),
+                "case `{case_name}` merge node count"
+            );
             for (got, child) in nodes.iter().zip(children.iter()) {
                 let want = parse_input(child["attrs"]["in"].as_str().expect("merge node in"));
                 assert_eq!(got, &want, "case `{case_name}` merge node mismatch");
             }
             check_result(result.as_deref(), raw, case_name);
         }
-        (FilterPrimitive::Flood { color, opacity, result }, "feFlood") => {
+        (
+            FilterPrimitive::Flood {
+                color,
+                opacity,
+                result,
+            },
+            "feFlood",
+        ) => {
             let want_color = raw_attr(raw, "flood-color").unwrap_or("black");
             assert_eq!(color, want_color, "case `{case_name}` flood color");
             let want_opacity = parse_num(raw_attr(raw, "flood-opacity"), 1.0);
@@ -311,20 +355,38 @@ fn verify_primitive(primitive: &FilterPrimitive, raw: &Value, case_name: &str) {
             assert_close(*k4, parse_num(raw_attr(raw, "k4"), 0.0), case_name, "k4");
             check_result(result.as_deref(), raw, case_name);
         }
-        (FilterPrimitive::Blend { input, input2, mode, result }, "feBlend") => {
+        (
+            FilterPrimitive::Blend {
+                input,
+                input2,
+                mode,
+                result,
+            },
+            "feBlend",
+        ) => {
             check_input(input, raw, case_name, false);
             check_input(input2, raw, case_name, true);
             let want_mode = raw_attr(raw, "mode").unwrap_or("normal");
             assert_eq!(mode, want_mode, "case `{case_name}` blend mode");
             check_result(result.as_deref(), raw, case_name);
         }
-        (FilterPrimitive::Image { href, preserve_aspect_ratio, result }, "feImage") => {
+        (
+            FilterPrimitive::Image {
+                href,
+                preserve_aspect_ratio,
+                result,
+            },
+            "feImage",
+        ) => {
             let want_href = raw_attr(raw, "href")
                 .or_else(|| raw_attr(raw, "xlink:href"))
                 .expect("image href");
             assert_eq!(href, want_href, "case `{case_name}` image href");
             let want_par = raw_attr(raw, "preserveAspectRatio").unwrap_or("xMidYMid meet");
-            assert_eq!(preserve_aspect_ratio, want_par, "case `{case_name}` preserveAspectRatio");
+            assert_eq!(
+                preserve_aspect_ratio, want_par,
+                "case `{case_name}` preserveAspectRatio"
+            );
             check_result(result.as_deref(), raw, case_name);
         }
         _ => panic!("case `{case_name}` primitive variant does not match tag `{tag}`"),
@@ -357,14 +419,30 @@ fn transfer_eq(a: &TransferFunc, b: &TransferFunc) -> bool {
     match (a, b) {
         (TransferFunc::Identity, TransferFunc::Identity) => true,
         (TransferFunc::Table { values: av }, TransferFunc::Table { values: bv })
-        | (TransferFunc::Discrete { values: av }, TransferFunc::Discrete { values: bv }) => av == bv,
+        | (TransferFunc::Discrete { values: av }, TransferFunc::Discrete { values: bv }) => {
+            av == bv
+        }
         (
-            TransferFunc::Linear { slope: as_, intercept: ai },
-            TransferFunc::Linear { slope: bs, intercept: bi },
+            TransferFunc::Linear {
+                slope: as_,
+                intercept: ai,
+            },
+            TransferFunc::Linear {
+                slope: bs,
+                intercept: bi,
+            },
         ) => (as_ - bs).abs() < 1e-12 && (ai - bi).abs() < 1e-12,
         (
-            TransferFunc::Gamma { amplitude: aa, exponent: ae, offset: ao },
-            TransferFunc::Gamma { amplitude: ba, exponent: be, offset: bo },
+            TransferFunc::Gamma {
+                amplitude: aa,
+                exponent: ae,
+                offset: ao,
+            },
+            TransferFunc::Gamma {
+                amplitude: ba,
+                exponent: be,
+                offset: bo,
+            },
         ) => (aa - ba).abs() < 1e-12 && (ae - be).abs() < 1e-12 && (ao - bo).abs() < 1e-12,
         _ => false,
     }

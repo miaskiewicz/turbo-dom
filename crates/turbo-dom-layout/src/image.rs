@@ -702,7 +702,12 @@ fn write_normalized_png(
     }
     let range = scan.plte.expect("pad_plte implies a PLTE range");
     out.extend_from_slice(&bytes[..range.chunk_start]);
-    write_padded_plte(out, bytes, range, scan.bit_depth.expect("pad implies bit_depth"));
+    write_padded_plte(
+        out,
+        bytes,
+        range,
+        scan.bit_depth.expect("pad implies bit_depth"),
+    );
     let old_plte_end = range.data_end + 4; // length + type + data + CRC
     if old_plte_end < valid_end {
         out.extend_from_slice(&bytes[old_plte_end..valid_end]);
@@ -742,9 +747,7 @@ impl PngFrame {
         let normalized = normalize_png_input(bytes);
         let mut decoder =
             png::Decoder::new_with_limits(Cursor::new(normalized.as_ref()), budget.limits());
-        decoder.set_transformations(
-            png::Transformations::EXPAND | png::Transformations::STRIP_16,
-        );
+        decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
         let mut reader = decoder.read_info().ok()?;
         let size = reader.output_buffer_size()?;
         if !budget.admits_frame(size) {
@@ -950,11 +953,7 @@ impl PngAnimation {
     /// A frame-list with zero total delay stays on frame 0.
     #[must_use]
     pub fn frame_index_at(&self, elapsed_ms: u64) -> usize {
-        let cycle: u64 = self
-            .metadata
-            .iter()
-            .map(|m| u64::from(m.delay_ms()))
-            .sum();
+        let cycle: u64 = self.metadata.iter().map(|m| u64::from(m.delay_ms())).sum();
         if cycle == 0 || self.frames.is_empty() {
             return 0;
         }
@@ -1100,13 +1099,7 @@ fn blend_pixel(s: [u8; 4], d: [u8; 4], blend: PngBlendOp) -> [u8; 4] {
 /// preparation for the next frame. `saved` holds the pre-frame snapshot that
 /// `Previous` reverts to (its first-frame fall-through to `Background` per
 /// the APNG spec is handled by passing `None`).
-fn apply_dispose(
-    canvas: &mut [u8],
-    cw: u32,
-    ch: u32,
-    meta: PngFrameMeta,
-    saved: Option<&[u8]>,
-) {
+fn apply_dispose(canvas: &mut [u8], cw: u32, ch: u32, meta: PngFrameMeta, saved: Option<&[u8]>) {
     match meta.dispose_op {
         PngDisposeOp::None => {}
         PngDisposeOp::Background => clear_rect(canvas, cw, ch, meta),
@@ -1272,9 +1265,7 @@ fn href_target_ok(after: &str) -> bool {
         return false;
     };
     let target = open[..end].trim();
-    target.is_empty()
-        || target.starts_with('#')
-        || target.to_ascii_lowercase().starts_with("data:")
+    target.is_empty() || target.starts_with('#') || target.to_ascii_lowercase().starts_with("data:")
 }
 
 /// Case-insensitive ASCII substring search over an already-lowercased haystack.
@@ -1707,10 +1698,7 @@ mod format_tests {
         assert_eq!(frame.color, PngColor::Rgb);
         assert_eq!(
             frame.samples,
-            vec![
-                0x12, 0x56, 0x9A, 0xFF, 0xFE, 0xFD,
-                0x01, 0x01, 0x02, 0x80, 0x80, 0x80,
-            ]
+            vec![0x12, 0x56, 0x9A, 0xFF, 0xFE, 0xFD, 0x01, 0x01, 0x02, 0x80, 0x80, 0x80,]
         );
     }
 
@@ -1743,8 +1731,7 @@ mod format_tests {
 
     // ---- Chrome 158 `CanvasImageSource` SVG `data:` URI admission ---------
 
-    const RECT_SVG: &str =
-        "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'>\
+    const RECT_SVG: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'>\
          <rect width='4' height='4' fill='%23008000'/></svg>";
 
     fn plain_uri(svg: &str) -> String {
@@ -1759,11 +1746,23 @@ mod format_tests {
         let chunks = svg.as_bytes().chunks(3);
         for c in chunks {
             let n = c.len();
-            let b = [c.first().copied().unwrap_or(0), c.get(1).copied().unwrap_or(0), c.get(2).copied().unwrap_or(0)];
+            let b = [
+                c.first().copied().unwrap_or(0),
+                c.get(1).copied().unwrap_or(0),
+                c.get(2).copied().unwrap_or(0),
+            ];
             out.push(TABLE[(b[0] >> 2) as usize] as char);
             out.push(TABLE[(((b[0] & 0b11) << 4) | (b[1] >> 4)) as usize] as char);
-            out.push(if n >= 2 { TABLE[(((b[1] & 0xF) << 2) | (b[2] >> 6)) as usize] as char } else { '=' });
-            out.push(if n >= 3 { TABLE[(b[2] & 0x3F) as usize] as char } else { '=' });
+            out.push(if n >= 2 {
+                TABLE[(((b[1] & 0xF) << 2) | (b[2] >> 6)) as usize] as char
+            } else {
+                '='
+            });
+            out.push(if n >= 3 {
+                TABLE[(b[2] & 0x3F) as usize] as char
+            } else {
+                '='
+            });
         }
         format!("data:image/svg+xml;base64,{out}")
     }
@@ -1780,7 +1779,9 @@ mod format_tests {
     fn admits_svg_data_uri_is_case_insensitive_on_mime_and_scheme() {
         let uri = format!(
             "DATA:Image/SVG+XML;BASE64,{}",
-            base64_uri(RECT_SVG).strip_prefix("data:image/svg+xml;base64,").unwrap()
+            base64_uri(RECT_SVG)
+                .strip_prefix("data:image/svg+xml;base64,")
+                .unwrap()
         );
         assert!(admits_svg_data_uri(&uri).is_some());
     }
@@ -1889,11 +1890,11 @@ mod format_tests {
     /// `00 00 80 00` deflated) so the admission test does not depend on a
     /// fixture file.
     const TINY_PNG: &[u8] = &[
-        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
-        0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00,
-        0x00, 0x90, 0x77, 0x53, 0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x78,
-        0xDA, 0x63, 0x60, 0x68, 0x60, 0x00, 0x00, 0x01, 0x04, 0x00, 0x81, 0x4E, 0x0B, 0x14,
-        0x09, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90,
+        0x77, 0x53, 0xDE, 0x00, 0x00, 0x00, 0x0C, 0x49, 0x44, 0x41, 0x54, 0x78, 0xDA, 0x63, 0x60,
+        0x68, 0x60, 0x00, 0x00, 0x01, 0x04, 0x00, 0x81, 0x4E, 0x0B, 0x14, 0x09, 0x00, 0x00, 0x00,
+        0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
     ];
 
     const TINY_SVG: &[u8] = b"<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'>\
@@ -1956,8 +1957,13 @@ mod format_tests {
         // blob layer only admits what the already-shipped waves cover (PNG
         // profiles + static SVG).
         for mime in [
-            "", "text/plain", "application/octet-stream", "image/gif",
-            "image/jpeg", "image/webp", "image/avif",
+            "",
+            "text/plain",
+            "application/octet-stream",
+            "image/gif",
+            "image/jpeg",
+            "image/webp",
+            "image/avif",
         ] {
             assert!(
                 admits_blob_mime_bytes(mime, TINY_PNG).is_none(),
@@ -2082,7 +2088,10 @@ mod format_tests {
         assert_eq!(anim.metadata[1].dispose_op, PngDisposeOp::Background);
         assert_eq!(anim.metadata[1].width, 1);
         assert_eq!(anim.metadata[1].height, 1);
-        assert_eq!((anim.metadata[1].x_offset, anim.metadata[1].y_offset), (1, 1));
+        assert_eq!(
+            (anim.metadata[1].x_offset, anim.metadata[1].y_offset),
+            (1, 1)
+        );
         // Frame 0: full red 3x3.
         let f0 = anim.composite_to_rgba(0).unwrap();
         assert_eq!(f0.rgba, [255, 0, 0, 255].repeat(9));

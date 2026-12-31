@@ -43,13 +43,13 @@ pub mod svg_animated_length;
 pub mod svg_baseline;
 mod svg_cssom;
 mod svg_ctm;
-pub mod svg_foreignobject;
 pub mod svg_filter_pass;
+pub mod svg_foreignobject;
+pub mod svg_gradient;
 pub mod svg_matrix_ops;
 pub mod svg_path_length;
 pub mod svg_pattern_transform;
 pub mod svg_smil;
-pub mod svg_gradient;
 mod svg_text;
 pub mod svg_text_anchor;
 mod svg_textpath;
@@ -660,9 +660,7 @@ fn snapshot_with_optional_layers<T>(
             .tree
             .popover_stack()
             .iter()
-            .map(|&(handle, seq, kind)| {
-                (source_id(style.tree.document, handle), seq, kind as u8)
-            })
+            .map(|&(handle, seq, kind)| (source_id(style.tree.document, handle), seq, kind as u8))
             .collect(),
     );
     // Same one-time capture for the host-attested frame census (#670 wave 5).

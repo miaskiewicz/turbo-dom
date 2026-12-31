@@ -4527,8 +4527,8 @@ fn canvas_async_probe(code: &str) -> String {
                     .unwrap_or_else(|| "<no exception>".to_string());
                 panic!("probe compile/run: {message}");
             });
-        let promise = v8::Local::<v8::Promise>::try_from(promise_value)
-            .expect("probe returns a Promise");
+        let promise =
+            v8::Local::<v8::Promise>::try_from(promise_value).expect("probe returns a Promise");
         for _ in 0..1000 {
             scope.perform_microtask_checkpoint();
             if promise.state() != v8::PromiseState::Pending {
@@ -6535,22 +6535,12 @@ fn show_modal_mirrors_the_dialog_into_the_rtdom_modal_chronology_stack() {
                 let dom = dom.borrow();
                 let dom = dom.as_ref().unwrap();
                 let stack = dom.tree.modal_dialog_stack();
-                assert_eq!(
-                    stack.len(),
-                    2,
-                    "both opened dialogs must sit in the stack"
-                );
+                assert_eq!(stack.len(), 2, "both opened dialogs must sit in the stack");
                 let (a_handle, a_seq) = stack[0];
                 let (b_handle, b_seq) = stack[1];
                 assert!(a_seq < b_seq, "chronology must be strictly monotonic");
-                assert_eq!(
-                    dom.tree.get_attribute(a_handle, "id").as_deref(),
-                    Some("a")
-                );
-                assert_eq!(
-                    dom.tree.get_attribute(b_handle, "id").as_deref(),
-                    Some("b")
-                );
+                assert_eq!(dom.tree.get_attribute(a_handle, "id").as_deref(), Some("a"));
+                assert_eq!(dom.tree.get_attribute(b_handle, "id").as_deref(), Some("b"));
                 assert_eq!(dom.tree.top_modal_dialog(), Some(b_handle));
             });
             // Close A — B's sequence stays as it was, so chronology survives.
@@ -6573,14 +6563,8 @@ fn show_modal_mirrors_the_dialog_into_the_rtdom_modal_chronology_stack() {
                 assert_eq!(stack.len(), 2, "A reopened on top of B");
                 let (b_handle, b_seq) = stack[0];
                 let (a_handle, a_seq) = stack[1];
-                assert_eq!(
-                    dom.tree.get_attribute(b_handle, "id").as_deref(),
-                    Some("b")
-                );
-                assert_eq!(
-                    dom.tree.get_attribute(a_handle, "id").as_deref(),
-                    Some("a")
-                );
+                assert_eq!(dom.tree.get_attribute(b_handle, "id").as_deref(), Some("b"));
+                assert_eq!(dom.tree.get_attribute(a_handle, "id").as_deref(), Some("a"));
                 assert_eq!(b_seq, b_seq_after_close, "B keeps its original sequence");
                 assert!(
                     a_seq > b_seq,

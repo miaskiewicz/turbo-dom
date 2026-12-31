@@ -707,7 +707,10 @@ fn derive_one_row(
     chain.push(local_clip);
     let self_scroll = row.scroll.unwrap_or([0.0, 0.0]);
     let scroll_mapping = if row.status.is_accessible() {
-        Some(mat_mul(m, translate_matrix(-self_scroll[0], -self_scroll[1])))
+        Some(mat_mul(
+            m,
+            translate_matrix(-self_scroll[0], -self_scroll[1]),
+        ))
     } else {
         None
     };
@@ -813,7 +816,12 @@ fn apply_patch(entry: &mut FrameCensusEntry, patch: FrameUpdate, epoch: FrameEpo
         content_viewport_size,
         clip_chain,
     );
-    apply_local_patch(entry, local_embedding_rect, local_transform, embedding_border);
+    apply_local_patch(
+        entry,
+        local_embedding_rect,
+        local_transform,
+        embedding_border,
+    );
 }
 
 fn apply_identity_patch(
@@ -1116,9 +1124,7 @@ mod tests {
         let id_a = tree
             .register_frame(FrameId::root(), a, Origin::Opaque)
             .unwrap();
-        let id_b = tree
-            .register_frame(id_a, b, Origin::Opaque)
-            .unwrap();
+        let id_b = tree.register_frame(id_a, b, Origin::Opaque).unwrap();
         let census = tree.frame_census();
         assert_eq!(census.children_of(FrameId::root()), vec![id_a]);
         assert_eq!(census.children_of(id_a), vec![id_b]);
@@ -1284,13 +1290,7 @@ mod tests {
             widths: [10.0, 10.0, 10.0, 10.0],
             radii: [[20.0, 20.0], [0.0; 2], [0.0; 2], [0.0; 2]],
         };
-        accessible_commit(
-            &mut tree,
-            id,
-            [0.0, 0.0, 400.0, 300.0],
-            None,
-            Some(border),
-        );
+        accessible_commit(&mut tree, id, [0.0, 0.0, 400.0, 300.0], None, Some(border));
         tree.derive_frame_geometry();
         let entry = tree.frame_census().entry(id).unwrap().clone();
         // Content origin = border-box origin + (border.left, border.top).
@@ -1369,10 +1369,7 @@ mod tests {
         assert!(!tree.derive_frame_geometry());
         let root = tree.frame_census().root_entry().clone();
         assert_eq!(root.root_viewport_coord, Some([0.0, 0.0]));
-        assert_eq!(
-            root.scroll_mapping,
-            Some([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),
-        );
+        assert_eq!(root.scroll_mapping, Some([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]),);
     }
 
     #[test]

@@ -505,16 +505,7 @@ fn process_arc(parser: &mut Parser<'_>, state: &mut State, rel: bool) -> bool {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn cubic_length(
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
-    x2: f64,
-    y2: f64,
-    x3: f64,
-    y3: f64,
-) -> f64 {
+fn cubic_length(x0: f64, y0: f64, x1: f64, y1: f64, x2: f64, y2: f64, x3: f64, y3: f64) -> f64 {
     let mut acc = 0.0;
     for (node, weight) in GL16 {
         let t = 0.5 * (node + 1.0);
@@ -552,15 +543,7 @@ fn quad_length(x0: f64, y0: f64, x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
     0.5 * acc
 }
 
-fn quad_derivative(
-    t: f64,
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
-    x2: f64,
-    y2: f64,
-) -> (f64, f64) {
+fn quad_derivative(t: f64, x0: f64, y0: f64, x1: f64, y1: f64, x2: f64, y2: f64) -> (f64, f64) {
     let dx = 2.0 * (1.0 - t) * (x1 - x0) + 2.0 * t * (x2 - x1);
     let dy = 2.0 * (1.0 - t) * (y1 - y0) + 2.0 * t * (y2 - y1);
     (dx, dy)
@@ -661,7 +644,11 @@ fn compute_center_prime(
     let y1p2 = y1p * y1p;
     let num = (rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2).max(0.0);
     let denom = rx2 * y1p2 + ry2 * x1p2;
-    let factor = if denom > 0.0 { (num / denom).sqrt() } else { 0.0 };
+    let factor = if denom > 0.0 {
+        (num / denom).sqrt()
+    } else {
+        0.0
+    };
     let sign = if large == sweep { -1.0 } else { 1.0 };
     (
         sign * factor * (rx * y1p / ry),
@@ -735,8 +722,7 @@ fn one_arc_cubic_length(
     theta_a: f64,
     theta_b: f64,
 ) -> f64 {
-    let (p0, p1, p2, p3) =
-        arc_cubic_control_points(center, sin_phi, cos_phi, theta_a, theta_b);
+    let (p0, p1, p2, p3) = arc_cubic_control_points(center, sin_phi, cos_phi, theta_a, theta_b);
     cubic_length(p0.0, p0.1, p1.0, p1.1, p2.0, p2.1, p3.0, p3.1)
 }
 
@@ -830,10 +816,7 @@ mod tests {
         // (~2.7e-4 above the true ellipse perimeter 22.10349...) — Chrome
         // reports the same cubic sum because Blink decomposes identically.
         let length = compute_path_length("M 3 0 A 3 4 0 0 1 -3 0 A 3 4 0 0 1 3 0");
-        assert!(
-            (length - 22.106_628_41).abs() < 1.5e-5,
-            "got {length}"
-        );
+        assert!((length - 22.106_628_41).abs() < 1.5e-5, "got {length}");
     }
 
     #[test]
@@ -842,10 +825,7 @@ mod tests {
         // GL-16 length is 1.57101766... (~2.2e-4 above π/2) and Chrome 158
         // reports the same cubic-approximation length.
         let length = compute_path_length("M 1 0 A 1 1 0 0 1 0 1");
-        assert!(
-            (length - 1.571_017_66).abs() < 1e-6,
-            "got {length}"
-        );
+        assert!((length - 1.571_017_66).abs() < 1e-6, "got {length}");
     }
 
     #[test]
@@ -862,8 +842,7 @@ mod tests {
         // explicit second control (20, -10) and endpoint (20, 0) the second
         // cubic is a translated reflection of the first, so lengths match.
         let single = compute_path_length("M 0 0 C 0 10 10 10 10 0");
-        let doubled =
-            compute_path_length("M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0");
+        let doubled = compute_path_length("M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0");
         approx(doubled, single * 2.0);
     }
 

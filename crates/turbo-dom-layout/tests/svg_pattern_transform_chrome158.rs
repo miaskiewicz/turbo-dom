@@ -48,7 +48,9 @@ fn chrome_158_svg_pattern_transform_fixture_matches_byte_exact() {
     );
     for case in cases {
         let name = case["name"].as_str().expect("case name");
-        let pattern_transform = case["patternTransform"].as_str().expect("case patternTransform");
+        let pattern_transform = case["patternTransform"]
+            .as_str()
+            .expect("case patternTransform");
         let pattern_units = case["patternUnits"].as_str().expect("case patternUnits");
         let bbox_arr = case["bbox"].as_array().expect("case bbox");
         let bbox = (
@@ -63,9 +65,8 @@ fn chrome_158_svg_pattern_transform_fixture_matches_byte_exact() {
             panic!("case `{name}` consolidated parse declined: {pattern_transform:?}")
         });
         close_enough(&got_consolidated, &want_consolidated, name, "consolidated");
-        let got_composed =
-            compute_pattern_matrix(pattern_transform, pattern_units, Some(bbox))
-                .unwrap_or_else(|| panic!("case `{name}` composed declined"));
+        let got_composed = compute_pattern_matrix(pattern_transform, pattern_units, Some(bbox))
+            .unwrap_or_else(|| panic!("case `{name}` composed declined"));
         close_enough(&got_composed, &want_composed, name, "composed");
     }
 }

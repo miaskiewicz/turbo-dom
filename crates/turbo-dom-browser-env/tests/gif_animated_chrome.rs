@@ -17,10 +17,8 @@ use turbo_dom_browser_env::test_support;
 
 #[test]
 fn every_animated_gif_frame_composites_to_the_chrome_158_pixels() {
-    let control: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/gif_animated_chrome158.json"
-    ))
-    .unwrap();
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/gif_animated_chrome158.json")).unwrap();
     assert_eq!(control["browser"], "Chrome/158.0.8127.88");
     assert_eq!(
         control["executableSha256"],
@@ -52,7 +50,8 @@ fn every_animated_gif_frame_composites_to_the_chrome_158_pixels() {
         let bytes = STANDARD
             .decode(case["gifBase64"].as_str().unwrap())
             .expect("base64");
-        let decoded = test_support::decode_gif_bytes(&bytes).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let decoded =
+            test_support::decode_gif_bytes(&bytes).unwrap_or_else(|e| panic!("{id}: {e}"));
 
         assert_eq!(
             decoded.width,
@@ -120,10 +119,8 @@ fn non_gif_data_url_is_unsupported() {
 
 #[test]
 fn the_smallest_two_frame_gif_round_trips_through_the_data_url_entrypoint() {
-    let control: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/gif_animated_chrome158.json"
-    ))
-    .unwrap();
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/gif_animated_chrome158.json")).unwrap();
     let case = &control["cases"][0];
     let data_url = format!(
         "data:image/gif;base64,{}",

@@ -17,9 +17,8 @@ use turbo_dom_layout::live::svg_text_anchor::{
 };
 use turbo_dom_layout::{FontFace, FontRegistry};
 
-const CERTIFIED_FONT: &[u8] = include_bytes!(
-    "../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf"
-);
+const CERTIFIED_FONT: &[u8] =
+    include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
 
 const TOLERANCE: f32 = 1.0 / 64.0;
 
@@ -103,8 +102,8 @@ fn chrome_158_svg_text_anchor_fixture_matches() {
             length_adjust_glyphs,
             anchor,
         };
-        let got = compute_text_anchor_rect(&input)
-            .unwrap_or_else(|| panic!("case `{name}` declined"));
+        let got =
+            compute_text_anchor_rect(&input).unwrap_or_else(|| panic!("case `{name}` declined"));
         assert_rect_close(name, got, want);
     }
 }

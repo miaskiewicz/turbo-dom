@@ -80,8 +80,16 @@ fn every_partial_alpha_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
             .to_rust_string_lossy(scope);
         let actual: serde_json::Value = serde_json::from_str(&value).unwrap();
         assert_eq!(actual["status"], "ready", "{id}: decode must succeed");
-        assert_eq!(actual["width"].as_u64().unwrap() as u32, expected_w, "{id} w");
-        assert_eq!(actual["height"].as_u64().unwrap() as u32, expected_h, "{id} h");
+        assert_eq!(
+            actual["width"].as_u64().unwrap() as u32,
+            expected_w,
+            "{id} w"
+        );
+        assert_eq!(
+            actual["height"].as_u64().unwrap() as u32,
+            expected_h,
+            "{id} h"
+        );
         let actual_rgba: Vec<u8> = actual["rgba"]
             .as_array()
             .expect("rgba")

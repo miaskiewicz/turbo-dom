@@ -10,8 +10,7 @@ use sha2::{Digest, Sha256};
 use turbo_dom_browser_env::test_support::decode_png_data_url;
 
 const CONTROL: &str = include_str!("fixtures/png_gray16_indexed_chrome158.json");
-const PROBE: &[u8] =
-    include_bytes!("../../../scripts/png-gray16-indexed-trns-chrome-control.mjs");
+const PROBE: &[u8] = include_bytes!("../../../scripts/png-gray16-indexed-trns-chrome-control.mjs");
 
 #[test]
 fn gray16_and_indexed_trns_decode_byte_for_byte_with_chrome158() {
@@ -24,10 +23,7 @@ fn gray16_and_indexed_trns_decode_byte_for_byte_with_chrome158() {
     );
     let cases = control["cases"].as_array().unwrap();
     assert!(cases.len() >= 8, "wave 4 probe covers >= 8 cases");
-    let fixtures_dir = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/",
-    );
+    let fixtures_dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/",);
     for case in cases {
         let id = case["id"].as_str().unwrap();
         assert!(

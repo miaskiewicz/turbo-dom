@@ -205,11 +205,7 @@ fn radial_endpoints(element: &StyledElement) -> SvgGradientEndpoints {
     }
 }
 
-fn endpoint(
-    element: &StyledElement,
-    name: &str,
-    default: SvgGradientLength,
-) -> SvgGradientLength {
+fn endpoint(element: &StyledElement, name: &str, default: SvgGradientLength) -> SvgGradientLength {
     attr(element, name)
         .and_then(parse_length)
         .unwrap_or(default)
@@ -361,7 +357,10 @@ fn scan_functions(raw: &str) -> Vec<(String, Vec<f64>)> {
         let args_start = name_end + 1;
         let args_end = scan_to(bytes, args_start, b')');
         if !name.is_empty() {
-            out.push((name, parse_args(&raw[args_start..args_end.min(bytes.len())])));
+            out.push((
+                name,
+                parse_args(&raw[args_start..args_end.min(bytes.len())]),
+            ));
         }
         i = args_end.saturating_add(1);
     }
@@ -424,7 +423,10 @@ mod tests {
     fn parse_units_defaults_to_object_bounding_box() {
         assert_eq!(parse_units(None), SvgGradientUnits::ObjectBoundingBox);
         assert_eq!(parse_units(Some("")), SvgGradientUnits::ObjectBoundingBox);
-        assert_eq!(parse_units(Some("bogus")), SvgGradientUnits::ObjectBoundingBox);
+        assert_eq!(
+            parse_units(Some("bogus")),
+            SvgGradientUnits::ObjectBoundingBox
+        );
         assert_eq!(
             parse_units(Some("userSpaceOnUse")),
             SvgGradientUnits::UserSpaceOnUse

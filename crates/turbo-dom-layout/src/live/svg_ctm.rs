@@ -121,12 +121,16 @@ fn inside_foreign_object(live: &LiveTree<'_>, ancestors: &[&StyledElement]) -> b
 
 /// The first ancestor `<svg>` (not counting `element` itself).
 fn ancestor_svg_index(live: &LiveTree<'_>, ancestors: &[&StyledElement]) -> Option<usize> {
-    ancestors.iter().enumerate().rev().find_map(|(index, ancestor)| {
-        let handle = ancestor.source?;
-        (live.tree.namespace_uri(handle) == Some("http://www.w3.org/2000/svg")
-            && live.tree.local_name(handle) == Some("svg"))
-        .then_some(index)
-    })
+    ancestors
+        .iter()
+        .enumerate()
+        .rev()
+        .find_map(|(index, ancestor)| {
+            let handle = ancestor.source?;
+            (live.tree.namespace_uri(handle) == Some("http://www.w3.org/2000/svg")
+                && live.tree.local_name(handle) == Some("svg"))
+            .then_some(index)
+        })
 }
 
 /// Compose the full CTM for `element`, declining on the first unparseable
@@ -141,7 +145,10 @@ fn compose(
     for (i, step) in steps.iter().enumerate() {
         result = apply_step(live, step, i, steps.len(), result)?;
     }
-    result.iter().all(|value| value.is_finite()).then_some(result)
+    result
+        .iter()
+        .all(|value| value.is_finite())
+        .then_some(result)
 }
 
 /// Collect the bottom-up chain the compose walks: the element itself, then the
@@ -174,7 +181,11 @@ fn apply_step(
     let is_svg = live.tree.namespace_uri(handle) == Some("http://www.w3.org/2000/svg")
         && live.tree.local_name(handle) == Some("svg");
     if is_svg {
-        let outer_box = if index == len - 1 { outer_viewport_box(step) } else { None };
+        let outer_box = if index == len - 1 {
+            outer_viewport_box(step)
+        } else {
+            None
+        };
         let viewport = svg_viewport_matrix(step, outer_box)?;
         result = multiply(viewport, result);
     }
@@ -516,9 +527,8 @@ pub(super) fn parse_svg_transform_list(raw: &str) -> Option<Matrix> {
         let step = svg_transform_fn(name, &args)?;
         result = multiply(result, step);
         any = true;
-        remaining = paren_rest[close + 1..].trim_start_matches(|c: char| {
-            c == ',' || c.is_ascii_whitespace()
-        });
+        remaining = paren_rest[close + 1..]
+            .trim_start_matches(|c: char| c == ',' || c.is_ascii_whitespace());
     }
     any.then_some(result)
 }
@@ -569,7 +579,9 @@ fn svg_transform_fn(name: &str, args: &[f64]) -> Option<Matrix> {
             }
             Some([1.0, args[0].to_radians().tan(), 0.0, 1.0, 0.0, 0.0])
         }
-        "matrix" => (args.len() == 6).then(|| [args[0], args[1], args[2], args[3], args[4], args[5]]),
+        "matrix" => {
+            (args.len() == 6).then(|| [args[0], args[1], args[2], args[3], args[4], args[5]])
+        }
         _ => None,
     }
 }
@@ -596,9 +608,8 @@ fn parse_css_transform_list(raw: &str) -> Option<Matrix> {
         let step = css_transform_fn(name, args_str)?;
         result = multiply(result, step);
         any = true;
-        remaining = paren_rest[close + 1..].trim_start_matches(|c: char| {
-            c == ',' || c.is_ascii_whitespace()
-        });
+        remaining = paren_rest[close + 1..]
+            .trim_start_matches(|c: char| c == ',' || c.is_ascii_whitespace());
     }
     any.then_some(result)
 }
@@ -650,16 +661,33 @@ fn css_rotate_family(name: &str, args: &str) -> Option<Matrix> {
 fn css_skew_family(name: &str, args: &str) -> Option<Matrix> {
     match name {
         "skew" => css_fn_skew(args),
-        "skewX" => Some([1.0, 0.0, parse_css_angle(args.trim())?.to_radians().tan(), 1.0, 0.0, 0.0]),
-        "skewY" => Some([1.0, parse_css_angle(args.trim())?.to_radians().tan(), 0.0, 1.0, 0.0, 0.0]),
+        "skewX" => Some([
+            1.0,
+            0.0,
+            parse_css_angle(args.trim())?.to_radians().tan(),
+            1.0,
+            0.0,
+            0.0,
+        ]),
+        "skewY" => Some([
+            1.0,
+            parse_css_angle(args.trim())?.to_radians().tan(),
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+        ]),
         _ => None,
     }
 }
 
 fn css_fn_matrix(args: &str) -> Option<Matrix> {
     let values: Vec<f64> = parse_number_list(args)?;
-    (values.len() == 6)
-        .then(|| [values[0], values[1], values[2], values[3], values[4], values[5]])
+    (values.len() == 6).then(|| {
+        [
+            values[0], values[1], values[2], values[3], values[4], values[5],
+        ]
+    })
 }
 
 fn css_fn_translate(name: &str, args: &str) -> Option<Matrix> {
@@ -813,8 +841,7 @@ mod tests {
         assert!(parse_svg_transform_list("translate(5)x").is_none());
         assert!(parse_svg_transform_list("translate(5,").is_none());
         assert!(parse_svg_transform_list("mystery(1)").is_none());
-        assert!(parse_svg_transform_list("translate(5),scale(2)")
-            .is_some());
+        assert!(parse_svg_transform_list("translate(5),scale(2)").is_some());
         assert!(parse_svg_transform_list("translate( 5 )").is_some());
     }
 
@@ -828,10 +855,7 @@ mod tests {
             parse_css_transform_list("translate(2px, 3px) scale(2)").unwrap(),
             [2.0, 0.0, 0.0, 2.0, 2.0, 3.0],
         );
-        approx(
-            parse_css_transform_list("rotate(1turn)").unwrap(),
-            IDENTITY,
-        );
+        approx(parse_css_transform_list("rotate(1turn)").unwrap(), IDENTITY);
         approx(
             parse_css_transform_list("skew(45deg, 0deg)").unwrap(),
             [1.0, 0.0, 1.0, 1.0, 0.0, 0.0],
@@ -863,28 +887,42 @@ mod tests {
             ("transform", "scale(2)"),
             ("transform-origin", "10px 20px"),
         ]);
-        approx(css_matrix_or_panic(&style), [2.0, 0.0, 0.0, 2.0, -10.0, -20.0]);
+        approx(
+            css_matrix_or_panic(&style),
+            [2.0, 0.0, 0.0, 2.0, -10.0, -20.0],
+        );
     }
 
     #[test]
     fn transform_origin_declines_unsupported_units() {
-        let style = ComputedStyle::from_pairs([
-            ("transform", "scale(2)"),
-            ("transform-origin", "50% 50%"),
-        ]);
-        assert!(matches!(css_transform_matrix(&style), CssTransform::Declined));
-        let style = ComputedStyle::from_pairs([
-            ("transform", "scale(2)"),
-            ("transform-origin", "1em 0px"),
-        ]);
-        assert!(matches!(css_transform_matrix(&style), CssTransform::Declined));
+        let style =
+            ComputedStyle::from_pairs([("transform", "scale(2)"), ("transform-origin", "50% 50%")]);
+        assert!(matches!(
+            css_transform_matrix(&style),
+            CssTransform::Declined
+        ));
+        let style =
+            ComputedStyle::from_pairs([("transform", "scale(2)"), ("transform-origin", "1em 0px")]);
+        assert!(matches!(
+            css_transform_matrix(&style),
+            CssTransform::Declined
+        ));
     }
 
     #[test]
     fn view_box_grammar_demands_four_finite_numbers() {
-        assert_eq!(parse_view_box(Some("0 0 100 100")), Some((0.0, 0.0, 100.0, 100.0)));
-        assert_eq!(parse_view_box(Some("0,0,100,100")), Some((0.0, 0.0, 100.0, 100.0)));
-        assert_eq!(parse_view_box(Some("\n 0 0 20 20 ")), Some((0.0, 0.0, 20.0, 20.0)));
+        assert_eq!(
+            parse_view_box(Some("0 0 100 100")),
+            Some((0.0, 0.0, 100.0, 100.0))
+        );
+        assert_eq!(
+            parse_view_box(Some("0,0,100,100")),
+            Some((0.0, 0.0, 100.0, 100.0))
+        );
+        assert_eq!(
+            parse_view_box(Some("\n 0 0 20 20 ")),
+            Some((0.0, 0.0, 20.0, 20.0))
+        );
         assert_eq!(parse_view_box(Some("0 0 100")), None);
         assert_eq!(parse_view_box(Some("0 0 100 100 extra")), None);
         assert_eq!(parse_view_box(Some("0 0 NaN 100")), None);
@@ -911,7 +949,11 @@ mod tests {
         );
     }
 
-    fn styled_svg(local: &str, attrs: &[(&str, &str)], style_pairs: &[(&str, &str)]) -> StyledElement {
+    fn styled_svg(
+        local: &str,
+        attrs: &[(&str, &str)],
+        style_pairs: &[(&str, &str)],
+    ) -> StyledElement {
         StyledElement {
             tag: crate::Tag::Html(local.to_string()),
             attrs: attrs
@@ -969,7 +1011,10 @@ mod tests {
             ("transform", "scale(2)"),
             ("transform-origin", "10px 20px"),
         ]);
-        approx(css_matrix_or_panic(&style), [2.0, 0.0, 0.0, 2.0, -10.0, -20.0]);
+        approx(
+            css_matrix_or_panic(&style),
+            [2.0, 0.0, 0.0, 2.0, -10.0, -20.0],
+        );
     }
 
     /// Chrome 158 fixture: a `rect` under `<g transform="translate(5 8)">` with
@@ -1003,10 +1048,12 @@ mod tests {
     /// through the live snapshot pipeline. Every case calls this with its
     /// pre-decoded `[a, b, c, d, e, f]`, so the compose exactly mirrors the
     /// Chrome 158 run against the probe.
-    fn compose_from_chain(chain: &[ChainStep], outer_used_box: Option<[f64; 4]>, target_index: usize) -> Option<Matrix> {
-        let tree = turbo_dom::Tree::parse(
-            &fixture_markup(chain),
-        );
+    fn compose_from_chain(
+        chain: &[ChainStep],
+        outer_used_box: Option<[f64; 4]>,
+        target_index: usize,
+    ) -> Option<Matrix> {
+        let tree = turbo_dom::Tree::parse(&fixture_markup(chain));
         let children = super::super::testing::light_children(&tree);
         let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
         let live = LiveTree {
@@ -1043,10 +1090,9 @@ mod tests {
                 element.source = Some(handles[index]);
                 if index == 0 {
                     if let Some([x, y, w, h]) = outer_used_box {
-                        element.style.set(
-                            "--turbo-dom-svg-outer-used-box",
-                            format!("{x} {y} {w} {h}"),
-                        );
+                        element
+                            .style
+                            .set("--turbo-dom-svg-outer-used-box", format!("{x} {y} {w} {h}"));
                     }
                 }
                 element
@@ -1176,7 +1222,11 @@ mod tests {
         let rect_id = super::super::testing::id(&tree, "#r");
         let outer_id = super::super::testing::id(&tree, "#o");
         let g_id = super::super::testing::id(&tree, "#g");
-        assert!(out.contains_key(&outer_id), "outer should admit: got {:?}", out.keys().collect::<Vec<_>>());
+        assert!(
+            out.contains_key(&outer_id),
+            "outer should admit: got {:?}",
+            out.keys().collect::<Vec<_>>()
+        );
         assert!(out.contains_key(&g_id), "g should admit");
         assert!(out.contains_key(&rect_id), "rect should admit");
         approx(out[&outer_id], IDENTITY);

@@ -9,10 +9,8 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use turbo_dom_browser_env::image_srcset::resolve_srcset;
 
-const FIXTURE: &str =
-    include_str!("fixtures/image_srcset_resolution_chrome158.json");
-const PROBE: &[u8] =
-    include_bytes!("../../../scripts/image-srcset-resolution-chrome-control.mjs");
+const FIXTURE: &str = include_str!("fixtures/image_srcset_resolution_chrome158.json");
+const PROBE: &[u8] = include_bytes!("../../../scripts/image-srcset-resolution-chrome-control.mjs");
 
 #[derive(Debug, Deserialize)]
 struct Case {

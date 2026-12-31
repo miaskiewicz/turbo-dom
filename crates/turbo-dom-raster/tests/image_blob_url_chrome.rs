@@ -65,8 +65,13 @@ fn resolve(reg: &BlobRegistry, url: &str) -> Option<AdmittedBlobImage> {
 #[test]
 fn admitted_png_blob_decodes_to_the_green_pixel() {
     let mut reg = BlobRegistry::new();
-    reg.register("png-uuid", "https://example.test", "image/png", arc(TINY_PNG))
-        .expect("register png");
+    reg.register(
+        "png-uuid",
+        "https://example.test",
+        "image/png",
+        arc(TINY_PNG),
+    )
+    .expect("register png");
     let admitted = resolve(&reg, "blob:https://example.test/png-uuid").expect("admit");
     let bytes = match admitted {
         AdmittedBlobImage::Png(b) => b,
@@ -84,8 +89,13 @@ fn admitted_png_blob_decodes_to_the_green_pixel() {
 #[test]
 fn admitted_svg_blob_rasterizes_solid_blue() {
     let mut reg = BlobRegistry::new();
-    reg.register("svg-uuid", "https://example.test", "image/svg+xml", arc(TINY_SVG))
-        .expect("register svg");
+    reg.register(
+        "svg-uuid",
+        "https://example.test",
+        "image/svg+xml",
+        arc(TINY_SVG),
+    )
+    .expect("register svg");
     let admitted = resolve(&reg, "blob:https://example.test/svg-uuid").expect("admit");
     let bytes = match admitted {
         AdmittedBlobImage::Svg(b) => b,
@@ -130,7 +140,11 @@ fn revoked_blob_url_stops_resolving() {
 #[test]
 fn unregistered_uuid_does_not_resolve() {
     let reg = BlobRegistry::new();
-    assert!(resolve(&reg, "blob:https://example.test/00000000-0000-0000-0000-000000000000").is_none());
+    assert!(resolve(
+        &reg,
+        "blob:https://example.test/00000000-0000-0000-0000-000000000000"
+    )
+    .is_none());
 }
 
 #[test]
@@ -238,12 +252,11 @@ fn every_fixture_case_matches_chrome_158() {
         let revoke = case["revoke"].as_bool().unwrap_or(false);
         let mut reg = BlobRegistry::new();
         let url;
-        if let (Some(mime), Some(bytes64)) =
-            (case["mime"].as_str(), case["bytesBase64"].as_str())
-        {
+        if let (Some(mime), Some(bytes64)) = (case["mime"].as_str(), case["bytesBase64"].as_str()) {
             let bytes = b64_decode(bytes64);
             let uuid = id;
-            reg.register(uuid, origin, mime, arc(&bytes)).expect("register");
+            reg.register(uuid, origin, mime, arc(&bytes))
+                .expect("register");
             if revoke {
                 reg.revoke(uuid);
             }
@@ -272,11 +285,7 @@ fn every_fixture_case_matches_chrome_158() {
             AdmittedBlobImage::Png(bytes) => {
                 let frame = PngFrame::decode(&bytes, PngBudget::ImageCrate)
                     .unwrap_or_else(|| panic!("{id}: PNG decode"));
-                assert_eq!(
-                    (frame.width, frame.height),
-                    (want_w, want_h),
-                    "{id}: w/h"
-                );
+                assert_eq!((frame.width, frame.height), (want_w, want_h), "{id}: w/h");
                 let rgba = decode_png_rgba(&bytes).expect("rgba");
                 assert_eq!(rgba.rgba, want_rgba, "{id}: rgba");
             }

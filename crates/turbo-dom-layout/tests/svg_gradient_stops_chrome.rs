@@ -155,14 +155,15 @@ fn parse_rgb(css: &str) -> [u8; 3] {
         .strip_prefix("rgb(")
         .and_then(|rest| rest.strip_suffix(')'))
         .unwrap_or_else(|| panic!("not rgb(): {css}"));
-    let parts: Vec<u8> = body
-        .split(',')
-        .map(|s| s.trim().parse().unwrap())
-        .collect();
+    let parts: Vec<u8> = body.split(',').map(|s| s.trim().parse().unwrap()).collect();
     [parts[0], parts[1], parts[2]]
 }
 
-fn length_matches(got: SvgGradientLength, expected_value: f32, expected_unit: SvgGradientLengthUnit) -> bool {
+fn length_matches(
+    got: SvgGradientLength,
+    expected_value: f32,
+    expected_unit: SvgGradientLengthUnit,
+) -> bool {
     got.unit == expected_unit && (got.value - expected_value).abs() <= 1e-4
 }
 
@@ -317,9 +318,7 @@ fn live_svg_gradient_stops_match_independent_chrome158() {
         oracle["casesSHA256"],
         format!(
             "{:x}",
-            Sha256::digest(include_bytes!(
-                "fixtures/svg_gradient_stops_cases.json"
-            ))
+            Sha256::digest(include_bytes!("fixtures/svg_gradient_stops_cases.json"))
         )
     );
     for case in oracle["cases"].as_array().unwrap() {

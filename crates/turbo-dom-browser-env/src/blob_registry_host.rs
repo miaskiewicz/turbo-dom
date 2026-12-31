@@ -45,11 +45,13 @@ pub fn revoke_blob(uuid: &str) -> Option<bool> {
 #[must_use]
 pub fn lookup_blob(url: &str) -> Option<BlobView> {
     with_tree(|tree| {
-        tree.blob_registry().lookup(url).map(|entry: &BlobEntry| BlobView {
-            mime: entry.mime.clone(),
-            bytes: entry.bytes.clone(),
-            origin: entry.origin.clone(),
-        })
+        tree.blob_registry()
+            .lookup(url)
+            .map(|entry: &BlobEntry| BlobView {
+                mime: entry.mime.clone(),
+                bytes: entry.bytes.clone(),
+                origin: entry.origin.clone(),
+            })
     })
     .flatten()
 }

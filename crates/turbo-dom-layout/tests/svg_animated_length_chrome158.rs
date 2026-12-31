@@ -92,7 +92,8 @@ fn every_fixture_case_matches_chrome158_base_val() {
     for case in &cases {
         let resolved = resolve(case, viewport, font_size);
         assert_eq!(
-            resolved.base_val.unit_type, case.unit_type,
+            resolved.base_val.unit_type,
+            case.unit_type,
             "case {case_name:?} unit_type mismatch",
             case_name = case.name,
         );

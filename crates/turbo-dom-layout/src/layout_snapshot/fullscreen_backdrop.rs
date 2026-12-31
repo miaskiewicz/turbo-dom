@@ -319,8 +319,7 @@ mod tests {
         selectors_and_backdrops: &[(&str, crate::NativeTopLayerBackdrop)],
     ) -> Prepared {
         let tree = crate::parse_html_tree(html);
-        let mut styled =
-            crate::style_html_tree(&tree, "", 400.0, &crate::HtmlOptions::default());
+        let mut styled = crate::style_html_tree(&tree, "", 400.0, &crate::HtmlOptions::default());
         let mut identities = Vec::new();
         let mut source_ids = Vec::new();
         for (rank, (selector, backdrop)) in selectors_and_backdrops.iter().enumerate() {
@@ -415,7 +414,9 @@ mod tests {
 
     #[test]
     fn popover_only_is_excluded() {
-        let Prepared { snapshot, stack, .. } = prepare(
+        let Prepared {
+            snapshot, stack, ..
+        } = prepare(
             "<body><div id=p style='width:20px;height:20px'></div></body>",
             &[("#p", crate::NativeTopLayerBackdrop::Transparent)],
         );
@@ -452,8 +453,7 @@ mod tests {
             "<body><div id=f style='position:fixed;width:20px;height:20px'></div></body>",
         );
         let target = tree.query_selector("#f").unwrap();
-        let mut styled =
-            crate::style_html_tree(&tree, "", 400.0, &crate::HtmlOptions::default());
+        let mut styled = crate::style_html_tree(&tree, "", 400.0, &crate::HtmlOptions::default());
         let path = mark_order_only(&mut styled, target, &mut Vec::new()).unwrap();
         let fonts = crate::FontRegistry::new();
         let images = crate::layout::ImageCtx::none();

@@ -6,9 +6,7 @@
 //! helpers in `turbo_dom_raster::canvas_imagedata`.
 
 use sha2::{Digest, Sha256};
-use turbo_dom_raster::canvas_imagedata::{
-    premultiply_byte, storage_roundtrip, unpremultiply_byte,
-};
+use turbo_dom_raster::canvas_imagedata::{premultiply_byte, storage_roundtrip, unpremultiply_byte};
 
 #[test]
 fn imagedata_premult_round_trip_matches_chrome158() {

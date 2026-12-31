@@ -169,10 +169,21 @@ pub enum CompositeOperator {
 #[derive(Debug, Clone, PartialEq)]
 pub enum TransferFunc {
     Identity,
-    Table { values: Vec<f64> },
-    Discrete { values: Vec<f64> },
-    Linear { slope: f64, intercept: f64 },
-    Gamma { amplitude: f64, exponent: f64, offset: f64 },
+    Table {
+        values: Vec<f64>,
+    },
+    Discrete {
+        values: Vec<f64>,
+    },
+    Linear {
+        slope: f64,
+        intercept: f64,
+    },
+    Gamma {
+        amplitude: f64,
+        exponent: f64,
+        offset: f64,
+    },
 }
 
 /// Why admission declined. Each rejected primitive has its own variant so
@@ -218,12 +229,7 @@ pub(super) fn collect(
     out
 }
 
-fn walk(
-    live: &LiveTree<'_>,
-    capture: &LiveCapture,
-    nodes: &[StyledNode],
-    out: &mut FilterPasses,
-) {
+fn walk(live: &LiveTree<'_>, capture: &LiveCapture, nodes: &[StyledNode], out: &mut FilterPasses) {
     for node in nodes {
         let StyledNode::Element(element) = node else {
             continue;
@@ -251,9 +257,14 @@ fn is_svg_filter(live: &LiveTree<'_>, handle: Handle) -> bool {
 }
 
 fn resolve_filter(element: &StyledElement) -> Result<SvgFilterPass, FilterPassRejection> {
-    let filter_units = read_units(attribute(element, "filterUnits"), FilterUnits::ObjectBoundingBox);
-    let primitive_units =
-        read_units(attribute(element, "primitiveUnits"), FilterUnits::UserSpaceOnUse);
+    let filter_units = read_units(
+        attribute(element, "filterUnits"),
+        FilterUnits::ObjectBoundingBox,
+    );
+    let primitive_units = read_units(
+        attribute(element, "primitiveUnits"),
+        FilterUnits::UserSpaceOnUse,
+    );
     let region = FilterRegion {
         x: attribute(element, "x").and_then(parse_filter_length),
         y: attribute(element, "y").and_then(parse_filter_length),
@@ -270,7 +281,12 @@ fn resolve_filter(element: &StyledElement) -> Result<SvgFilterPass, FilterPassRe
         previous_result = primitive_result(&primitive).map(str::to_owned);
         primitives.push(primitive);
     }
-    Ok(SvgFilterPass { filter_units, primitive_units, region, primitives })
+    Ok(SvgFilterPass {
+        filter_units,
+        primitive_units,
+        region,
+        primitives,
+    })
 }
 
 fn resolve_primitive(
@@ -303,8 +319,9 @@ fn resolve_gaussian_blur(
     previous_result: Option<&str>,
 ) -> Result<FilterPrimitive, FilterPassRejection> {
     let input = input_or_default(attribute(element, "in"), previous_result);
-    let (std_deviation_x, std_deviation_y) = parse_std_deviation(attribute(element, "stdDeviation"))
-        .ok_or(FilterPassRejection::UnsupportedAttribute)?;
+    let (std_deviation_x, std_deviation_y) =
+        parse_std_deviation(attribute(element, "stdDeviation"))
+            .ok_or(FilterPassRejection::UnsupportedAttribute)?;
     Ok(FilterPrimitive::GaussianBlur {
         input,
         std_deviation_x,
@@ -422,7 +439,9 @@ fn resolve_merge(element: &StyledElement) -> Result<FilterPrimitive, FilterPassR
 }
 
 fn resolve_flood(element: &StyledElement) -> Result<FilterPrimitive, FilterPassRejection> {
-    let color = attribute(element, "flood-color").unwrap_or("black").to_owned();
+    let color = attribute(element, "flood-color")
+        .unwrap_or("black")
+        .to_owned();
     let opacity = parse_number_default(attribute(element, "flood-opacity"), 1.0)?;
     Ok(FilterPrimitive::Flood {
         color,
@@ -535,7 +554,11 @@ pub fn parse_filter_length(raw: &str) -> Option<FilterLength> {
         return None;
     }
     if let Some(stripped) = trimmed.strip_suffix('%') {
-        return stripped.trim().parse::<f64>().ok().map(FilterLength::Percentage);
+        return stripped
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .map(FilterLength::Percentage);
     }
     trimmed.parse::<f64>().ok().map(FilterLength::Number)
 }
@@ -632,9 +655,18 @@ mod tests {
     #[test]
     fn filter_length_admits_number_and_percentage() {
         assert_eq!(parse_filter_length("12"), Some(FilterLength::Number(12.0)));
-        assert_eq!(parse_filter_length(" -10 "), Some(FilterLength::Number(-10.0)));
-        assert_eq!(parse_filter_length("120%"), Some(FilterLength::Percentage(120.0)));
-        assert_eq!(parse_filter_length(" 0 % "), Some(FilterLength::Percentage(0.0)));
+        assert_eq!(
+            parse_filter_length(" -10 "),
+            Some(FilterLength::Number(-10.0))
+        );
+        assert_eq!(
+            parse_filter_length("120%"),
+            Some(FilterLength::Percentage(120.0))
+        );
+        assert_eq!(
+            parse_filter_length(" 0 % "),
+            Some(FilterLength::Percentage(0.0))
+        );
         assert_eq!(parse_filter_length(""), None);
         assert_eq!(parse_filter_length("12px"), None);
     }
@@ -653,9 +685,6 @@ mod tests {
         assert_eq!(parse_input("SourceAlpha"), FilterInput::SourceAlpha);
         assert_eq!(parse_input("BackgroundImage"), FilterInput::BackgroundImage);
         assert_eq!(parse_input("FillPaint"), FilterInput::FillPaint);
-        assert_eq!(
-            parse_input(" shadow "),
-            FilterInput::Named("shadow".into()),
-        );
+        assert_eq!(parse_input(" shadow "), FilterInput::Named("shadow".into()),);
     }
 }

@@ -163,9 +163,7 @@ fn composite_frame(
     let ftop = usize::from(frame.top);
     let fw = usize::from(frame.width);
     let fh = usize::from(frame.height);
-    if fleft
-        .checked_add(fw)
-        .is_none_or(|end| end > width as usize)
+    if fleft.checked_add(fw).is_none_or(|end| end > width as usize)
         || ftop.checked_add(fh).is_none_or(|end| end > height as usize)
     {
         return Err("broken");

@@ -23,22 +23,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (url_setup, ingress) = match std::env::args().nth(2).as_deref() {
         None => (
             false,
-            Ingress::Html(
-                "<!doctype html><html><head></head><body>probe</body></html>".into(),
-            ),
+            Ingress::Html("<!doctype html><html><head></head><body>probe</body></html>".into()),
         ),
-        Some("--wpt-xml-clone-http") => (true, Ingress::Html("<!doctype html><body>probe</body>".into())),
+        Some("--wpt-xml-clone-http") => (
+            true,
+            Ingress::Html("<!doctype html><body>probe</body>".into()),
+        ),
         Some("--wpt-html") => (
             false,
-            Ingress::Html(std::fs::read_to_string(fixture.ok_or("pass WPT fixture path")?)?),
+            Ingress::Html(std::fs::read_to_string(
+                fixture.ok_or("pass WPT fixture path")?,
+            )?),
         ),
         // Top-level XML document ingress for XHTML / SVG / XML fixtures. Routes
         // through browser_env::install_independent_xml, the same entry the
         // host uses for same-origin XML page loads; content type and encoding
         // ride through from the runner (which sniffs from the URL extension).
         Some("--wpt-xml") => {
-            let source =
-                std::fs::read_to_string(fixture.ok_or("pass WPT fixture path (arg 3)")?)?;
+            let source = std::fs::read_to_string(fixture.ok_or("pass WPT fixture path (arg 3)")?)?;
             let content_type = std::env::args()
                 .nth(4)
                 .ok_or("pass XML content type (arg 4)")?;

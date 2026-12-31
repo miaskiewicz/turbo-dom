@@ -135,9 +135,7 @@ fn clip_contains(clip: &FrameClip, point: [f64; 2]) -> bool {
 }
 
 fn has_corner_radii(clip: &FrameClip) -> bool {
-    clip.radii
-        .iter()
-        .any(|[rx, ry]| *rx > 0.0 || *ry > 0.0)
+    clip.radii.iter().any(|[rx, ry]| *rx > 0.0 || *ry > 0.0)
 }
 
 fn inside_rounded(rect: [f64; 4], radii: [[f64; 2]; 4], point: [f64; 2]) -> bool {
@@ -205,9 +203,7 @@ mod tests {
     use super::*;
     use crate::live::testing;
     use std::sync::Arc;
-    use turbo_dom::{
-        FrameCensus, FrameCensusEntry, FrameClip, FrameEpoch, FrameStatus, Origin,
-    };
+    use turbo_dom::{FrameCensus, FrameCensusEntry, FrameClip, FrameEpoch, FrameStatus, Origin};
 
     fn install_single_child(
         parent_snapshot: &mut LayoutSnapshot,
@@ -220,10 +216,10 @@ mod tests {
     ) {
         let mut census = FrameCensus::new();
         let mut scroll_mapping = transform_from_root;
-        scroll_mapping[4] -= transform_from_root[0] * scroll_offset[0]
-            + transform_from_root[2] * scroll_offset[1];
-        scroll_mapping[5] -= transform_from_root[1] * scroll_offset[0]
-            + transform_from_root[3] * scroll_offset[1];
+        scroll_mapping[4] -=
+            transform_from_root[0] * scroll_offset[0] + transform_from_root[2] * scroll_offset[1];
+        scroll_mapping[5] -=
+            transform_from_root[1] * scroll_offset[0] + transform_from_root[3] * scroll_offset[1];
         census.entries.push(FrameCensusEntry {
             frame_id: child_id,
             epoch: FrameEpoch(1),
@@ -264,7 +260,9 @@ mod tests {
         let expected: Vec<_> = direct.into_iter().map(|id| (FrameId::root(), id)).collect();
         assert_eq!(via_root, expected);
         let d = testing::id(&tree, "#d");
-        assert!(via_root.iter().any(|(f, s)| *f == FrameId::root() && *s == d));
+        assert!(via_root
+            .iter()
+            .any(|(f, s)| *f == FrameId::root() && *s == d));
     }
 
     #[test]
@@ -610,8 +608,7 @@ mod tests {
         let hits = elements_at_root_point(&root, &children, [50.0, 70.0]).unwrap();
         let inner_div = testing::id(&inner_tree, "#inner");
         assert!(
-            hits.iter()
-                .any(|(f, s)| *f == inner_id && *s == inner_div),
+            hits.iter().any(|(f, s)| *f == inner_id && *s == inner_div),
             "expected inner div hit at nested depth 2, got {hits:?}"
         );
     }
@@ -775,11 +772,9 @@ mod tests {
     #[test]
     fn affine_inverse_degenerate_matrix_returns_none() {
         assert!(invert_affine_apply([0.0; 6], [1.0, 1.0]).is_none());
-        assert!(invert_affine_apply(
-            [f64::INFINITY, 0.0, 0.0, 1.0, 0.0, 0.0],
-            [1.0, 1.0],
-        )
-        .is_none());
+        assert!(
+            invert_affine_apply([f64::INFINITY, 0.0, 0.0, 1.0, 0.0, 0.0], [1.0, 1.0],).is_none()
+        );
         let identity = invert_affine_apply([1.0, 0.0, 0.0, 1.0, 10.0, 20.0], [15.0, 25.0]);
         assert_eq!(identity, Some([5.0, 5.0]));
     }

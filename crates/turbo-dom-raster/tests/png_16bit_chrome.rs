@@ -62,12 +62,23 @@ fn every_admitted_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
     for case in cases {
         let id = case["id"].as_str().expect("id");
         let bytes = png_bytes(case["file"].as_str().expect("file"));
-        assert!(case["loaded"].as_bool().expect("loaded"), "Chrome loaded {id}");
+        assert!(
+            case["loaded"].as_bool().expect("loaded"),
+            "Chrome loaded {id}"
+        );
         let image = decode_image(&bytes).unwrap_or_else(|| panic!("{id}: no decode"));
         assert!(!image.placeholder, "{id}: must not be a placeholder");
         if admits(id) {
-            assert_eq!(image.width, case["width"].as_u64().unwrap() as u32, "{id} w");
-            assert_eq!(image.height, case["height"].as_u64().unwrap() as u32, "{id} h");
+            assert_eq!(
+                image.width,
+                case["width"].as_u64().unwrap() as u32,
+                "{id} w"
+            );
+            assert_eq!(
+                image.height,
+                case["height"].as_u64().unwrap() as u32,
+                "{id} h"
+            );
             assert_eq!(image.rgba, rgba_array(&case["rgba"]), "{id} rgba");
             admitted += 1;
         } else {

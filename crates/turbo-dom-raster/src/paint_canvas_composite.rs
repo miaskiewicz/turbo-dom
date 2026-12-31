@@ -386,13 +386,21 @@ mod tests {
 
     #[test]
     fn source_over_opaque_is_source() {
-        let out = composite(rgba(10, 20, 30, 255), rgba(200, 100, 50, 255), CompositeOp::SourceOver);
+        let out = composite(
+            rgba(10, 20, 30, 255),
+            rgba(200, 100, 50, 255),
+            CompositeOp::SourceOver,
+        );
         assert_eq!(out.clamp_to_bytes(), [10, 20, 30, 255]);
     }
 
     #[test]
     fn source_over_transparent_source_is_destination() {
-        let out = composite(rgba(10, 20, 30, 0), rgba(200, 100, 50, 255), CompositeOp::SourceOver);
+        let out = composite(
+            rgba(10, 20, 30, 0),
+            rgba(200, 100, 50, 255),
+            CompositeOp::SourceOver,
+        );
         assert_eq!(out.clamp_to_bytes(), [200, 100, 50, 255]);
     }
 
@@ -408,7 +416,11 @@ mod tests {
 
     #[test]
     fn copy_replaces_destination() {
-        let out = composite(rgba(10, 20, 30, 128), rgba(200, 100, 50, 255), CompositeOp::Copy);
+        let out = composite(
+            rgba(10, 20, 30, 128),
+            rgba(200, 100, 50, 255),
+            CompositeOp::Copy,
+        );
         assert_eq!(out.clamp_to_bytes(), [10, 20, 30, 128]);
     }
 

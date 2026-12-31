@@ -155,11 +155,7 @@ pub fn constrained_add(a: i16, b: u16) -> u16 {
 /// Source bytes are premultiplied per Skia's internal canvas storage
 /// (`SkMulDiv255Round` — `(c * a + 127) / 255`).
 #[must_use]
-pub fn expand_tile_premul(
-    rgba_straight: &[u8],
-    width: u32,
-    height: u32,
-) -> (Vec<Rgba8>, u32, u32) {
+pub fn expand_tile_premul(rgba_straight: &[u8], width: u32, height: u32) -> (Vec<Rgba8>, u32, u32) {
     let (w, h) = (width as usize, height as usize);
     let expanded_w = w + 2;
     let expanded_h = h + 2;
@@ -326,7 +322,7 @@ mod tests {
             let inacc = div255(v);
             let acc = div255_accurate(v);
             let truth = ((u32::from(v) * 2 + 255) / (2 * 255)) as u16; // ((v/255) rounded)
-            // The accurate path matches true round-to-nearest.
+                                                                       // The accurate path matches true round-to-nearest.
             assert_eq!(acc, truth, "div255_accurate({v})");
             // The inaccurate path is `(v + 255) / 256`, which overshoots
             // the true round-to-nearest by 0 or 1 across the lowp range.
@@ -426,7 +422,9 @@ mod tests {
 
     #[test]
     fn expand_tile_zero_border_for_decal() {
-        let rgba: [u8; 16] = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255];
+        let rgba: [u8; 16] = [
+            255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+        ];
         let (pixels, ew, eh) = expand_tile_premul(&rgba, 2, 2);
         assert_eq!(ew, 4);
         assert_eq!(eh, 4);

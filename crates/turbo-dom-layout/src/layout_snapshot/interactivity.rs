@@ -99,7 +99,14 @@ pub(crate) fn capture(
     let modal_dialog = find_top_layer_modal_dialog(styled, &wanted);
     let mut out = BTreeMap::new();
     let mut state = Ancestors::default();
-    walk(styled, &mut Vec::new(), &wanted, &mut state, modal_dialog, &mut out);
+    walk(
+        styled,
+        &mut Vec::new(),
+        &wanted,
+        &mut state,
+        modal_dialog,
+        &mut out,
+    );
     out
 }
 
@@ -147,15 +154,9 @@ fn visit(
 ) {
     let source = wanted.get(path).copied();
     match node {
-        StyledNode::Element(element) => visit_element(
-            element,
-            path,
-            wanted,
-            state,
-            modal_dialog,
-            out,
-            source,
-        ),
+        StyledNode::Element(element) => {
+            visit_element(element, path, wanted, state, modal_dialog, out, source)
+        }
         StyledNode::Text(_) => {
             if let Some(id) = source {
                 record_source(
@@ -198,18 +199,13 @@ fn classify_element(element: &StyledElement) -> ElementTraits {
         has_disabled_attr: has_boolean_attribute(element, "disabled"),
         is_fieldset: is_tag(&element.tag, "fieldset"),
         is_option_owner: is_tag(&element.tag, "select") || is_tag(&element.tag, "optgroup"),
-        is_option_descendant: is_tag(&element.tag, "option")
-            || is_tag(&element.tag, "optgroup"),
+        is_option_descendant: is_tag(&element.tag, "option") || is_tag(&element.tag, "optgroup"),
         is_form_associated: is_disable_bearing_element(&element.tag),
         is_modal_top_layer,
     }
 }
 
-fn apply_ancestor_updates(
-    traits: &ElementTraits,
-    source: Option<SourceId>,
-    state: &mut Ancestors,
-) {
+fn apply_ancestor_updates(traits: &ElementTraits, source: Option<SourceId>, state: &mut Ancestors) {
     if traits.inert_attr {
         state.inert_active = true;
         state.inert_ancestor = state.inert_ancestor.or(source);
@@ -276,8 +272,9 @@ fn walk_children(
     let legend_index = is_tag(&element.tag, "fieldset")
         .then(|| find_first_legend(element))
         .flatten();
-    let escapes_fieldset =
-        legend_index.is_some() && state.fieldset_active && has_boolean_attribute(element, "disabled");
+    let escapes_fieldset = legend_index.is_some()
+        && state.fieldset_active
+        && has_boolean_attribute(element, "disabled");
     for (index, child) in element.children.iter().enumerate() {
         path.push(index);
         let saved_active = state.fieldset_active;
@@ -328,14 +325,18 @@ fn disabled_verdict(state: &Ancestors, flags: Flags) -> Option<Interactivity> {
         return Some(Interactivity::Disabled(DisabledReason::AttributeOnSelf));
     }
     if state.fieldset_active && flags.form_associated {
-        return Some(Interactivity::Disabled(DisabledReason::PropagatedFromFieldset {
-            fieldset: state.fieldset_ancestor,
-        }));
+        return Some(Interactivity::Disabled(
+            DisabledReason::PropagatedFromFieldset {
+                fieldset: state.fieldset_ancestor,
+            },
+        ));
     }
     if flags.option_descendant && state.select_active {
-        return Some(Interactivity::Disabled(DisabledReason::PropagatedFromSelect {
-            owner: state.select_ancestor,
-        }));
+        return Some(Interactivity::Disabled(
+            DisabledReason::PropagatedFromSelect {
+                owner: state.select_ancestor,
+            },
+        ));
     }
     None
 }
@@ -500,8 +501,12 @@ mod tests {
 
     #[test]
     fn inert_propagates_to_descendants() {
-        let tree = vec![element("section", &[("inert", "")],
-            vec![element("button", &[],
+        let tree = vec![element(
+            "section",
+            &[("inert", "")],
+            vec![element(
+                "button",
+                &[],
                 vec![StyledNode::Text(crate::StyledText {
                     text: "x".into(),
                     source: None,
@@ -550,23 +555,21 @@ mod tests {
 
     #[test]
     fn disabled_fieldset_propagates_to_form_descendants_except_legend_controls() {
-        let tree = vec![element("fieldset", &[("disabled", "")],
+        let tree = vec![element(
+            "fieldset",
+            &[("disabled", "")],
             vec![
-                element("legend", &[],
-                    vec![element("button", &[], vec![])],
-                ),
+                element("legend", &[], vec![element("button", &[], vec![])]),
                 element("input", &[], vec![]),
-                element("div", &[],
-                    vec![element("select", &[], vec![])],
-                ),
+                element("div", &[], vec![element("select", &[], vec![])]),
             ],
         )];
         let ids = vec![
-            id_at(&[0], 1),               // fieldset
-            id_at(&[0, 0], 2),            // legend
-            id_at(&[0, 0, 0], 3),         // button inside legend
-            id_at(&[0, 1], 4),            // input outside legend
-            id_at(&[0, 2, 0], 5),         // nested select
+            id_at(&[0], 1),       // fieldset
+            id_at(&[0, 0], 2),    // legend
+            id_at(&[0, 0, 0], 3), // button inside legend
+            id_at(&[0, 1], 4),    // input outside legend
+            id_at(&[0, 2, 0], 5), // nested select
         ];
         let map = capture(&tree, &ids);
         assert_eq!(
@@ -598,7 +601,10 @@ mod tests {
     fn modal_dialog_inerts_siblings_but_not_itself_or_descendants() {
         let tree = vec![
             element("header", &[], vec![]),
-            element_with_style("dialog", &[("open", "")], &[("-internal-top-layer", "native")],
+            element_with_style(
+                "dialog",
+                &[("open", "")],
+                &[("-internal-top-layer", "native")],
                 vec![element("button", &[], vec![])],
             ),
             element("footer", &[], vec![]),
@@ -642,7 +648,9 @@ mod tests {
 
     #[test]
     fn inert_outranks_disabled_even_with_unidentified_ancestor() {
-        let tree = vec![element("div", &[("inert", "")],
+        let tree = vec![element(
+            "div",
+            &[("inert", "")],
             vec![element("button", &[("disabled", "")], vec![])],
         )];
         let ids = vec![id_at(&[0, 0], 1)];
@@ -659,7 +667,9 @@ mod tests {
 
     #[test]
     fn inert_with_identified_ancestor_carries_ancestor_id() {
-        let tree = vec![element("div", &[("inert", "")],
+        let tree = vec![element(
+            "div",
+            &[("inert", "")],
             vec![element("button", &[], vec![])],
         )];
         let ids = vec![id_at(&[0], 99), id_at(&[0, 0], 1)];
@@ -674,7 +684,9 @@ mod tests {
 
     #[test]
     fn empty_identities_returns_empty_map() {
-        let tree = vec![element("div", &[("inert", "")],
+        let tree = vec![element(
+            "div",
+            &[("inert", "")],
             vec![element("button", &[("disabled", "")], vec![])],
         )];
         let map = capture(&tree, &[]);
@@ -685,9 +697,10 @@ mod tests {
     fn display_none_modal_dialog_does_not_inert_siblings() {
         let tree = vec![
             element("header", &[], vec![]),
-            element_with_style("dialog", &[("open", "")], &[("-internal-top-layer", "native"),
-                    ("display", "none"),
-                ],
+            element_with_style(
+                "dialog",
+                &[("open", "")],
+                &[("-internal-top-layer", "native"), ("display", "none")],
                 vec![],
             ),
         ];
@@ -699,19 +712,19 @@ mod tests {
 
     #[test]
     fn disabled_select_propagates_to_optgroup_and_option_only() {
-        let tree = vec![element("select", &[("disabled", "")],
+        let tree = vec![element(
+            "select",
+            &[("disabled", "")],
             vec![
-                element("optgroup", &[],
-                    vec![element("option", &[], vec![])],
-                ),
+                element("optgroup", &[], vec![element("option", &[], vec![])]),
                 element("div", &[], vec![element("button", &[], vec![])]),
             ],
         )];
         let ids = vec![
-            id_at(&[0], 1),              // select
-            id_at(&[0, 0], 2),           // optgroup
-            id_at(&[0, 0, 0], 3),        // option
-            id_at(&[0, 1, 0], 4),        // unrelated button inside select
+            id_at(&[0], 1),       // select
+            id_at(&[0, 0], 2),    // optgroup
+            id_at(&[0, 0, 0], 3), // option
+            id_at(&[0, 1, 0], 4), // unrelated button inside select
         ];
         let map = capture(&tree, &ids);
         assert_eq!(
@@ -741,8 +754,12 @@ mod tests {
 
     #[test]
     fn disabled_optgroup_propagates_to_its_options() {
-        let tree = vec![element("select", &[],
-            vec![element("optgroup", &[("disabled", "")],
+        let tree = vec![element(
+            "select",
+            &[],
+            vec![element(
+                "optgroup",
+                &[("disabled", "")],
                 vec![element("option", &[], vec![])],
             )],
         )];

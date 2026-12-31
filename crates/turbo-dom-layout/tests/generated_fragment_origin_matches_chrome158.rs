@@ -38,11 +38,7 @@ fn sid_of(element: &StyledElement) -> Option<SourceId> {
 }
 
 fn collect_identities(styled: &[StyledNode]) -> Vec<SourceIdentity> {
-    fn visit(
-        nodes: &[StyledNode],
-        path: &mut Vec<usize>,
-        out: &mut Vec<SourceIdentity>,
-    ) {
+    fn visit(nodes: &[StyledNode], path: &mut Vec<usize>, out: &mut Vec<SourceIdentity>) {
         for (index, node) in nodes.iter().enumerate() {
             path.push(index);
             if let StyledNode::Element(element) = node {
@@ -109,9 +105,8 @@ fn chrome158_generated_origin_matches_layout_snapshot() {
         "fixture must be from Chrome 158.0.8127.88"
     );
     let collector_hash = fixture["collectorSha256"].as_str().unwrap();
-    let collector_bytes = include_str!(
-        "../../../scripts/generated-fragment-origin-chrome-control.mjs"
-    );
+    let collector_bytes =
+        include_str!("../../../scripts/generated-fragment-origin-chrome-control.mjs");
     assert_eq!(
         collector_hash,
         &format!("{:x}", Sha256::digest(collector_bytes.as_bytes())),
@@ -214,8 +209,13 @@ fn chrome158_generated_origin_matches_layout_snapshot() {
         // Property 4: the fixture must actually exercise non-marker pseudos
         // somewhere, so this test blocks a silent regression where Chrome stops
         // reporting ::before/::after. We check case ids that must contain them.
-        if ["before-only", "after-only", "before-and-after", "content-attr"]
-            .contains(&case_id)
+        if [
+            "before-only",
+            "after-only",
+            "before-and-after",
+            "content-attr",
+        ]
+        .contains(&case_id)
         {
             assert!(
                 !other_pseudos.is_empty(),
@@ -239,9 +239,7 @@ fn chrome158_generated_origin_matches_layout_snapshot() {
 fn generated_fragment_origin_returns_none_for_unknown_indices() {
     // The simplest sanity assertion: an out-of-range fragment index resolves
     // to None instead of panicking.
-    let tree = parse_html_tree(
-        "<!doctype html><html><body><p>hello</p></body></html>",
-    );
+    let tree = parse_html_tree("<!doctype html><html><body><p>hello</p></body></html>");
     let styled = styled_body(&tree);
     let identities = collect_identities(&styled);
     let snapshot = snapshot_of(

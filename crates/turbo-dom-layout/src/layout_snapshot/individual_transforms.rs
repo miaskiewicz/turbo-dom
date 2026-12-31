@@ -198,11 +198,7 @@ mod tests {
     #[test]
     fn all_initial_values_are_none() {
         for value in ["none", "initial", "unset", " ", ""] {
-            let s = style(&[
-                ("translate", value),
-                ("rotate", value),
-                ("scale", value),
-            ]);
+            let s = style(&[("translate", value), ("rotate", value), ("scale", value)]);
             assert!(
                 individual_transform_matrix(&s).is_none(),
                 "{value:?} should be identity"
@@ -212,7 +208,11 @@ mod tests {
 
     #[test]
     fn identity_literal_values_are_none() {
-        let s = style(&[("translate", "0px 0px"), ("rotate", "0deg"), ("scale", "1 1")]);
+        let s = style(&[
+            ("translate", "0px 0px"),
+            ("rotate", "0deg"),
+            ("scale", "1 1"),
+        ]);
         assert!(individual_transform_matrix(&s).is_none());
     }
 
@@ -220,10 +220,7 @@ mod tests {
     fn translate_two_lengths() {
         let s = style(&[("translate", "10px 20px")]);
         let m = individual_transform_matrix(&s).unwrap();
-        close(
-            m,
-            [[1.0, 0.0, 10.0], [0.0, 1.0, 20.0], [0.0, 0.0, 1.0]],
-        );
+        close(m, [[1.0, 0.0, 10.0], [0.0, 1.0, 20.0], [0.0, 0.0, 1.0]]);
     }
 
     #[test]
@@ -235,8 +232,7 @@ mod tests {
 
     #[test]
     fn translate_negative_lengths() {
-        let m =
-            individual_transform_matrix(&style(&[("translate", "-5px -7px")])).unwrap();
+        let m = individual_transform_matrix(&style(&[("translate", "-5px -7px")])).unwrap();
         assert_eq!(m[0][2], -5.0);
         assert_eq!(m[1][2], -7.0);
     }
@@ -262,9 +258,7 @@ mod tests {
 
     #[test]
     fn translate_three_values_is_rejected() {
-        assert!(
-            individual_transform_matrix(&style(&[("translate", "1px 2px 3px")])).is_none()
-        );
+        assert!(individual_transform_matrix(&style(&[("translate", "1px 2px 3px")])).is_none());
     }
 
     #[test]
@@ -313,8 +307,8 @@ mod tests {
     #[test]
     fn rotate_angle_units() {
         let deg90 = individual_transform_matrix(&style(&[("rotate", "90deg")])).unwrap();
-        let halfpi = individual_transform_matrix(&style(&[("rotate", "1.5707963267948966rad")]))
-            .unwrap();
+        let halfpi =
+            individual_transform_matrix(&style(&[("rotate", "1.5707963267948966rad")])).unwrap();
         let grad = individual_transform_matrix(&style(&[("rotate", "100grad")])).unwrap();
         let quarter = individual_transform_matrix(&style(&[("rotate", "0.25turn")])).unwrap();
         close(deg90, halfpi);
@@ -373,11 +367,9 @@ mod tests {
 
     #[test]
     fn translate_rotate_only_leaves_scale_identity() {
-        let m = individual_transform_matrix(&style(&[
-            ("translate", "5px 7px"),
-            ("rotate", "180deg"),
-        ]))
-        .unwrap();
+        let m =
+            individual_transform_matrix(&style(&[("translate", "5px 7px"), ("rotate", "180deg")]))
+                .unwrap();
         // Scale defaults to 1, rotate 180 flips both axes.
         assert!((m[0][0] - -1.0).abs() < 1e-10);
         assert!((m[1][1] - -1.0).abs() < 1e-10);
@@ -387,11 +379,8 @@ mod tests {
 
     #[test]
     fn rotate_scale_only_leaves_translate_identity() {
-        let m = individual_transform_matrix(&style(&[
-            ("rotate", "0deg"),
-            ("scale", "2 2"),
-        ]))
-        .unwrap();
+        let m =
+            individual_transform_matrix(&style(&[("rotate", "0deg"), ("scale", "2 2")])).unwrap();
         assert_eq!(m[0][0], 2.0);
         assert_eq!(m[1][1], 2.0);
         assert_eq!(m[0][2], 0.0);

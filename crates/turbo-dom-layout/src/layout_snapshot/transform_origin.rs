@@ -336,10 +336,7 @@ mod tests {
                     pct: 50.0,
                     px: -10.0
                 },
-                Length::Calc {
-                    pct: 50.0,
-                    px: 5.0
-                }
+                Length::Calc { pct: 50.0, px: 5.0 }
             ))
         );
         // Degenerate shapes collapse: calc(0% + 10px) -> Length::Px(10).

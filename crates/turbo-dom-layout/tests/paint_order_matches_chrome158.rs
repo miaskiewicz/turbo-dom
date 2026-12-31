@@ -71,10 +71,13 @@ fn build_snapshot(html: &str) -> (LayoutSnapshot, Vec<(String, SourceId)>) {
     let input = tree.input();
     let mut rows = Vec::new();
     collect_identities(&nodes, &mut Vec::new(), &mut rows);
-    let identities: Vec<SourceIdentity> = rows.iter().map(|(_, identity)| SourceIdentity {
-        id: identity.id,
-        path: identity.path.clone(),
-    }).collect();
+    let identities: Vec<SourceIdentity> = rows
+        .iter()
+        .map(|(_, identity)| SourceIdentity {
+            id: identity.id,
+            path: identity.path.clone(),
+        })
+        .collect();
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -99,7 +102,10 @@ fn build_snapshot(html: &str) -> (LayoutSnapshot, Vec<(String, SourceId)>) {
         &mut Diagnostics::default(),
     )
     .unwrap();
-    let mapping = rows.into_iter().map(|(cid, identity)| (cid, identity.id)).collect();
+    let mapping = rows
+        .into_iter()
+        .map(|(cid, identity)| (cid, identity.id))
+        .collect();
     (snapshot, mapping)
 }
 
@@ -185,7 +191,10 @@ fn case_cases() -> Vec<ProbeCase> {
                     (
                         sample["x"].as_f64().unwrap(),
                         sample["y"].as_f64().unwrap(),
-                        sample["cid"].as_str().map(str::to_owned).unwrap_or_default(),
+                        sample["cid"]
+                            .as_str()
+                            .map(str::to_owned)
+                            .unwrap_or_default(),
                     )
                 })
                 .collect();

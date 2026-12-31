@@ -52,10 +52,30 @@ fn arc(bytes: &[u8]) -> Arc<[u8]> {
 
 fn seed_loader() -> StubNetworkLoader {
     let mut loader = StubNetworkLoader::new();
-    loader.insert("https://example.test/a.png", 200, "image/png", arc(TINY_PNG));
-    loader.insert("https://example.test/b.png", 200, "image/png", arc(TINY_PNG));
-    loader.insert("https://example.test/large.png", 200, "image/png", arc(TINY_PNG));
-    loader.insert("https://example.test/small.png", 200, "image/png", arc(TINY_PNG));
+    loader.insert(
+        "https://example.test/a.png",
+        200,
+        "image/png",
+        arc(TINY_PNG),
+    );
+    loader.insert(
+        "https://example.test/b.png",
+        200,
+        "image/png",
+        arc(TINY_PNG),
+    );
+    loader.insert(
+        "https://example.test/large.png",
+        200,
+        "image/png",
+        arc(TINY_PNG),
+    );
+    loader.insert(
+        "https://example.test/small.png",
+        200,
+        "image/png",
+        arc(TINY_PNG),
+    );
     loader.insert(
         "https://example.test/vector.svg",
         200,
@@ -142,7 +162,11 @@ fn ten_hop_redirect_chain_lands_on_final() {
             &format!("https://example.test/hop{}", i + 1),
         );
     }
-    loader.insert_redirect("https://example.test/hop10", 302, "https://example.test/a.png");
+    loader.insert_redirect(
+        "https://example.test/hop10",
+        302,
+        "https://example.test/a.png",
+    );
     let request = build_request(
         "https://example.test/hop0",
         "https://example.test",
@@ -397,7 +421,11 @@ fn run_ten_hop(cancel: &CancellationToken) -> ImageLoadOutcome {
             &format!("https://example.test/hop{}", i + 1),
         );
     }
-    loader.insert_redirect("https://example.test/hop10", 302, "https://example.test/a.png");
+    loader.insert_redirect(
+        "https://example.test/hop10",
+        302,
+        "https://example.test/a.png",
+    );
     let request = build_request(
         "https://example.test/hop0",
         "https://example.test",

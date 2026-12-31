@@ -2558,13 +2558,20 @@ fn flex_item_order(style: &ComputedStyle) -> i32 {
 // the DOM-order slice untouched on the common path avoids cloning an entire
 // box subtree per flex container.
 fn reorder_flex_items_by_css_order(items: &[LayoutBox]) -> Option<Vec<LayoutBox>> {
-    let orders: Vec<i32> = items.iter().map(|box_| flex_item_order(&box_.style)).collect();
+    let orders: Vec<i32> = items
+        .iter()
+        .map(|box_| flex_item_order(&box_.style))
+        .collect();
     if orders.iter().all(|&order| order == 0) {
         return None;
     }
     let mut perm: Vec<usize> = (0..items.len()).collect();
     perm.sort_by_key(|&i| orders[i]);
-    if perm.iter().enumerate().all(|(visual, &source)| visual == source) {
+    if perm
+        .iter()
+        .enumerate()
+        .all(|(visual, &source)| visual == source)
+    {
         return None;
     }
     Some(perm.into_iter().map(|i| items[i].clone()).collect())

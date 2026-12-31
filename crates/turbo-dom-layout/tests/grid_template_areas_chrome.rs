@@ -11,16 +11,12 @@
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use turbo_dom_layout::layout_snapshot::grid_template_areas::{
-    resolve_grid_area, GridLines,
-};
+use turbo_dom_layout::layout_snapshot::grid_template_areas::{resolve_grid_area, GridLines};
 
 #[test]
 fn resolve_grid_area_matches_chrome_158() {
-    let fixture: Value = serde_json::from_str(include_str!(
-        "fixtures/grid_template_areas_chrome158.json"
-    ))
-    .unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/grid_template_areas_chrome158.json")).unwrap();
     assert_eq!(fixture["browser"], "Chrome/158.0.8127.88");
     assert_eq!(
         fixture["probeSha256"],

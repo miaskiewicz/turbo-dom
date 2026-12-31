@@ -87,7 +87,9 @@ mod tests {
 
     #[test]
     fn calc_positive_admits() {
-        assert!(creates_fixed_cb_via_perspective(&style("calc(50px + 50px)")));
+        assert!(creates_fixed_cb_via_perspective(&style(
+            "calc(50px + 50px)"
+        )));
     }
 
     #[test]

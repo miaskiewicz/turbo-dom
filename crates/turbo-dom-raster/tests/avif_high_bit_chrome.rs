@@ -152,7 +152,12 @@ fn four_two_zero_matches_chrome_158_at_chroma_block_interior() {
             image.rgba[base + 2],
             image.rgba[base + 3],
         ]);
-        let theirs = [chrome[base], chrome[base + 1], chrome[base + 2], chrome[base + 3]];
+        let theirs = [
+            chrome[base],
+            chrome[base + 1],
+            chrome[base + 2],
+            chrome[base + 3],
+        ];
         assert_eq!(ours, theirs, "{id} 4:2:0 interior of the red cell at (0,0)");
     }
 }

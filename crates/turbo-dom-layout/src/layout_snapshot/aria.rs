@@ -56,7 +56,10 @@ impl AriaHidden {
     }
     #[must_use]
     pub fn is_hidden(self) -> bool {
-        matches!(self, AriaHidden::Hidden | AriaHidden::HiddenPropagated { .. })
+        matches!(
+            self,
+            AriaHidden::Hidden | AriaHidden::HiddenPropagated { .. }
+        )
     }
 }
 
@@ -374,13 +377,19 @@ mod tests {
     fn name_is_case_insensitive() {
         let tree = vec![element("div", &[("ARIA-Hidden", "TRUE")], vec![])];
         let ids = vec![id_at(&[0], 1)];
-        assert_eq!(capture(&tree, &ids).get(&SourceId(1)).copied(), Some(AriaHidden::Hidden));
+        assert_eq!(
+            capture(&tree, &ids).get(&SourceId(1)).copied(),
+            Some(AriaHidden::Hidden)
+        );
     }
 
     #[test]
     fn value_trims_whitespace() {
         let tree = vec![element("div", &[("aria-hidden", "  true  ")], vec![])];
         let ids = vec![id_at(&[0], 1)];
-        assert_eq!(capture(&tree, &ids).get(&SourceId(1)).copied(), Some(AriaHidden::Hidden));
+        assert_eq!(
+            capture(&tree, &ids).get(&SourceId(1)).copied(),
+            Some(AriaHidden::Hidden)
+        );
     }
 }

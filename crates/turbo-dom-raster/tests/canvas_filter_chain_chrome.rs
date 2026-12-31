@@ -30,8 +30,7 @@
 
 use turbo_dom_raster::{canvas_filter_chain, parse_canvas_filter_chain, Rgba8Buffer};
 
-const FIXTURE: &str =
-    include_str!("fixtures/canvas_filter_chain_chrome158.json");
+const FIXTURE: &str = include_str!("fixtures/canvas_filter_chain_chrome158.json");
 
 fn read_u8_array(value: &serde_json::Value) -> Vec<u8> {
     value
@@ -58,9 +57,14 @@ fn every_admitted_case_matches_chrome_byte_for_byte() {
         let height = u32::try_from(case["height"].as_u64().unwrap()).unwrap();
         let source = read_u8_array(&case["source"]);
         let expected = read_u8_array(&case["output"]);
-        let filters = parse_canvas_filter_chain(filter_str)
-            .unwrap_or_else(|| panic!("case `{id}`: parser rejected admitted filter `{filter_str}`"));
-        let input = Rgba8Buffer { width, height, data: source };
+        let filters = parse_canvas_filter_chain(filter_str).unwrap_or_else(|| {
+            panic!("case `{id}`: parser rejected admitted filter `{filter_str}`")
+        });
+        let input = Rgba8Buffer {
+            width,
+            height,
+            data: source,
+        };
         let got = canvas_filter_chain(&input, &filters);
         assert_eq!(got.width, width);
         assert_eq!(got.height, height);
@@ -101,7 +105,10 @@ fn an_empty_filter_string_or_none_parses_as_an_empty_chain() {
     // feed `ctx.filter` through without an extra special case.
     for input in ["", " ", "none", "  none  "] {
         let parsed = parse_canvas_filter_chain(input).unwrap();
-        assert!(parsed.is_empty(), "`{input:?}` must parse as the empty chain");
+        assert!(
+            parsed.is_empty(),
+            "`{input:?}` must parse as the empty chain"
+        );
     }
     // The empty chain leaves the source unchanged.
     let src = Rgba8Buffer {
@@ -120,9 +127,14 @@ fn a_rad_angle_on_hue_rotate_parses_to_the_same_matrix_as_its_degree_form() {
     let src = Rgba8Buffer {
         width: 4,
         height: 1,
-        data: vec![255, 128, 64, 255, 32, 200, 100, 255, 10, 20, 30, 255, 240, 80, 160, 255],
+        data: vec![
+            255, 128, 64, 255, 32, 200, 100, 255, 10, 20, 30, 255, 240, 80, 160, 255,
+        ],
     };
     let deg = parse_canvas_filter_chain("hue-rotate(90deg)").unwrap();
     let rad = parse_canvas_filter_chain("hue-rotate(1.5707963rad)").unwrap();
-    assert_eq!(canvas_filter_chain(&src, &deg).data, canvas_filter_chain(&src, &rad).data);
+    assert_eq!(
+        canvas_filter_chain(&src, &deg).data,
+        canvas_filter_chain(&src, &rad).data
+    );
 }

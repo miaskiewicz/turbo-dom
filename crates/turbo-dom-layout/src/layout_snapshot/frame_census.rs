@@ -95,10 +95,7 @@ impl LayoutSnapshot {
     /// reported by the host. `None` for the root and for frames whose
     /// host has not reported a border.
     #[must_use]
-    pub fn frame_embedding_border(
-        &self,
-        id: FrameId,
-    ) -> Option<turbo_dom::FrameEmbeddingBorder> {
+    pub fn frame_embedding_border(&self, id: FrameId) -> Option<turbo_dom::FrameEmbeddingBorder> {
         self.frame_census().entry(id)?.embedding_border
     }
 

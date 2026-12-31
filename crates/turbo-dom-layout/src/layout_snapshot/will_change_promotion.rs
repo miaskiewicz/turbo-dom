@@ -106,7 +106,9 @@ mod tests {
     fn list_promotes_on_any_promoting_ident_without_auto() {
         assert!(will_change_creates_fixed_cb(&style("transform, opacity")));
         assert!(will_change_creates_fixed_cb(&style("filter, perspective")));
-        assert!(!will_change_creates_fixed_cb(&style("foo, scroll-position")));
+        assert!(!will_change_creates_fixed_cb(&style(
+            "foo, scroll-position"
+        )));
     }
 
     #[test]

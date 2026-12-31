@@ -35,11 +35,8 @@ fn smoothing_quality_draw_image_matches_chrome158() {
         let quality = case["quality"].as_str().unwrap();
         let destination_size = case["destinationSize"].as_u64().unwrap() as u32;
         let log = serde_json::Value::Array(vec![case["ops"][0].clone()]).to_string();
-        let result = turbo_dom_raster::canvas_ops_rgba_draw_image(
-            destination_size,
-            destination_size,
-            &log,
-        );
+        let result =
+            turbo_dom_raster::canvas_ops_rgba_draw_image(destination_size, destination_size, &log);
         if quality == "low" {
             admitted_match += 1;
             let actual = result.unwrap_or_else(|error| panic!("case {id}: {error}"));

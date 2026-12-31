@@ -85,9 +85,12 @@ fn run_case(case: &Case) {
     let html = html_for_case(&case.name);
     let mut tree = Tree::parse(html);
     for (step_index, step) in case.steps.iter().enumerate() {
-        let h = tree
-            .get_element_by_id(&step.id)
-            .unwrap_or_else(|| panic!("{}: id #{} not found before step {step_index}", case.name, step.id));
+        let h = tree.get_element_by_id(&step.id).unwrap_or_else(|| {
+            panic!(
+                "{}: id #{} not found before step {step_index}",
+                case.name, step.id
+            )
+        });
         assert!(
             step.error.is_none(),
             "{}/{step_index}: Chrome 158 reported error {:?}; add the branch if a case starts needing one",

@@ -167,7 +167,9 @@ fn parse_expected_matrix(raw: &str) -> Option<[f64; 6]> {
     if raw.trim() == "none" {
         return None;
     }
-    let body = raw.strip_prefix("matrix(").and_then(|s| s.strip_suffix(')'))?;
+    let body = raw
+        .strip_prefix("matrix(")
+        .and_then(|s| s.strip_suffix(')'))?;
     let parts: Vec<f64> = body
         .split(',')
         .map(|s| s.trim().parse::<f64>().ok())
@@ -207,9 +209,7 @@ fn compare_fill_or_stroke(
         Some(SvgSmilValue::Color(r, g, b)) => {
             assert_color_equal(case, t, (*r, *g, *b), expected);
         }
-        None => panic!(
-            "case {case} t={t} attr {attr}: expected color {expected:?}, got no sample"
-        ),
+        None => panic!("case {case} t={t} attr {attr}: expected color {expected:?}, got no sample"),
         other => panic!("case {case} t={t} attr {attr}: expected color, got {other:?}"),
     }
 }
@@ -227,19 +227,12 @@ fn compare_length_or_opacity(
         Some(SvgSmilValue::Number(v)) => {
             assert_number_close(attr, case, t, *v, expected);
         }
-        None => panic!(
-            "case {case} t={t} attr {attr}: expected number {expected}, got no sample"
-        ),
+        None => panic!("case {case} t={t} attr {attr}: expected number {expected}, got no sample"),
         other => panic!("case {case} t={t} attr {attr}: expected number, got {other:?}"),
     }
 }
 
-fn compare_transform(
-    case: &str,
-    t: f64,
-    actual: Option<&SvgSmilValue>,
-    expected_raw: &str,
-) {
+fn compare_transform(case: &str, t: f64, actual: Option<&SvgSmilValue>, expected_raw: &str) {
     let expected = parse_expected_matrix(expected_raw)
         .unwrap_or_else(|| panic!("case {case}: unparseable matrix {expected_raw}"));
     match actual {

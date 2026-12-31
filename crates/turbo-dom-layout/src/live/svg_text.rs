@@ -123,7 +123,8 @@ fn supported_attributes(element: &StyledElement, is_svg: bool, local: &str) -> b
     // deferred. On every other element (including `<tspan>` and `<svg>`), any
     // `transform` attribute still rejects the run.
     !element.attrs.iter().any(|a| {
-        (a.name == "transform" && !(is_svg && local == "text" && parse_text_transform(&a.value).is_some()))
+        (a.name == "transform"
+            && !(is_svg && local == "text" && parse_text_transform(&a.value).is_some()))
             || (is_svg && local == "svg" && a.name == "viewBox")
     })
 }
@@ -409,7 +410,11 @@ fn tspan_admits<'a>(
     if style.tree.tree.local_name(handle) != Some("tspan") {
         return None;
     }
-    if tspan.attrs.iter().any(|a| !permitted_structural_attr(&a.name)) {
+    if tspan
+        .attrs
+        .iter()
+        .any(|a| !permitted_structural_attr(&a.name))
+    {
         return None;
     }
     if !supported_run_style(&tspan.style) {
@@ -471,7 +476,13 @@ fn collect_pieces<'a>(
     for child in &element.children {
         match child {
             StyledNode::Text(text) => collect_text_piece(
-                text, capture, current_face, outer, inner, pieces, total_units,
+                text,
+                capture,
+                current_face,
+                outer,
+                inner,
+                pieces,
+                total_units,
             )?,
             StyledNode::Element(tspan) => collect_tspan(
                 style,
@@ -561,7 +572,8 @@ fn simple_run(
     }
     let size = run_font_size(text_style)?;
     let face = certified_run_face(text_style, fonts)?;
-    if let Some(textpath) = super::svg_textpath::text_has_only_textpath_child(element, style.tree.tree)
+    if let Some(textpath) =
+        super::svg_textpath::text_has_only_textpath_child(element, style.tree.tree)
     {
         return super::svg_textpath::textpath_run(
             style.tree.tree,
@@ -1114,8 +1126,7 @@ mod tests {
         // Bold is NOT in `CERTIFIED_FONTS` even though its sibling Regular
         // file is.
         let uncertified_bytes = crate::FontFace::from_web_font_bytes(
-            include_bytes!("../../assets/fonts/liberation-serif/LiberationSerif-Bold.ttf")
-                .to_vec(),
+            include_bytes!("../../assets/fonts/liberation-serif/LiberationSerif-Bold.ttf").to_vec(),
             "Probe",
             400,
             false,
@@ -1193,19 +1204,11 @@ mod tests {
         (tree, geometry)
     }
 
-    fn assert_matches_fixture(
-        markup: &str,
-        case_name: &str,
-        tspan_ids: &[&str],
-    ) {
+    fn assert_matches_fixture(markup: &str, case_name: &str, tspan_ids: &[&str]) {
         assert_matches_case(markup, &fixture_case(case_name), case_name, tspan_ids);
     }
 
-    fn assert_matches_nested(
-        markup: &str,
-        case_name: &str,
-        tspan_ids: &[&str],
-    ) {
+    fn assert_matches_nested(markup: &str, case_name: &str, tspan_ids: &[&str]) {
         assert_matches_case(markup, &nested_case(case_name), case_name, tspan_ids);
     }
 
@@ -1251,8 +1254,7 @@ mod tests {
             "{case_name} computedTextLength",
         );
         let expected_bbox = case["bbox"].as_array().unwrap();
-        for (axis, (actual, expected)) in
-            geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
+        for (axis, (actual, expected)) in geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
         {
             assert_eq!(
                 *actual,
@@ -1266,9 +1268,7 @@ mod tests {
             fixture_tspans.len(),
             "{case_name} tspan count"
         );
-        for ((expected, actual), id) in
-            fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids)
-        {
+        for ((expected, actual), id) in fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids) {
             let handle = tree.get_element_by_id(id).unwrap();
             assert_eq!(
                 actual.source,
@@ -1276,9 +1276,7 @@ mod tests {
                 "{case_name} tspan {id} source"
             );
             let expected_bbox = expected["bbox"].as_array().unwrap();
-            for (axis, (got, want)) in
-                actual.bbox.iter().zip(expected_bbox.iter()).enumerate()
-            {
+            for (axis, (got, want)) in actual.bbox.iter().zip(expected_bbox.iter()).enumerate() {
                 assert_eq!(
                     *got,
                     want.as_f64().unwrap(),
@@ -1385,7 +1383,16 @@ mod tests {
 
     #[test]
     fn rejects_tspan_with_positional_attributes() {
-        for attr in ["x", "y", "dx", "dy", "rotate", "textLength", "lengthAdjust", "pathLength"] {
+        for attr in [
+            "x",
+            "y",
+            "dx",
+            "dy",
+            "rotate",
+            "textLength",
+            "lengthAdjust",
+            "pathLength",
+        ] {
             let markup = format!(
                 "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>A<tspan id=s1 {attr}='5'>B</tspan></text></svg>",
             );
@@ -1556,8 +1563,7 @@ mod tests {
             "{case_name} computedTextLength",
         );
         let expected_bbox = case["bbox"].as_array().unwrap();
-        for (axis, (actual, expected)) in
-            geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
+        for (axis, (actual, expected)) in geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
         {
             assert_eq!(
                 *actual,
@@ -1571,9 +1577,7 @@ mod tests {
             fixture_tspans.len(),
             "{case_name} tspan count"
         );
-        for ((expected, actual), id) in
-            fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids)
-        {
+        for ((expected, actual), id) in fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids) {
             let handle = tree.get_element_by_id(id).unwrap();
             assert_eq!(
                 actual.source,
@@ -1581,9 +1585,7 @@ mod tests {
                 "{case_name} tspan {id} source"
             );
             let expected_bbox = expected["bbox"].as_array().unwrap();
-            for (axis, (got, want)) in
-                actual.bbox.iter().zip(expected_bbox.iter()).enumerate()
-            {
+            for (axis, (got, want)) in actual.bbox.iter().zip(expected_bbox.iter()).enumerate() {
                 assert_eq!(
                     *got,
                     want.as_f64().unwrap(),
@@ -1690,7 +1692,10 @@ mod tests {
         let ctm = geometry.transform.expect("pure-rotation matrix admitted");
         let expected = [0.0, 1.0, -1.0, 0.0, 25.0, 40.0];
         for (axis, (got, want)) in ctm.iter().zip(expected.iter()).enumerate() {
-            assert!((got - want).abs() < 1e-12, "matrix-pure-rotation ctm[{axis}]");
+            assert!(
+                (got - want).abs() < 1e-12,
+                "matrix-pure-rotation ctm[{axis}]"
+            );
         }
         assert_eq!(geometry.length, 55.59375);
     }
@@ -1792,8 +1797,7 @@ mod tests {
 
     /// Chrome 158 `<text><textPath href="#p">AB</textPath></text>` admission
     /// cases (turbo-dom#667 batch 6, see `svg_textpath_chrome158.json`).
-    const TEXTPATH_FIXTURE: &str =
-        include_str!("../../tests/fixtures/svg_textpath_chrome158.json");
+    const TEXTPATH_FIXTURE: &str = include_str!("../../tests/fixtures/svg_textpath_chrome158.json");
 
     fn textpath_case(name: &str) -> serde_json::Value {
         case_from(TEXTPATH_FIXTURE, name)
@@ -2075,8 +2079,7 @@ mod tests {
             "{case_name} computedTextLength",
         );
         let expected_bbox = case["bbox"].as_array().unwrap();
-        for (axis, (actual, expected)) in
-            geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
+        for (axis, (actual, expected)) in geometry.bbox.iter().zip(expected_bbox.iter()).enumerate()
         {
             assert_eq!(
                 *actual,
@@ -2090,9 +2093,7 @@ mod tests {
             fixture_tspans.len(),
             "{case_name} tspan count",
         );
-        for ((expected, actual), id) in
-            fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids)
-        {
+        for ((expected, actual), id) in fixture_tspans.iter().zip(&geometry.tspans).zip(tspan_ids) {
             let handle = tree.get_element_by_id(id).unwrap();
             assert_eq!(
                 actual.source,
@@ -2100,9 +2101,7 @@ mod tests {
                 "{case_name} tspan {id} source",
             );
             let expected_bbox = expected["bbox"].as_array().unwrap();
-            for (axis, (got, want)) in
-                actual.bbox.iter().zip(expected_bbox.iter()).enumerate()
-            {
+            for (axis, (got, want)) in actual.bbox.iter().zip(expected_bbox.iter()).enumerate() {
                 assert_eq!(
                     *got,
                     want.as_f64().unwrap(),

@@ -133,20 +133,17 @@ fn chrome158_aria_hidden_matches_layout_snapshot() {
                     "{case_id} sid {}: expected Hidden (self), got {got:?}",
                     sid.0
                 ),
-                (true, true) => {
-                    match got {
-                        AriaHidden::HiddenPropagated { ancestor } => assert_eq!(
-                            ancestor,
-                            owner,
-                            "{case_id} sid {}: expected propagated owner {owner:?}, got {ancestor:?}",
-                            sid.0
-                        ),
-                        other => panic!(
-                            "{case_id} sid {}: expected HiddenPropagated, got {other:?}",
-                            sid.0
-                        ),
-                    }
-                }
+                (true, true) => match got {
+                    AriaHidden::HiddenPropagated { ancestor } => assert_eq!(
+                        ancestor, owner,
+                        "{case_id} sid {}: expected propagated owner {owner:?}, got {ancestor:?}",
+                        sid.0
+                    ),
+                    other => panic!(
+                        "{case_id} sid {}: expected HiddenPropagated, got {other:?}",
+                        sid.0
+                    ),
+                },
             }
         }
         cases_seen += 1;

@@ -549,10 +549,16 @@ fn sizes_mq_matches(mq: &str, viewport_px: f64) -> bool {
 /// Parse a length (`Npx` or `Nvw`). Returns `None` on failure.
 fn parse_length(value: &str, viewport_px: f64) -> Option<f64> {
     let value = value.trim();
-    if let Some(body) = value.strip_suffix("px").or_else(|| value.strip_suffix("PX")) {
+    if let Some(body) = value
+        .strip_suffix("px")
+        .or_else(|| value.strip_suffix("PX"))
+    {
         return body.trim().parse::<f64>().ok().filter(|v| v.is_finite());
     }
-    if let Some(body) = value.strip_suffix("vw").or_else(|| value.strip_suffix("VW")) {
+    if let Some(body) = value
+        .strip_suffix("vw")
+        .or_else(|| value.strip_suffix("VW"))
+    {
         return body
             .trim()
             .parse::<f64>()
@@ -640,9 +646,7 @@ pub enum ImageLoadOutcome {
 /// [`ImageLoadOutcome`]. `Cancelled` -> `Abort`, every other error ->
 /// `Error`, success -> `Load`.
 #[must_use]
-pub fn image_load_outcome(
-    result: &Result<ImageLoadResponse, LoadError>,
-) -> ImageLoadOutcome {
+pub fn image_load_outcome(result: &Result<ImageLoadResponse, LoadError>) -> ImageLoadOutcome {
     match result {
         Ok(r) => ImageLoadOutcome::Load {
             final_url: r.final_url.clone(),
@@ -677,9 +681,7 @@ pub fn origin_of(url: &str) -> Option<String> {
         return None;
     }
     let rest = &url[scheme_end + 3..];
-    let authority_end = rest
-        .find(['/', '?', '#'])
-        .unwrap_or(rest.len());
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..authority_end];
     Some(format!("{scheme}://{authority}"))
 }
@@ -725,7 +727,12 @@ mod tests {
 
     fn seed_png_loader() -> StubNetworkLoader {
         let mut loader = StubNetworkLoader::new();
-        loader.insert("https://example.test/a.png", 200, "image/png", arc(TINY_PNG));
+        loader.insert(
+            "https://example.test/a.png",
+            200,
+            "image/png",
+            arc(TINY_PNG),
+        );
         loader
     }
 
@@ -776,7 +783,11 @@ mod tests {
                 &format!("https://example.test/hop{}", i + 1),
             );
         }
-        loader.insert_redirect("https://example.test/hop10", 302, "https://example.test/a.png");
+        loader.insert_redirect(
+            "https://example.test/hop10",
+            302,
+            "https://example.test/a.png",
+        );
         let request = build_request(
             "https://example.test/hop0",
             "https://example.test",
@@ -903,7 +914,12 @@ mod tests {
     #[test]
     fn cross_origin_none_taints_but_loads() {
         let mut loader = StubNetworkLoader::new();
-        loader.insert("https://cdn.other.test/a.png", 200, "image/png", arc(TINY_PNG));
+        loader.insert(
+            "https://cdn.other.test/a.png",
+            200,
+            "image/png",
+            arc(TINY_PNG),
+        );
         let request = build_request(
             "https://cdn.other.test/a.png",
             "https://example.test",

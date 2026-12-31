@@ -244,10 +244,7 @@ fn enter(
             },
         );
     }
-    chain.push(ChainLevel {
-        shift_px,
-        dominant,
-    });
+    chain.push(ChainLevel { shift_px, dominant });
     true
 }
 

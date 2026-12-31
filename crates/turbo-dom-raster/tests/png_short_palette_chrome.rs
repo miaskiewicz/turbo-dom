@@ -54,8 +54,16 @@ fn every_short_palette_png_decodes_to_the_chrome_158_pixels() {
         }
         let image = decoded.unwrap_or_else(|| panic!("{id}: decoder rejected an admitted PNG"));
         assert!(!image.placeholder, "{id}: must decode, not placeholder");
-        assert_eq!(image.width, case["width"].as_u64().unwrap() as u32, "{id} w");
-        assert_eq!(image.height, case["height"].as_u64().unwrap() as u32, "{id} h");
+        assert_eq!(
+            image.width,
+            case["width"].as_u64().unwrap() as u32,
+            "{id} w"
+        );
+        assert_eq!(
+            image.height,
+            case["height"].as_u64().unwrap() as u32,
+            "{id} h"
+        );
         assert_eq!(image.rgba, rgba_array(&case["rgba"]), "{id} rgba");
     }
 }

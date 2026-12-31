@@ -13,9 +13,7 @@
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use turbo_dom_layout::layout_snapshot::grid_auto_height::{
-    resolve_auto_rows, GridChild, RowTrack,
-};
+use turbo_dom_layout::layout_snapshot::grid_auto_height::{resolve_auto_rows, GridChild, RowTrack};
 
 #[test]
 fn resolve_auto_rows_matches_chrome_158() {

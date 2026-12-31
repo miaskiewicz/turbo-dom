@@ -44,7 +44,11 @@ pub fn repeat_track_list(
     if !available_inline_size.is_finite() || available_inline_size <= 0.0 {
         return Vec::new();
     }
-    let gap = if gap.is_finite() && gap > 0.0 { gap } else { 0.0 };
+    let gap = if gap.is_finite() && gap > 0.0 {
+        gap
+    } else {
+        0.0
+    };
     let (count_basis, min_px) = count_basis(min_track, max_track);
     let basis = if count_basis >= 1.0 { count_basis } else { 1.0 };
     let raw = (available_inline_size + gap) / (basis + gap);

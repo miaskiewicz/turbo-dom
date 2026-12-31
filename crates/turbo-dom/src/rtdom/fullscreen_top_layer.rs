@@ -100,15 +100,15 @@ impl Tree {
     /// advanced past the kept sequence, so later pushes still receive strictly
     /// greater numbers.
     pub fn set_fullscreen_top_layer(&mut self, entry: Option<(Handle, u64)>) -> bool {
-        let committed = entry.filter(|&(h, _)| {
-            self.is_live(h) && self.node_type(h) == NodeType::Element
-        });
+        let committed =
+            entry.filter(|&(h, _)| self.is_live(h) && self.node_type(h) == NodeType::Element);
         if committed == self.fullscreen_top_layer {
             return false;
         }
         if let Some((_, seq)) = committed {
-            self.next_fullscreen_top_layer_sequence =
-                self.next_fullscreen_top_layer_sequence.max(seq.saturating_add(1));
+            self.next_fullscreen_top_layer_sequence = self
+                .next_fullscreen_top_layer_sequence
+                .max(seq.saturating_add(1));
         }
         self.fullscreen_top_layer = committed;
         self.bump();
@@ -159,7 +159,9 @@ mod tests {
         assert!(tree.exit_fullscreen_top_layer());
         assert_eq!(tree.fullscreen_top_layer(), None);
         assert!(!tree.exit_fullscreen_top_layer()); // idempotent
-        let seq_c = tree.enter_fullscreen_top_layer(c).expect("fresh after exit");
+        let seq_c = tree
+            .enter_fullscreen_top_layer(c)
+            .expect("fresh after exit");
         assert_eq!(seq_c, 2);
         assert_eq!(tree.fullscreen_top_layer(), Some((c, 2)));
     }
@@ -208,9 +210,8 @@ mod tests {
 
     #[test]
     fn fullscreen_top_layer_and_modal_dialog_and_popover_coexist() {
-        let mut tree = Tree::parse(
-            "<div id=f></div><div id=p popover=auto></div><dialog id=d></dialog>",
-        );
+        let mut tree =
+            Tree::parse("<div id=f></div><div id=p popover=auto></div><dialog id=d></dialog>");
         let f = tree.get_element_by_id("f").unwrap();
         let p = tree.get_element_by_id("p").unwrap();
         let d = tree.get_element_by_id("d").unwrap();

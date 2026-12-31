@@ -250,7 +250,10 @@ mod tests {
         assert!(BlobUrl::parse("blob:nothing").is_none(), "no slash");
         assert!(BlobUrl::parse("blob:/uuid-only").is_none(), "empty origin");
         assert!(BlobUrl::parse("blob:origin/").is_none(), "empty uuid");
-        assert!(BlobUrl::parse("http://example.com/x").is_none(), "wrong scheme");
+        assert!(
+            BlobUrl::parse("http://example.com/x").is_none(),
+            "wrong scheme"
+        );
     }
 
     #[test]
@@ -283,7 +286,10 @@ mod tests {
         let mut reg = BlobRegistry::new();
         reg.register("u1", "https://a.test", "image/png", bytes(b"\0"))
             .expect("register");
-        assert!(reg.lookup("blob:https://a.test/u2").is_none(), "unknown uuid");
+        assert!(
+            reg.lookup("blob:https://a.test/u2").is_none(),
+            "unknown uuid"
+        );
         assert!(reg.lookup("not a blob url").is_none());
     }
 
@@ -332,7 +338,10 @@ mod tests {
         let mut reg = BlobRegistry::new();
         reg.register("u1", "https://a.test", "Image/PNG", bytes(b"\0"))
             .expect("register");
-        assert_eq!(reg.lookup("blob:https://a.test/u1").unwrap().mime, "image/png");
+        assert_eq!(
+            reg.lookup("blob:https://a.test/u1").unwrap().mime,
+            "image/png"
+        );
     }
 
     #[test]

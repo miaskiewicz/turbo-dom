@@ -105,7 +105,13 @@ fn walk(
     entries: &mut Vec<PaintOrderEntry>,
 ) {
     let fragment_index = indices[&std::ptr::from_ref(node.fragment)];
-    emit(node.fragment, is_galley_root, fragment_index, snapshot, entries);
+    emit(
+        node.fragment,
+        is_galley_root,
+        fragment_index,
+        snapshot,
+        entries,
+    );
     for child in &node.children {
         walk(child, false, snapshot, indices, entries);
     }
@@ -178,10 +184,7 @@ mod tests {
     #[test]
     fn galley_root_always_labels_as_background_and_borders() {
         let root = plain(0);
-        assert_eq!(
-            classify(&root, true),
-            StackingLayer::BackgroundAndBorders
-        );
+        assert_eq!(classify(&root, true), StackingLayer::BackgroundAndBorders);
     }
 
     #[test]

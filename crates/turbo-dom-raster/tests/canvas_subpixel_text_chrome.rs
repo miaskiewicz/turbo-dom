@@ -80,10 +80,9 @@ fn case_drift(case: &serde_json::Value, width: u32, height: u32) -> Result<(Stri
 }
 
 fn run() -> Result<(), String> {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/canvas_subpixel_text_chrome158.json"
-    ))
-    .map_err(|e| format!("parse fixture: {e}"))?;
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/canvas_subpixel_text_chrome158.json"))
+            .map_err(|e| format!("parse fixture: {e}"))?;
     check_header(&fixture)?;
     let [width, height] = [0, 1].map(|i| fixture["canvas"][i].as_u64().unwrap() as u32);
     let mut failures = Vec::new();
@@ -118,10 +117,8 @@ fn fill_text_subpixel_origins_match_chrome_158() {
 // byte-exact gate).
 #[test]
 fn fill_text_subpixel_admission_paints_every_case_without_panic() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "fixtures/canvas_subpixel_text_chrome158.json"
-    ))
-    .unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/canvas_subpixel_text_chrome158.json")).unwrap();
     let [width, height] = [0, 1].map(|i| fixture["canvas"][i].as_u64().unwrap() as u32);
     let bytes = (width as usize) * (height as usize) * 4;
     for case in fixture["cases"].as_array().unwrap() {

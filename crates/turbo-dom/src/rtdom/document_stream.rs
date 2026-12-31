@@ -1508,7 +1508,8 @@ mod tests {
     #[test]
     fn document_write_facade_opens_fresh_document_and_splices_markup() {
         let mut tree = empty();
-        tree.document_write("<!doctype html><p id=a>hello</p>").unwrap();
+        tree.document_write("<!doctype html><p id=a>hello</p>")
+            .unwrap();
         assert_eq!(
             tree.text_content_utf16(tree.query_selector("#a").unwrap()),
             "hello".encode_utf16().collect::<Vec<_>>()

@@ -422,9 +422,12 @@ fn is_uniform_scaled_rotation(a: f32, b: f32, c: f32, d: f32) -> bool {
     if !scale_sq.is_finite() || scale_sq <= 0.0 {
         return false;
     }
-    [1.0f32, 4.0, 9.0, 16.0, 25.0, 36.0, 49.0, 64.0, 81.0, 100.0, 121.0, 144.0, 169.0, 196.0, 225.0, 256.0]
-        .iter()
-        .any(|target| (scale_sq - target).abs() <= f32::EPSILON * target * 8.0)
+    [
+        1.0f32, 4.0, 9.0, 16.0, 25.0, 36.0, 49.0, 64.0, 81.0, 100.0, 121.0, 144.0, 169.0, 196.0,
+        225.0, 256.0,
+    ]
+    .iter()
+    .any(|target| (scale_sq - target).abs() <= f32::EPSILON * target * 8.0)
 }
 
 fn smoothing_no_repeat_admits(
@@ -483,8 +486,7 @@ fn pattern_translation_half_tie(e: f32, f: f32) -> bool {
     // the same rule applies to `f` on the orthogonal axis. We reject such Chrome
     // half-tie configurations outright rather than guess which of Skia's two
     // candidate pixels wins at a seam.
-    (e.fract().abs() - 0.5).abs() < f32::EPSILON
-        || (f.fract().abs() - 0.5).abs() < f32::EPSILON
+    (e.fract().abs() - 0.5).abs() < f32::EPSILON || (f.fract().abs() - 0.5).abs() < f32::EPSILON
 }
 
 fn fractional_pattern_translation(e: f32, f: f32) -> bool {
@@ -517,7 +519,11 @@ fn supported_pattern_matrix([a, b, c, d, e, f]: [f32; 6]) -> bool {
     a == 1.0 && b == 0.0 && c == 0.0 && d == 1.0 && bounded_pattern_translation(e, f)
 }
 
-fn pattern_needs_explicit_sampler(pattern: &Pattern, alpha: f32, [a, b, c, d, e, f]: [f32; 6]) -> bool {
+fn pattern_needs_explicit_sampler(
+    pattern: &Pattern,
+    alpha: f32,
+    [a, b, c, d, e, f]: [f32; 6],
+) -> bool {
     pattern.smoothing
         || alpha != 1.0
         || fractional_pattern_translation(e, f)
@@ -736,8 +742,8 @@ pub fn canvas_conic_gradient_rgba_with(
     gradient: &CanvasConicGradient<'_>,
 ) -> Result<Vec<u8>, String> {
     validate_conic_gradient_inputs(width, height, gradient)?;
-    let inv = inverse_affine(gradient.transform)
-        .ok_or("canvas conic gradient transform is singular")?;
+    let inv =
+        inverse_affine(gradient.transform).ok_or("canvas conic gradient transform is singular")?;
     let mut rgba = vec![0u8; (width as usize) * (height as usize) * 4];
     let context = ConicFillContext {
         cx: gradient.cx,
@@ -759,7 +765,9 @@ fn validate_conic_gradient_inputs(
     if width == 0 || height == 0 {
         return Err("canvas conic gradient dimensions must be non-zero".into());
     }
-    if !gradient.transform.iter().all(|v| v.is_finite()) || !conic_admits_transform(gradient.transform) {
+    if !gradient.transform.iter().all(|v| v.is_finite())
+        || !conic_admits_transform(gradient.transform)
+    {
         return Err("canvas conic gradient transform is unsupported".into());
     }
     if !conic_admits_stops(gradient.stops) {
@@ -808,7 +816,8 @@ fn fill_conic_gradient_rgba(rgba: &mut [u8], width: u32, height: u32, ctx: &Coni
             if !inside_local_rect(ctx.fill_rect_local, lx, ly) {
                 continue;
             }
-            let color = conic_gradient_sample(ctx.cx, ctx.cy, ctx.start_angle_rad, ctx.stops, lx, ly);
+            let color =
+                conic_gradient_sample(ctx.cx, ctx.cy, ctx.start_angle_rad, ctx.stops, lx, ly);
             let i = ((y * width + x) as usize) * 4;
             rgba[i] = color.r;
             rgba[i + 1] = color.g;
@@ -1178,7 +1187,11 @@ fn sample_pattern_bilinear_premul(pattern: &Pattern, u: f32, v: f32) -> Option<[
         mix(tl[2], tr[2], bl[2], br[2]),
         mix(tl[3], tr[3], bl[3], br[3]),
     ];
-    if out[3] == 0.0 { None } else { Some(out) }
+    if out[3] == 0.0 {
+        None
+    } else {
+        Some(out)
+    }
 }
 
 /// One byte-premultiplied texel (as four floats in `0..=255`), with per-axis repeat.
@@ -1434,12 +1447,8 @@ mod canvas_subpixel_text {
     /// (miaskiewicz/turbo-dom#266, #331, #672). `ctm` must be identity+translate;
     /// the caller guards this.
     pub(super) fn fill(pm: &mut Pixmap, st: &State, text: &str, x: f32, y: f32, color: Rgba) {
-        let face = canvas_ops::resolve_face(
-            st.fonts,
-            &st.font_families,
-            st.font_weight,
-            st.font_italic,
-        );
+        let face =
+            canvas_ops::resolve_face(st.fonts, &st.font_families, st.font_weight, st.font_italic);
         let units = f32::from(face.units_per_em());
         let scale = st.font_px / units;
         let ttf = outline_face(&face);
@@ -1727,20 +1736,52 @@ fn quantize_trunc(v: f32) -> u8 {
 fn grayscale_matrix(amount: f32) -> [f32; 20] {
     let inv = 1.0 - amount.clamp(0.0, 1.0);
     [
-        0.2126 + 0.7874 * inv, 0.7152 - 0.7152 * inv, 0.0722 - 0.0722 * inv, 0.0, 0.0,
-        0.2126 - 0.2126 * inv, 0.7152 + 0.2848 * inv, 0.0722 - 0.0722 * inv, 0.0, 0.0,
-        0.2126 - 0.2126 * inv, 0.7152 - 0.7152 * inv, 0.0722 + 0.9278 * inv, 0.0, 0.0,
-        0.0, 0.0, 0.0, 1.0, 0.0,
+        0.2126 + 0.7874 * inv,
+        0.7152 - 0.7152 * inv,
+        0.0722 - 0.0722 * inv,
+        0.0,
+        0.0,
+        0.2126 - 0.2126 * inv,
+        0.7152 + 0.2848 * inv,
+        0.0722 - 0.0722 * inv,
+        0.0,
+        0.0,
+        0.2126 - 0.2126 * inv,
+        0.7152 - 0.7152 * inv,
+        0.0722 + 0.9278 * inv,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
     ]
 }
 
 fn saturate_matrix(amount: f32) -> [f32; 20] {
     let a = amount.max(0.0);
     [
-        0.213 + 0.787 * a, 0.715 - 0.715 * a, 0.072 - 0.072 * a, 0.0, 0.0,
-        0.213 - 0.213 * a, 0.715 + 0.285 * a, 0.072 - 0.072 * a, 0.0, 0.0,
-        0.213 - 0.213 * a, 0.715 - 0.715 * a, 0.072 + 0.928 * a, 0.0, 0.0,
-        0.0, 0.0, 0.0, 1.0, 0.0,
+        0.213 + 0.787 * a,
+        0.715 - 0.715 * a,
+        0.072 - 0.072 * a,
+        0.0,
+        0.0,
+        0.213 - 0.213 * a,
+        0.715 + 0.285 * a,
+        0.072 - 0.072 * a,
+        0.0,
+        0.0,
+        0.213 - 0.213 * a,
+        0.715 - 0.715 * a,
+        0.072 + 0.928 * a,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
     ]
 }
 
@@ -1751,16 +1792,23 @@ fn hue_rotate_matrix(rad: f32) -> [f32; 20] {
         0.213 + c * 0.787 - s * 0.213,
         0.715 - c * 0.715 - s * 0.715,
         0.072 - c * 0.072 + s * 0.928,
-        0.0, 0.0,
+        0.0,
+        0.0,
         0.213 - c * 0.213 + s * 0.143,
         0.715 + c * 0.285 + s * 0.140,
         0.072 - c * 0.072 - s * 0.283,
-        0.0, 0.0,
+        0.0,
+        0.0,
         0.213 - c * 0.213 - s * 0.787,
         0.715 - c * 0.715 + s * 0.715,
         0.072 + c * 0.928 + s * 0.072,
-        0.0, 0.0,
-        0.0, 0.0, 0.0, 1.0, 0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
     ]
 }
 
@@ -1829,7 +1877,9 @@ mod tests {
             [-1., 0., 0., -1., 0., 0.],
         ] {
             assert!(orthogonal_pattern_matrix(matrix));
-            assert!(check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok());
+            assert!(
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_ok()
+            );
         }
         for [a, b, c, d] in [
             [0., 1., -1., 1.],
@@ -1877,8 +1927,12 @@ mod tests {
         for (e, f) in [(0.5, 0.0), (0.0, 0.5), (-1.5, 0.25), (3.5, 7.5)] {
             assert!(!bounded_pattern_translation(e, f), "half-tie e={e} f={f}");
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape([1., 0., 0., 1., e, f], false)), 1.)
-                    .is_err(),
+                check_pattern_transform(
+                    Matrix::identity(),
+                    Some(shape([1., 0., 0., 1., e, f], false)),
+                    1.
+                )
+                .is_err(),
                 "half-tie e={e} f={f} must stay rejected end-to-end"
             );
         }
@@ -1895,7 +1949,8 @@ mod tests {
                 "fractional non-half-tie admitted matrix={matrix:?}"
             );
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 0.25).is_ok(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 0.25)
+                    .is_ok(),
                 "fractional non-half-tie admitted with alpha!=1 matrix={matrix:?}"
             );
         }
@@ -1905,7 +1960,8 @@ mod tests {
             [1., 0.5, -0.5, 1., 0., 0.],    // non-right-angle rotation
         ] {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.)
+                    .is_err(),
                 "non-admitted shape must stay rejected matrix={matrix:?}"
             );
         }
@@ -1971,8 +2027,12 @@ mod tests {
             [0., -1., 1., 0., 0., 0.],
         ] {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape_no_repeat(matrix, true)), 1.)
-                    .is_ok(),
+                check_pattern_transform(
+                    Matrix::identity(),
+                    Some(shape_no_repeat(matrix, true)),
+                    1.
+                )
+                .is_ok(),
                 "wide no-repeat smoothing must admit {matrix:?}"
             );
         }
@@ -2003,12 +2063,23 @@ mod tests {
             [2., 0., 0., 2., 0., 0.],
             [1., 0., 0., 1., 0.25, 0.75],
             [2., 0., 0., 2., 0., 0.],
-            [frac_1_sqrt_2, frac_1_sqrt_2, -frac_1_sqrt_2, frac_1_sqrt_2, 0., 0.],
+            [
+                frac_1_sqrt_2,
+                frac_1_sqrt_2,
+                -frac_1_sqrt_2,
+                frac_1_sqrt_2,
+                0.,
+                0.,
+            ],
         ];
         for matrix in negatives {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape_no_repeat(matrix, true)), 1.)
-                    .is_err(),
+                check_pattern_transform(
+                    Matrix::identity(),
+                    Some(shape_no_repeat(matrix, true)),
+                    1.
+                )
+                .is_err(),
                 "wide no-repeat smoothing must reject {matrix:?}"
             );
         }
@@ -2029,14 +2100,30 @@ mod tests {
         )
         .is_err());
         // The scale predicate itself only matches 4..=16 on uniform axes.
-        assert!(integer_pattern_scale_at_least_four([4., 0., 0., 4., 0., 0.]));
-        assert!(integer_pattern_scale_at_least_four([16., 0., 0., 16., -5., 7.]));
-        assert!(!integer_pattern_scale_at_least_four([2., 0., 0., 2., 0., 0.]));
-        assert!(!integer_pattern_scale_at_least_four([3., 0., 0., 3., 0., 0.]));
-        assert!(!integer_pattern_scale_at_least_four([4.5, 0., 0., 4.5, 0., 0.]));
-        assert!(!integer_pattern_scale_at_least_four([4., 0., 0., 8., 0., 0.]));
-        assert!(!integer_pattern_scale_at_least_four([4., 1., 0., 4., 0., 0.]));
-        assert!(!integer_pattern_scale_at_least_four([17., 0., 0., 17., 0., 0.]));
+        assert!(integer_pattern_scale_at_least_four([
+            4., 0., 0., 4., 0., 0.
+        ]));
+        assert!(integer_pattern_scale_at_least_four([
+            16., 0., 0., 16., -5., 7.
+        ]));
+        assert!(!integer_pattern_scale_at_least_four([
+            2., 0., 0., 2., 0., 0.
+        ]));
+        assert!(!integer_pattern_scale_at_least_four([
+            3., 0., 0., 3., 0., 0.
+        ]));
+        assert!(!integer_pattern_scale_at_least_four([
+            4.5, 0., 0., 4.5, 0., 0.
+        ]));
+        assert!(!integer_pattern_scale_at_least_four([
+            4., 0., 0., 8., 0., 0.
+        ]));
+        assert!(!integer_pattern_scale_at_least_four([
+            4., 1., 0., 4., 0., 0.
+        ]));
+        assert!(!integer_pattern_scale_at_least_four([
+            17., 0., 0., 17., 0., 0.
+        ]));
     }
 
     #[test]
@@ -2057,7 +2144,7 @@ mod tests {
             [cos30, sin30, -sin30, cos30, 0., 0.],
             [cos30, sin30, -sin30, cos30, 3., -5.],
             [2. * cos30, 2. * sin30, -2. * sin30, 2. * cos30, 0., 0.], // scale-2 + rotate30
-            [cos45, sin45, -sin45, cos45, 0., 0.],                    // 45° + zero translate OK
+            [cos45, sin45, -sin45, cos45, 0., 0.],                     // 45° + zero translate OK
             [-cos30, sin30, -sin30, -cos30, 7., 2.],                   // 150°
         ];
         for matrix in admitted {
@@ -2080,7 +2167,8 @@ mod tests {
         ];
         for matrix in rejected {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.)
+                    .is_err(),
                 "arb rotation repeating must reject {matrix:?}"
             );
         }
@@ -2088,7 +2176,10 @@ mod tests {
         // stays rejected (the OOB half-tie path still surfaces it).
         assert!(check_pattern_transform(
             Matrix::identity(),
-            Some(shape_no_repeat([cos30, sin30, -sin30, cos30, 0., 0.], false)),
+            Some(shape_no_repeat(
+                [cos30, sin30, -sin30, cos30, 0., 0.],
+                false
+            )),
             1.
         )
         .is_err());
@@ -2103,7 +2194,12 @@ mod tests {
         assert!(is_uniform_scaled_rotation(cos30, sin30, -sin30, cos30));
         assert!(is_uniform_scaled_rotation(1., 0., 0., 1.)); // identity is scale-1 rotation
         assert!(is_uniform_scaled_rotation(-1., 0., 0., -1.)); // 180°
-        assert!(!is_uniform_scaled_rotation(cos30, sin30, -sin30, cos30 * 1.1)); // a != d
+        assert!(!is_uniform_scaled_rotation(
+            cos30,
+            sin30,
+            -sin30,
+            cos30 * 1.1
+        )); // a != d
         assert!(!is_uniform_scaled_rotation(cos30, sin30, sin30, cos30)); // c != -b
         assert!(!is_uniform_scaled_rotation(f32::NAN, 0., 0., 1.));
         // The dispatch classifier flags any non-trivial non-right-angle linear.
@@ -2132,7 +2228,8 @@ mod tests {
         }
         for matrix in nonuniform_scale_rejected_matrices() {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.)
+                    .is_err(),
                 "non-uniform integer scale repeating must reject {matrix:?}"
             );
         }
@@ -2153,14 +2250,30 @@ mod tests {
         )
         .is_err());
         // Direct predicate checks.
-        assert!(non_uniform_integer_scale_pattern_matrix([2., 0., 0., 3., 0., 0.]));
-        assert!(non_uniform_integer_scale_pattern_matrix([16., 0., 0., 2., 5., -7.]));
-        assert!(!non_uniform_integer_scale_pattern_matrix([2., 0., 0., 2., 0., 0.])); // uniform
-        assert!(!non_uniform_integer_scale_pattern_matrix([1., 0., 0., 2., 0., 0.])); // axis = 1
-        assert!(!non_uniform_integer_scale_pattern_matrix([2., 0., 0., 17., 0., 0.])); // > 16
-        assert!(!non_uniform_integer_scale_pattern_matrix([2.5, 0., 0., 3., 0., 0.])); // fractional
-        assert!(!non_uniform_integer_scale_pattern_matrix([2., 1., 0., 3., 0., 0.])); // skew
-        assert!(!non_uniform_integer_scale_pattern_matrix([2., 0., 0., 3., 0.5, 0.])); // half-tie
+        assert!(non_uniform_integer_scale_pattern_matrix([
+            2., 0., 0., 3., 0., 0.
+        ]));
+        assert!(non_uniform_integer_scale_pattern_matrix([
+            16., 0., 0., 2., 5., -7.
+        ]));
+        assert!(!non_uniform_integer_scale_pattern_matrix([
+            2., 0., 0., 2., 0., 0.
+        ])); // uniform
+        assert!(!non_uniform_integer_scale_pattern_matrix([
+            1., 0., 0., 2., 0., 0.
+        ])); // axis = 1
+        assert!(!non_uniform_integer_scale_pattern_matrix([
+            2., 0., 0., 17., 0., 0.
+        ])); // > 16
+        assert!(!non_uniform_integer_scale_pattern_matrix([
+            2.5, 0., 0., 3., 0., 0.
+        ])); // fractional
+        assert!(!non_uniform_integer_scale_pattern_matrix([
+            2., 1., 0., 3., 0., 0.
+        ])); // skew
+        assert!(!non_uniform_integer_scale_pattern_matrix([
+            2., 0., 0., 3., 0.5, 0.
+        ])); // half-tie
         assert!(is_integer_scale_axis(2.));
         assert!(is_integer_scale_axis(16.));
         assert!(!is_integer_scale_axis(1.));
@@ -2180,12 +2293,12 @@ mod tests {
 
     fn nonuniform_scale_rejected_matrices() -> [[f32; 6]; 6] {
         [
-            [2.5, 0., 0., 3., 0., 0.],  // fractional axis
-            [2., 0., 0., 17., 0., 0.],  // axis out of range
-            [1., 0., 0., 3., 0., 0.],   // axis = 1 (identity axis, not scale)
-            [2., 0., 0., 3., 0.5, 0.],  // half-tie translate
-            [2., 1., 0., 3., 0., 0.],   // non-diagonal (skew)
-            [2., 0., 0.5, 3., 0., 0.],  // non-diagonal (skew other axis)
+            [2.5, 0., 0., 3., 0., 0.], // fractional axis
+            [2., 0., 0., 17., 0., 0.], // axis out of range
+            [1., 0., 0., 3., 0., 0.],  // axis = 1 (identity axis, not scale)
+            [2., 0., 0., 3., 0.5, 0.], // half-tie translate
+            [2., 1., 0., 3., 0., 0.],  // non-diagonal (skew)
+            [2., 0., 0.5, 3., 0., 0.], // non-diagonal (skew other axis)
         ]
     }
 
@@ -2202,7 +2315,8 @@ mod tests {
         }
         for matrix in axis_reflection_rejected_matrices() {
             assert!(
-                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.).is_err(),
+                check_pattern_transform(Matrix::identity(), Some(shape(matrix, false)), 1.)
+                    .is_err(),
                 "axis reflection must reject {matrix:?}"
             );
         }
@@ -2283,12 +2397,12 @@ mod tests {
 
     fn axis_reflection_rejected_matrices() -> [[f32; 6]; 6] {
         [
-            [-2.5, 0., 0., 3., 0., 0.],   // fractional axis magnitude
-            [-17., 0., 0., 2., 0., 0.],   // out of range
-            [-1., 1., 0., 1., 0., 0.],    // non-diagonal (skew)
-            [-1., 0., 0.5, 1., 0., 0.],   // non-diagonal (skew other axis)
-            [-1., 0., 0., 1., 0.5, 0.],   // half-tie translate
-            [0., 0., 0., -1., 0., 0.],    // zero axis (not integer in 1..=16)
+            [-2.5, 0., 0., 3., 0., 0.], // fractional axis magnitude
+            [-17., 0., 0., 2., 0., 0.], // out of range
+            [-1., 1., 0., 1., 0., 0.],  // non-diagonal (skew)
+            [-1., 0., 0.5, 1., 0., 0.], // non-diagonal (skew other axis)
+            [-1., 0., 0., 1., 0.5, 0.], // half-tie translate
+            [0., 0., 0., -1., 0., 0.],  // zero axis (not integer in 1..=16)
         ]
     }
 
@@ -3136,7 +3250,10 @@ mod tests {
 
     #[test]
     fn conic_sample_wraps_zero_angle_to_the_first_stop() {
-        let stops = [stop(0.0, Rgba::new(10, 20, 30, 255)), stop(1.0, Rgba::new(200, 210, 220, 255))];
+        let stops = [
+            stop(0.0, Rgba::new(10, 20, 30, 255)),
+            stop(1.0, Rgba::new(200, 210, 220, 255)),
+        ];
         // At the pixel centre (10.5, 5.0) with cx=5, cy=5, the angle is atan2(0, 5.5) == 0 and
         // start_angle = 0, so the sample must land on the first stop exactly (byte-identical).
         let sample = conic_gradient_sample(5.0, 5.0, 0.0, &stops, 10.5, 5.0);
@@ -3145,7 +3262,10 @@ mod tests {
 
     #[test]
     fn conic_sample_halfway_round_trips_premul_to_straight_alpha() {
-        let stops = [stop(0.0, Rgba::new(255, 0, 0, 255)), stop(1.0, Rgba::new(0, 0, 255, 255))];
+        let stops = [
+            stop(0.0, Rgba::new(255, 0, 0, 255)),
+            stop(1.0, Rgba::new(0, 0, 255, 255)),
+        ];
         // Angle π (dx = -10, dy = 0) with start 0 lands at t ≈ 0.5; the premul-lerp of
         // two opaque colours is their straight midpoint and the f32 one-ulp
         // `atan2f(0, -10) ≠ π` drops the blue channel by one byte (127 vs 128), which is
@@ -3160,10 +3280,14 @@ mod tests {
 
     #[test]
     fn conic_sample_wraps_negative_angle_through_the_start_angle() {
-        let stops = [stop(0.0, Rgba::new(0, 0, 0, 255)), stop(1.0, Rgba::new(255, 255, 255, 255))];
+        let stops = [
+            stop(0.0, Rgba::new(0, 0, 0, 255)),
+            stop(1.0, Rgba::new(255, 255, 255, 255)),
+        ];
         // start = π/2 shifts the gradient's zero line to the +y axis; on the +x axis the
         // wrapped fraction is (0 - π/2) mod 2π / 2π = 3/4, so the gray lands at ~191.
-        let sample = conic_gradient_sample(0.0, 0.0, core::f32::consts::FRAC_PI_2, &stops, 10.0, 0.0);
+        let sample =
+            conic_gradient_sample(0.0, 0.0, core::f32::consts::FRAC_PI_2, &stops, 10.0, 0.0);
         assert_eq!(sample.r, 191);
         assert_eq!(sample.a, 255);
     }
@@ -3189,18 +3313,31 @@ mod tests {
 
     #[test]
     fn conic_sample_degenerate_centre_point_returns_the_first_stop() {
-        let stops = [stop(0.0, Rgba::new(5, 6, 7, 255)), stop(1.0, Rgba::new(250, 251, 252, 255))];
+        let stops = [
+            stop(0.0, Rgba::new(5, 6, 7, 255)),
+            stop(1.0, Rgba::new(250, 251, 252, 255)),
+        ];
         let sample = conic_gradient_sample(3.0, 4.0, 1.5, &stops, 3.0, 4.0);
         assert_eq!([sample.r, sample.g, sample.b, sample.a], [5, 6, 7, 255]);
     }
 
     #[test]
     fn canvas_conic_gradient_fills_only_inside_the_local_rect_under_integer_translate() {
-        let stops = [stop(0.0, Rgba::new(255, 0, 0, 255)), stop(1.0, Rgba::new(0, 0, 255, 255))];
+        let stops = [
+            stop(0.0, Rgba::new(255, 0, 0, 255)),
+            stop(1.0, Rgba::new(0, 0, 255, 255)),
+        ];
         // Translate 2 moves the fill rect to device (2..6, 2..6); the outer border stays
         // transparent (Pixmap initial state), so the test can confirm admission + bounds.
         let bytes = canvas_conic_gradient_rgba(
-            8, 8, 4.0, 4.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 2.0, 2.0], [0.0, 0.0, 4.0, 4.0],
+            8,
+            8,
+            4.0,
+            4.0,
+            0.0,
+            &stops,
+            [1.0, 0.0, 0.0, 1.0, 2.0, 2.0],
+            [0.0, 0.0, 4.0, 4.0],
         )
         .unwrap();
         // Device pixel (0, 0): local (-1.5, -1.5), outside the local rect, so transparent.
@@ -3212,19 +3349,82 @@ mod tests {
 
     #[test]
     fn canvas_conic_gradient_rejects_unadmitted_transforms_and_sizes() {
-        let stops = [stop(0.0, Rgba::new(0, 0, 0, 255)), stop(1.0, Rgba::new(255, 255, 255, 255))];
+        let stops = [
+            stop(0.0, Rgba::new(0, 0, 0, 255)),
+            stop(1.0, Rgba::new(255, 255, 255, 255)),
+        ];
         // Zero dimensions → explicit error, no silent empty buffer.
-        assert!(canvas_conic_gradient_rgba(0, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        assert!(canvas_conic_gradient_rgba(
+            0,
+            4,
+            0.0,
+            0.0,
+            0.0,
+            &stops,
+            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 4.0, 4.0]
+        )
+        .is_err());
         // Shear is not admitted (the narrow envelope only takes axis-aligned transforms).
-        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.5, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        assert!(canvas_conic_gradient_rgba(
+            4,
+            4,
+            0.0,
+            0.0,
+            0.0,
+            &stops,
+            [1.0, 0.5, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 4.0, 4.0]
+        )
+        .is_err());
         // Non-finite entries in the transform are rejected.
-        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [f32::NAN, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        assert!(canvas_conic_gradient_rgba(
+            4,
+            4,
+            0.0,
+            0.0,
+            0.0,
+            &stops,
+            [f32::NAN, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 4.0, 4.0]
+        )
+        .is_err());
         // Fractional translate is not in the admitted subset.
-        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.5, 0.0], [0.0, 0.0, 4.0, 4.0]).is_err());
+        assert!(canvas_conic_gradient_rgba(
+            4,
+            4,
+            0.0,
+            0.0,
+            0.0,
+            &stops,
+            [1.0, 0.0, 0.0, 1.0, 0.5, 0.0],
+            [0.0, 0.0, 4.0, 4.0]
+        )
+        .is_err());
         // Negative fill rect → explicit error.
-        assert!(canvas_conic_gradient_rgba(4, 4, 0.0, 0.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, -1.0, 4.0]).is_err());
+        assert!(canvas_conic_gradient_rgba(
+            4,
+            4,
+            0.0,
+            0.0,
+            0.0,
+            &stops,
+            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, -1.0, 4.0]
+        )
+        .is_err());
         // An admitted shape produces a full buffer.
-        let bytes = canvas_conic_gradient_rgba(4, 4, 2.0, 2.0, 0.0, &stops, [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 4.0, 4.0]).unwrap();
+        let bytes = canvas_conic_gradient_rgba(
+            4,
+            4,
+            2.0,
+            2.0,
+            0.0,
+            &stops,
+            [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 4.0, 4.0],
+        )
+        .unwrap();
         assert_eq!(bytes.len(), 64);
     }
 }

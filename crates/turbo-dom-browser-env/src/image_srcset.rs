@@ -108,7 +108,11 @@ fn collect_descriptors(bytes: &[u8], start: usize, out: &mut Vec<String>) -> usi
     let mut position = start;
     let length = bytes.len();
     loop {
-        let c = if position < length { Some(bytes[position]) } else { None };
+        let c = if position < length {
+            Some(bytes[position])
+        } else {
+            None
+        };
         match state {
             State::InDescriptor => match c {
                 Some(ch) if is_ascii_space(ch) => {
@@ -202,7 +206,11 @@ fn candidate_from_descriptors(url: String, descriptors: &[String]) -> Option<Can
     if height.is_some() && width.is_none() {
         return None;
     }
-    Some(Candidate { url, width, density })
+    Some(Candidate {
+        url,
+        width,
+        density,
+    })
 }
 
 /// HTML "rules for parsing non-negative integers" over ASCII digits only.
@@ -215,7 +223,9 @@ fn parse_positive_integer(value: &str) -> Option<u32> {
         if !byte.is_ascii_digit() {
             return None;
         }
-        result = result.checked_mul(10)?.checked_add(u32::from(byte - b'0'))?;
+        result = result
+            .checked_mul(10)?
+            .checked_add(u32::from(byte - b'0'))?;
     }
     Some(result)
 }
@@ -603,17 +613,17 @@ fn media_condition(tokens: &[Token], viewport_width: f32) -> Option<bool> {
         }
         joiner = Some(current);
         let (right, next) = parens_condition(tokens, at + 1, viewport_width)?;
-        acc = if current == "and" { acc && right } else { acc || right };
+        acc = if current == "and" {
+            acc && right
+        } else {
+            acc || right
+        };
         at = next;
     }
     Some(acc)
 }
 
-fn parens_condition(
-    tokens: &[Token],
-    start: usize,
-    viewport_width: f32,
-) -> Option<(bool, usize)> {
+fn parens_condition(tokens: &[Token], start: usize, viewport_width: f32) -> Option<(bool, usize)> {
     if !matches!(tokens.get(start)?, Token::LParen) {
         return None;
     }
@@ -697,7 +707,11 @@ fn pick(candidates: &[Candidate], source_size: f32, dpr: f32) -> Option<ChosenSo
     if list.is_empty() {
         return None;
     }
-    list.sort_by(|a, b| a.density.partial_cmp(&b.density).unwrap_or(std::cmp::Ordering::Equal));
+    list.sort_by(|a, b| {
+        a.density
+            .partial_cmp(&b.density)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let mut unique: Vec<Scored> = Vec::with_capacity(list.len());
     let mut previous = f32::NEG_INFINITY;
     for entry in list {

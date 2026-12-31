@@ -122,7 +122,13 @@ fn admit(
     let y = length_attribute(element, "y");
     let width = length_attribute(element, "width");
     let height = length_attribute(element, "height");
-    Some(SvgForeignObjectLayout { x, y, width, height, ctm })
+    Some(SvgForeignObjectLayout {
+        x,
+        y,
+        width,
+        height,
+        ctm,
+    })
 }
 
 fn is_foreign_object(live: &LiveTree<'_>, handle: Handle) -> bool {
@@ -133,12 +139,16 @@ fn is_foreign_object(live: &LiveTree<'_>, handle: Handle) -> bool {
 /// The first ancestor `<svg>` (searched from the deepest ancestor upward):
 /// the start of the parent chain that composes into the CTM.
 fn ancestor_svg_index(live: &LiveTree<'_>, ancestors: &[&StyledElement]) -> Option<usize> {
-    ancestors.iter().enumerate().rev().find_map(|(index, ancestor)| {
-        let handle = ancestor.source?;
-        (live.tree.namespace_uri(handle) == Some(SVG_NAMESPACE)
-            && live.tree.local_name(handle) == Some("svg"))
-        .then_some(index)
-    })
+    ancestors
+        .iter()
+        .enumerate()
+        .rev()
+        .find_map(|(index, ancestor)| {
+            let handle = ancestor.source?;
+            (live.tree.namespace_uri(handle) == Some(SVG_NAMESPACE)
+                && live.tree.local_name(handle) == Some("svg"))
+            .then_some(index)
+        })
 }
 
 /// Compose the parent CTM over `chain`, which is the slice from the nearest
@@ -155,7 +165,10 @@ fn compose_parent_ctm(live: &LiveTree<'_>, chain: &[&StyledElement]) -> Option<M
         let is_outermost = index == 0;
         result = apply_step(live, step, is_outermost, result)?;
     }
-    result.iter().all(|value| value.is_finite()).then_some(result)
+    result
+        .iter()
+        .all(|value| value.is_finite())
+        .then_some(result)
 }
 
 fn apply_step(
@@ -175,11 +188,7 @@ fn apply_step(
     apply_transform_attribute(step, result)
 }
 
-fn apply_svg_viewport(
-    step: &StyledElement,
-    is_outermost: bool,
-    result: Matrix,
-) -> Option<Matrix> {
+fn apply_svg_viewport(step: &StyledElement, is_outermost: bool, result: Matrix) -> Option<Matrix> {
     // The chain's outermost entry (the nearest ancestor `<svg>`) acts as the
     // viewport. Prefer the embedder's stamped layout box; fall back to the
     // `<svg>`'s own `width` / `height` attributes so a nested ancestor
@@ -491,7 +500,10 @@ pub fn compose_parent_ctm_from_spec(chain: &[ForeignObjectParentStep<'_>]) -> Op
     for (index, step) in chain.iter().enumerate() {
         result = apply_spec_step(step, index == 0, result)?;
     }
-    result.iter().all(|value| value.is_finite()).then_some(result)
+    result
+        .iter()
+        .all(|value| value.is_finite())
+        .then_some(result)
 }
 
 fn apply_spec_step(

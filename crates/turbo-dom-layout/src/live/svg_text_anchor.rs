@@ -69,7 +69,15 @@ fn walk(
     out: &mut BTreeMap<SourceId, Rect>,
 ) {
     for node in nodes {
-        walk_node(style, capture, node, fonts, ancestors_visible, inside_svg, out);
+        walk_node(
+            style,
+            capture,
+            node,
+            fonts,
+            ancestors_visible,
+            inside_svg,
+            out,
+        );
     }
 }
 
@@ -91,7 +99,17 @@ fn walk_node(
     let descriptor = element_descriptor(style, element, handle);
     let visible = ancestors_visible && !is_hidden(&element.style);
     let nested_svg = inside_svg || descriptor.is_svg_root();
-    collect_text_element(style, capture, element, handle, fonts, &descriptor, visible, nested_svg, out);
+    collect_text_element(
+        style,
+        capture,
+        element,
+        handle,
+        fonts,
+        &descriptor,
+        visible,
+        nested_svg,
+        out,
+    );
     walk(
         style,
         capture,
@@ -263,7 +281,13 @@ pub fn compute_text_anchor_rect(input: &TextAnchorInput<'_>) -> Option<Rect> {
         return None;
     }
     let coords = build_input_coords(input)?;
-    build_rect(input.text, input.font_size, input.face, &coords, input.anchor)
+    build_rect(
+        input.text,
+        input.font_size,
+        input.face,
+        &coords,
+        input.anchor,
+    )
 }
 
 fn build_input_coords(input: &TextAnchorInput<'_>) -> Option<TextCoordinates> {
@@ -278,7 +302,11 @@ fn build_input_coords(input: &TextAnchorInput<'_>) -> Option<TextCoordinates> {
     if !x.iter().chain(y.iter()).all(|v| v.is_finite()) {
         return None;
     }
-    let length = input.text_length.map(validate_text_length).transpose().ok()?;
+    let length = input
+        .text_length
+        .map(validate_text_length)
+        .transpose()
+        .ok()?;
     Some(TextCoordinates {
         x,
         y,
@@ -333,7 +361,9 @@ fn supported_text_style(style: &ComputedStyle) -> bool {
 }
 
 fn allows_property(style: &ComputedStyle, name: &str, allowed: &[&str]) -> bool {
-    style.get(name).is_none_or(|value| allowed.contains(&value.trim()))
+    style
+        .get(name)
+        .is_none_or(|value| allowed.contains(&value.trim()))
 }
 
 fn run_font_size(style: &ComputedStyle) -> Option<f32> {
@@ -501,7 +531,16 @@ fn build_rect(
     if !ascent.is_finite() || !descent.is_finite() {
         return None;
     }
-    let union = accumulate_union(&chars, &chunk_starts, face, size, coords, anchor, ascent, descent)?;
+    let union = accumulate_union(
+        &chars,
+        &chunk_starts,
+        face,
+        size,
+        coords,
+        anchor,
+        ascent,
+        descent,
+    )?;
     rect_from_union(union)
 }
 
@@ -583,7 +622,13 @@ fn process_chunk(req: &ChunkRequest<'_>, state: &mut ChunkWalkState) -> Option<(
         .copied()
         .map_or(state.carry_y, f64::from);
     let geom = chunk_geometry(&chunk_text, req.face, req.size)?;
-    let ys = chunk_y_positions(req.chars, req.start, anchor_y as f32, req.coords, state.carry_y);
+    let ys = chunk_y_positions(
+        req.chars,
+        req.start,
+        anchor_y as f32,
+        req.coords,
+        state.carry_y,
+    );
     let (shift, extent) = anchor_shift(req.anchor, geom.natural, req.coords, req.start);
     let chunk_origin_x = anchor_x + shift;
     state.union = union_chunk_boxes(req, state.union, &geom, &ys, chunk_origin_x, extent);
@@ -801,7 +846,10 @@ mod tests {
 
     #[test]
     fn text_anchor_parses_from_style() {
-        assert_eq!(parse_anchor(&ComputedStyle::default()), Some(TextAnchor::Start));
+        assert_eq!(
+            parse_anchor(&ComputedStyle::default()),
+            Some(TextAnchor::Start)
+        );
         let middle = ComputedStyle::from_pairs([("text-anchor", "middle")]);
         assert_eq!(parse_anchor(&middle), Some(TextAnchor::Middle));
         let end = ComputedStyle::from_pairs([("text-anchor", "end")]);

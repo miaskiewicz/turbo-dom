@@ -154,11 +154,7 @@ mod tests {
 
     #[test]
     fn object_bounding_box_composes_scale_then_translate() {
-        let got = compute_pattern_matrix(
-            "",
-            "objectBoundingBox",
-            Some((10.0, 20.0, 100.0, 50.0)),
-        );
+        let got = compute_pattern_matrix("", "objectBoundingBox", Some((10.0, 20.0, 100.0, 50.0)));
         assert_eq!(got, Some([100.0, 0.0, 0.0, 50.0, 10.0, 20.0]));
     }
 }

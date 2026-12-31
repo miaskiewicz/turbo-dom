@@ -42,7 +42,9 @@ fn chrome_158_svg_baseline_chains_fixture_matches_byte_exact() {
         for entry in entries {
             let id = entry["id"].as_str().expect("entry id");
             let shift_raw = entry["baselineShift"].as_str().expect("baselineShift");
-            let dominant_raw = entry["dominantBaseline"].as_str().expect("dominantBaseline");
+            let dominant_raw = entry["dominantBaseline"]
+                .as_str()
+                .expect("dominantBaseline");
             let font_size = entry["fontSize"].as_f64().expect("fontSize");
             let want_resolved_dominant = entry["resolvedDominantBaseline"]
                 .as_str()
@@ -71,13 +73,23 @@ fn chrome_158_svg_baseline_chains_fixture_matches_byte_exact() {
             );
             // Idempotence: a re-parse of the computed value produces the same
             // per-level shift across any chain depth.
-            assert_eq!(parse_baseline_shift(shift_raw), shift, "case `{name}` entry `{id}` reparse");
+            assert_eq!(
+                parse_baseline_shift(shift_raw),
+                shift,
+                "case `{name}` entry `{id}` reparse"
+            );
             round_trip_shift(shift, font_size, level_px, name, id);
         }
     }
 }
 
-fn round_trip_shift(shift: SvgBaselineShiftValue, font_size: f64, want_px: f64, name: &str, id: &str) {
+fn round_trip_shift(
+    shift: SvgBaselineShiftValue,
+    font_size: f64,
+    want_px: f64,
+    name: &str,
+    id: &str,
+) {
     let got = shift.to_px(font_size);
     assert!(
         (got - want_px).abs() <= ABS_TOL,

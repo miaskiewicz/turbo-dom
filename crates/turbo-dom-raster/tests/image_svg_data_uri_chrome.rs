@@ -57,8 +57,16 @@ fn every_admitted_svg_data_uri_decodes_to_the_chrome_158_pixels() {
         let bytes = admitted_bytes.unwrap();
         let image = rasterize(&bytes, 1.0, Oversize::Reject)
             .unwrap_or_else(|| panic!("{id}: static SVG must rasterize"));
-        assert_eq!(image.width, case["width"].as_u64().unwrap() as u32, "{id} w");
-        assert_eq!(image.height, case["height"].as_u64().unwrap() as u32, "{id} h");
+        assert_eq!(
+            image.width,
+            case["width"].as_u64().unwrap() as u32,
+            "{id} w"
+        );
+        assert_eq!(
+            image.height,
+            case["height"].as_u64().unwrap() as u32,
+            "{id} h"
+        );
         assert_eq!(image.rgba, rgba_array(&case["rgba"]), "{id} rgba");
         admitted += 1;
     }

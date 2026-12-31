@@ -38,9 +38,11 @@ fn individual_transform_props_matches_chrome158() {
         let style = owner_style(case["owner"].as_str().unwrap());
         let matrix = individual_transform_matrix(&style)
             .unwrap_or_else(|| panic!("{id}: individual_transform_matrix returned None"));
-        let transform = case["trailingTransform"].as_array().map_or((0.0, 0.0), |xy| {
-            (xy[0].as_f64().unwrap(), xy[1].as_f64().unwrap())
-        });
+        let transform = case["trailingTransform"]
+            .as_array()
+            .map_or((0.0, 0.0), |xy| {
+                (xy[0].as_f64().unwrap(), xy[1].as_f64().unwrap())
+            });
         let want = case["rect"].as_array().unwrap();
         let want = (
             want[0].as_f64().unwrap(),
@@ -77,11 +79,7 @@ fn owner_style(owner: &str) -> ComputedStyle {
     ComputedStyle::from_pairs(pairs)
 }
 
-fn transformed_bounds(
-    m: Mat3x3,
-    (w, h): (f64, f64),
-    (tx, ty): (f64, f64),
-) -> (f64, f64, f64, f64) {
+fn transformed_bounds(m: Mat3x3, (w, h): (f64, f64), (tx, ty): (f64, f64)) -> (f64, f64, f64, f64) {
     // Chrome composes the individual chain (already in `m`) and applies the
     // `transform:` chain AFTER it; `tx`/`ty` here is a plain `translate(tx, ty)`
     // in that chain, used only for the one mixed case.

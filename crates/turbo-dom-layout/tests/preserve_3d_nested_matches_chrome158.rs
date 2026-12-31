@@ -32,13 +32,22 @@ const LEAF_H: f64 = 10.0;
 const TOLERANCE: f64 = 1.0 / 64.0;
 
 const EXPECTED_REJECTIONS: &[(&str, PreserveClassification)] = &[
-    ("preserve3d-rotateY-rejected", PreserveClassification::NonPlanarRotation),
-    ("preserve3d-rotateX-rejected", PreserveClassification::NonPlanarRotation),
+    (
+        "preserve3d-rotateY-rejected",
+        PreserveClassification::NonPlanarRotation,
+    ),
+    (
+        "preserve3d-rotateX-rejected",
+        PreserveClassification::NonPlanarRotation,
+    ),
     (
         "preserve3d-chain-x-rotation-rejected",
         PreserveClassification::NonPlanarRotation,
     ),
-    ("preserve3d-perspective-rejected", PreserveClassification::PerspectiveWRow),
+    (
+        "preserve3d-perspective-rejected",
+        PreserveClassification::PerspectiveWRow,
+    ),
 ];
 
 #[test]
@@ -79,8 +88,9 @@ fn preserve_3d_nested_matches_chrome158() {
             let composed = compose_preserve_3d(&chain, PRESERVE_3D_IDENTITY_4X4)
                 .unwrap_or_else(|| panic!("{id}: admitted case must return Some"));
             let world = world_bbox(composed);
-            for (axis, (actual, want)) in
-                ["x", "y", "w", "h"].iter().zip(world.iter().zip(chrome.iter()))
+            for (axis, (actual, want)) in ["x", "y", "w", "h"]
+                .iter()
+                .zip(world.iter().zip(chrome.iter()))
             {
                 let want = want.as_f64().unwrap();
                 assert!(
@@ -93,7 +103,9 @@ fn preserve_3d_nested_matches_chrome158() {
     }
 }
 
-fn ancestor_chain_for(case: &serde_json::Value) -> Vec<(Preserve3dMat4x4, Preserve3dTransformStyle)> {
+fn ancestor_chain_for(
+    case: &serde_json::Value,
+) -> Vec<(Preserve3dMat4x4, Preserve3dTransformStyle)> {
     let mut chain = Vec::new();
     for key in ["owner", "middle", "inner"] {
         let Some(value) = case.get(key) else {
@@ -119,8 +131,8 @@ fn parse_step(decl: &str) -> (Preserve3dMat4x4, Preserve3dTransformStyle) {
             };
         }
     }
-    let matrix = parse_transform_chain(transform)
-        .unwrap_or_else(|| panic!("transform parse: {transform}"));
+    let matrix =
+        parse_transform_chain(transform).unwrap_or_else(|| panic!("transform parse: {transform}"));
     (matrix, style)
 }
 
@@ -274,9 +286,24 @@ fn rotate_axis(x: f64, y: f64, z: f64, angle: f64) -> Preserve3dMat4x4 {
     let (s, c) = angle.sin_cos();
     let t = 1.0 - c;
     [
-        [t * nx * nx + c, t * nx * ny - s * nz, t * nx * nz + s * ny, 0.0],
-        [t * nx * ny + s * nz, t * ny * ny + c, t * ny * nz - s * nx, 0.0],
-        [t * nx * nz - s * ny, t * ny * nz + s * nx, t * nz * nz + c, 0.0],
+        [
+            t * nx * nx + c,
+            t * nx * ny - s * nz,
+            t * nx * nz + s * ny,
+            0.0,
+        ],
+        [
+            t * nx * ny + s * nz,
+            t * ny * ny + c,
+            t * ny * nz - s * nx,
+            0.0,
+        ],
+        [
+            t * nx * nz - s * ny,
+            t * ny * nz + s * nx,
+            t * nz * nz + c,
+            0.0,
+        ],
         [0.0, 0.0, 0.0, 1.0],
     ]
 }
@@ -339,7 +366,10 @@ fn parse_angle(s: &str) -> Option<f64> {
         return n.parse::<f64>().ok().map(|v| v * std::f64::consts::TAU);
     }
     if let Some(n) = s.strip_suffix("grad") {
-        return n.parse::<f64>().ok().map(|v| v * std::f64::consts::PI / 200.0);
+        return n
+            .parse::<f64>()
+            .ok()
+            .map(|v| v * std::f64::consts::PI / 200.0);
     }
     if s == "0" {
         return Some(0.0);

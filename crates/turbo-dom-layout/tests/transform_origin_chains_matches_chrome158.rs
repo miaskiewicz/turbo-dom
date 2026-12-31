@@ -58,7 +58,10 @@ fn check_case(id: &str, owner_css: &str, chrome: &[serde_json::Value]) {
     let m = parse_transform_chain(transform_css).unwrap_or_else(|| panic!("{id}: chain parse"));
     let effective = transform_with_origin(m, origin, (OWNER_W, OWNER_H));
     let world = world_bbox(effective);
-    for (axis, (actual, want)) in ["x", "y", "w", "h"].iter().zip(world.iter().zip(chrome.iter())) {
+    for (axis, (actual, want)) in ["x", "y", "w", "h"]
+        .iter()
+        .zip(world.iter().zip(chrome.iter()))
+    {
         let want = want.as_f64().unwrap();
         assert!(
             (actual - want).abs() < TOLERANCE,
@@ -176,7 +179,8 @@ fn build_matrix_fn(name: &str, args: &[&str]) -> Option<TransformMat3x3> {
 }
 
 fn scale_second(args: &[&str]) -> Option<f64> {
-    args.get(1).map_or_else(|| parse_num(args.first()?), |v| parse_num(v))
+    args.get(1)
+        .map_or_else(|| parse_num(args.first()?), |v| parse_num(v))
 }
 
 fn skew_second(args: &[&str]) -> Option<f64> {
@@ -248,10 +252,7 @@ fn parse_angle(s: &str) -> Option<f64> {
         return n.parse::<f64>().ok();
     }
     if let Some(n) = s.strip_suffix("turn") {
-        return n
-            .parse::<f64>()
-            .ok()
-            .map(|v| v * std::f64::consts::TAU);
+        return n.parse::<f64>().ok().map(|v| v * std::f64::consts::TAU);
     }
     if let Some(n) = s.strip_suffix("grad") {
         return n

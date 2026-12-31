@@ -134,9 +134,8 @@ fn resolve_href(tree: &Tree, raw: &str) -> Option<turbo_dom::Handle> {
         return None;
     }
     let handle = tree.get_element_by_id(id)?;
-    (tree.namespace_uri(handle) == Some(SVG_NAMESPACE)
-        && tree.local_name(handle) == Some("path"))
-    .then_some(handle)
+    (tree.namespace_uri(handle) == Some(SVG_NAMESPACE) && tree.local_name(handle) == Some("path"))
+        .then_some(handle)
 }
 
 /// Pick the `href` or `xlink:href` attribute value from a `<textPath>`.
@@ -283,7 +282,8 @@ fn textpath_geometry_for_sources(
 ) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
     let sources = collect_textpath_sources(textpath, document, original_text)?;
     let map = SvgTextSourceMap::new(&sources).ok()?;
-    map.simple_geometry_and_hit_ends(face, size, 0.0, 0.0).ok()?
+    map.simple_geometry_and_hit_ends(face, size, 0.0, 0.0)
+        .ok()?
 }
 
 pub(super) fn textpath_run(

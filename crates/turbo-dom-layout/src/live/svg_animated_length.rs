@@ -331,7 +331,10 @@ fn svg_child_viewport(
 /// one of [`SVG_LENGTH_ATTRS`], so a later getter compares against the same
 /// borrowed `&'static str` the collector stored.
 fn canonical_attr(name: &str) -> Option<&'static str> {
-    SVG_LENGTH_ATTRS.iter().copied().find(|canonical| *canonical == name)
+    SVG_LENGTH_ATTRS
+        .iter()
+        .copied()
+        .find(|canonical| *canonical == name)
 }
 
 /// Live-tree classifier used from the `live::` snapshot path. Visits the
@@ -348,9 +351,7 @@ pub(crate) fn collect(
     capture: &LiveCapture,
     styled: &[StyledNode],
 ) -> BTreeMap<(SourceId, &'static str), SvgAnimatedLength> {
-    if style.tree.document != capture.document
-        || style.tree.tree.version != capture.tree_version
-    {
+    if style.tree.document != capture.document || style.tree.tree.version != capture.tree_version {
         return BTreeMap::new();
     }
     let mut out = BTreeMap::new();
@@ -496,10 +497,14 @@ mod tests {
     fn number_and_px_pass_the_raw_value_through() {
         let (unit, value) = parse_length("128").unwrap();
         assert_eq!(unit, SVG_LENGTHTYPE_NUMBER);
-        assert!((resolve_pixels(unit, value, basis(500.0, 400.0, 16.0)).unwrap() - 128.0).abs() < 1e-5);
+        assert!(
+            (resolve_pixels(unit, value, basis(500.0, 400.0, 16.0)).unwrap() - 128.0).abs() < 1e-5
+        );
         let (unit, value) = parse_length("128px").unwrap();
         assert_eq!(unit, SVG_LENGTHTYPE_PX);
-        assert!((resolve_pixels(unit, value, basis(500.0, 400.0, 16.0)).unwrap() - 128.0).abs() < 1e-5);
+        assert!(
+            (resolve_pixels(unit, value, basis(500.0, 400.0, 16.0)).unwrap() - 128.0).abs() < 1e-5
+        );
     }
 
     #[test]

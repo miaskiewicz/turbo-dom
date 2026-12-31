@@ -173,9 +173,7 @@ pub fn decode_animated_webp(bytes: &[u8]) -> Result<AnimatedWebpFrames, WebpErro
         }
 
         // RIFF chunks are padded to an even length on the wire (§3).
-        at = body_end
-            .checked_add(size & 1)
-            .ok_or(WebpError::Truncated)?;
+        at = body_end.checked_add(size & 1).ok_or(WebpError::Truncated)?;
     }
 
     if !saw_vp8x || !has_animation {
@@ -264,9 +262,7 @@ fn parse_anmf(body: &[u8], canvas_w: u32, canvas_h: u32) -> Result<ParsedFrame<'
         WebpBlend::NoBlend
     };
 
-    if x_offset
-        .checked_add(width)
-        .is_none_or(|end| end > canvas_w)
+    if x_offset.checked_add(width).is_none_or(|end| end > canvas_w)
         || y_offset
             .checked_add(height)
             .is_none_or(|end| end > canvas_h)
@@ -300,13 +296,19 @@ fn draw_frame(
     frame: &ParsedFrame<'_>,
 ) -> Result<(), WebpError> {
     let rgba = decode_subimage(frame.sub_image, frame.width, frame.height)?;
-    assert_eq!(rgba.len(), (frame.width as usize) * (frame.height as usize) * 4);
+    assert_eq!(
+        rgba.len(),
+        (frame.width as usize) * (frame.height as usize) * 4
+    );
 
     let x0 = frame.x_offset as usize;
     let y0 = frame.y_offset as usize;
     let fw = frame.width as usize;
     let fh = frame.height as usize;
-    assert!(x0 + fw <= canvas_w && y0 + fh <= canvas_h, "parse_anmf must bounds-check");
+    assert!(
+        x0 + fw <= canvas_w && y0 + fh <= canvas_h,
+        "parse_anmf must bounds-check"
+    );
 
     for row in 0..fh {
         let cy = y0 + row;
@@ -328,12 +330,7 @@ fn draw_frame(
 }
 
 // Clear the frame's rect on the canvas to `bg_rgba` (disposal = 1).
-fn clear_rect(
-    canvas: &mut [u8],
-    canvas_w: usize,
-    frame: &ParsedFrame<'_>,
-    bg_rgba: [u8; 4],
-) {
+fn clear_rect(canvas: &mut [u8], canvas_w: usize, frame: &ParsedFrame<'_>, bg_rgba: [u8; 4]) {
     let x0 = frame.x_offset as usize;
     let y0 = frame.y_offset as usize;
     let fw = frame.width as usize;
@@ -401,7 +398,9 @@ fn blend_pixel(src: [u8; 4], dst: [u8; 4]) -> [u8; 4] {
 }
 
 fn read_u24_le(body: &[u8], offset: usize) -> u32 {
-    u32::from(body[offset]) | (u32::from(body[offset + 1]) << 8) | (u32::from(body[offset + 2]) << 16)
+    u32::from(body[offset])
+        | (u32::from(body[offset + 1]) << 8)
+        | (u32::from(body[offset + 2]) << 16)
 }
 
 #[cfg(test)]
@@ -411,10 +410,7 @@ mod tests {
     #[test]
     fn rejects_non_webp_bytes() {
         assert_eq!(decode_animated_webp(b"not a webp"), Err(WebpError::NotWebp));
-        assert_eq!(
-            decode_animated_webp(&[0u8; 60]),
-            Err(WebpError::NotWebp)
-        );
+        assert_eq!(decode_animated_webp(&[0u8; 60]), Err(WebpError::NotWebp));
     }
 
     #[test]
@@ -457,11 +453,17 @@ mod tests {
         assert_eq!(blend_pixel(src, dst), [254, 0, 127, 255]);
 
         // Fully opaque source short-circuits to src.
-        assert_eq!(blend_pixel([10, 20, 30, 255], [1, 2, 3, 255]), [10, 20, 30, 255]);
+        assert_eq!(
+            blend_pixel([10, 20, 30, 255], [1, 2, 3, 255]),
+            [10, 20, 30, 255]
+        );
         // Fully transparent source short-circuits to dst.
         assert_eq!(blend_pixel([10, 20, 30, 0], [1, 2, 3, 128]), [1, 2, 3, 128]);
         // Destination with zero alpha short-circuits to src.
-        assert_eq!(blend_pixel([5, 10, 15, 100], [50, 50, 50, 0]), [5, 10, 15, 100]);
+        assert_eq!(
+            blend_pixel([5, 10, 15, 100], [50, 50, 50, 0]),
+            [5, 10, 15, 100]
+        );
     }
 
     #[test]

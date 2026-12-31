@@ -297,7 +297,9 @@ fn png_frame_rejects_gray16_and_decodes_rgb16_as_high_byte() {
         png::ColorType::Rgb,
         png::BitDepth::Sixteen,
         &|_| {},
-        &[0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xff, 0xfe, 0xfd, 0xfc, 0xfb, 0xfa],
+        &[
+            0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xff, 0xfe, 0xfd, 0xfc, 0xfb, 0xfa,
+        ],
     );
     let frame = PngFrame::decode(&rgb16, PngBudget::PngDefault).expect("rgb16");
     assert_eq!(frame.color, PngColor::Rgb);
@@ -509,11 +511,7 @@ fn png_frame_to_rgba8_casts_every_color_type_like_the_image_crate() {
     )
     .is_none());
     assert_eq!(
-        rgba(
-            GrayscaleAlpha,
-            Sixteen,
-            &[0x80, 0x00, 0x40, 0x00]
-        ),
+        rgba(GrayscaleAlpha, Sixteen, &[0x80, 0x00, 0x40, 0x00]),
         [0x80, 0x80, 0x80, 0x40]
     );
 }

@@ -101,7 +101,14 @@ fn read_bytes(case: &serde_json::Value) -> Vec<u8> {
 fn inverse_affine([a, b, c, d, e, f]: [f32; 6]) -> [f32; 6] {
     let det = a * d - b * c;
     let inv = 1.0 / det;
-    [d * inv, -b * inv, -c * inv, a * inv, (c * f - d * e) * inv, (b * e - a * f) * inv]
+    [
+        d * inv,
+        -b * inv,
+        -c * inv,
+        a * inv,
+        (c * f - d * e) * inv,
+        (b * e - a * f) * inv,
+    ]
 }
 
 fn is_wrap_tie(cx: f32, cy: f32, start: f32, inv: [f32; 6], x: u32, y: u32) -> bool {
@@ -151,7 +158,10 @@ fn check_case(case: &serde_json::Value, totals: &mut Admitted) {
     let fill = read_fill_rect(case);
     let result = canvas_conic_gradient_rgba(w, h, cx, cy, start, &stops, transform, fill);
     if !case_admits(case, &stops) {
-        assert!(result.is_err(), "case {id} must stay rejected, got {result:?}");
+        assert!(
+            result.is_err(),
+            "case {id} must stay rejected, got {result:?}"
+        );
         return;
     }
     let expected = read_bytes(case);
@@ -170,7 +180,8 @@ fn check_case(case: &serde_json::Value, totals: &mut Admitted) {
             assert!(
                 alpha_byte_exact,
                 "case {id} pixel ({x},{y}) alpha drift: expected {} got {}",
-                expected[i + 3], got[i + 3],
+                expected[i + 3],
+                got[i + 3],
             );
             if rgb_match {
                 totals.exact += 1;
@@ -180,7 +191,9 @@ fn check_case(case: &serde_json::Value, totals: &mut Admitted) {
                     assert!(
                         diff.abs() <= 1,
                         "case {id} pixel ({x},{y}) channel {channel}: expected {} got {} (diff {})",
-                        expected[i + channel], got[i + channel], diff,
+                        expected[i + channel],
+                        got[i + channel],
+                        diff,
                     );
                 }
                 totals.drift += 1;
@@ -196,10 +209,17 @@ fn conic_gradient_matches_chrome158_within_the_admitted_envelope() {
     ))
     .unwrap();
     let source = include_bytes!("../../../scripts/canvas-conic-gradient-chrome-control.mjs");
-    assert_eq!(format!("{:x}", Sha256::digest(source)), fixture["probeSha256"]);
+    assert_eq!(
+        format!("{:x}", Sha256::digest(source)),
+        fixture["probeSha256"]
+    );
     assert_eq!(fixture["browser"], "158.0.8127.88");
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 12, "the fixture must carry the 12 captured cases");
+    assert_eq!(
+        cases.len(),
+        12,
+        "the fixture must carry the 12 captured cases"
+    );
     let mut totals = Admitted::default();
     for case in cases {
         check_case(case, &mut totals);
