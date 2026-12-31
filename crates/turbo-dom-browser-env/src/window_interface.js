@@ -37,6 +37,38 @@
     const ref = apply(mapGet, collections, [key]);
     if (ref && !apply(deref, ref, [])) apply(mapDelete, collections, [key]);
   });
+  // Window's indexed-property interceptor (HTML §7.6.1.2): window[i] and
+  // window.frames[i] return the i-th document-tree child navigable's active
+  // WindowProxy — i.e. the i-th <iframe> element in the document in document
+  // order. Takes precedence over the named interceptor.
+  const docByTagName = g.Document && g.Document.prototype && g.Document.prototype.getElementsByTagName;
+  const CharCodeAt = String.prototype.charCodeAt;
+  const canonicalIndex = key => {
+    if (typeof key !== 'string') return -1;
+    const len = key.length;
+    if (len === 0 || len > 10) return -1;
+    const first = apply(CharCodeAt, key, [0]);
+    if (first < 48 || first > 57) return -1;
+    if (len > 1 && first === 48) return -1; // no leading zeros except "0"
+    for (let i = 1; i < len; i++) {
+      const c = apply(CharCodeAt, key, [i]);
+      if (c < 48 || c > 57) return -1;
+    }
+    const n = +key;
+    // Array index space is [0, 2^32 - 2]. 2^32 - 1 is the "invalid" sentinel.
+    if (n >= 0xFFFFFFFF) return -1;
+    return n;
+  };
+  const indexedWindow = index => {
+    if (typeof frameWindow !== 'function' || typeof docByTagName !== 'function') return undefined;
+    let iframes;
+    try { iframes = apply(docByTagName, namedDocument, ['iframe']); } catch (e) { return undefined; }
+    if (!iframes || index >= iframes.length) return undefined;
+    const el = iframes[index];
+    if (!el) return undefined;
+    const win = frameWindow(el);
+    return win == null ? undefined : win;
+  };
   const namedValue = key => {
     const rows = namedLookup(namedDocument, key);
     if (!rows) return undefined;
@@ -66,7 +98,10 @@
   const properties = ns.makeNamedObject(target, function (operation, key, value, throws) {
     if (operation === 'keys') return [];
     if (operation === 'set') return undefined;
-    const result = namedValue(key);
+    // Indexed property interceptor runs before the named one (HTML §7.6.1.2).
+    const index = canonicalIndex(key);
+    let result = index >= 0 ? indexedWindow(index) : undefined;
+    if (result === undefined) result = namedValue(key);
     if (result === undefined) return undefined;
     if (operation === 'get') return result;
     if (operation === 'has') return true;
@@ -74,7 +109,7 @@
     if (operation === 'delete') return false;
     if (operation === 'define') { if (throws) throw new ErrorType('Cannot define a named Window property'); return true; }
     return undefined;
-  });
+  }, true /* install indexed handler for window[n] frame access */);
   define(properties, Symbol.toStringTag, { value: 'WindowProperties', configurable: true });
   setPrototype(proto, properties);
   setPrototype(Window, g.EventTarget);
