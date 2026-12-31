@@ -1,4 +1,5 @@
 {
+  "scripts/wpt-batch-03-moveBefore-chrome-control.mjs": "49249ba03ed2ae5a52c3ed6c77d74ef4f0b7c2f1ab72b4cb76011eaa2f5d4bde",
   "scripts/image-bitmap-transfer-chrome-control.mjs": "bc9336cefa8b52682de9f177d86dc5f9049d5fe298c492827aef87ee080fdfbf",
   "scripts/grid-auto-repeat-chrome-control.mjs": "aa35c6cab7a4a373440971f8ef0d19a7e944436a17c54b5316ddf941b10b5ce7",
   "scripts/grid-template-areas-chrome-control.mjs": "6c549aac64b64b4c56bbe85646fa488df662c94909a2ba9688181e612d0029d4",
