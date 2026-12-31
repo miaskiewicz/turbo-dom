@@ -7291,8 +7291,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       childWin.matchMedia = __ns.makeNativeFunction(function matchMedia(query){ return __ns.matchMedia(query, childWin); }, 'matchMedia', 1);
     };
     // The child document cascades its own sheets (turbo-dom#299); a srcdoc is its markup.
+    // A native frame already parsed srcdoc into its tree on the Rust side
+    // (document_stream::frame via Tree::parse_srcdoc_utf16_with_options), so skip
+    // loadFrameMarkup for native frames — a second apply would double every child.
     var defineFrameDocument = function(childDoc, childWin, hostEl, nativeFrame){
       __ns.registerFrameRoot(nativeFrame ? childDoc : childDoc.documentElement, childWin);
+      if (nativeFrame) return;
       var srcdoc = hostEl ? $getAttr(hostEl, 'srcdoc') : null;
       if (srcdoc != null) loadFrameMarkup(childDoc, String(srcdoc));
     };

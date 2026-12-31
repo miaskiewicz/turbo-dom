@@ -118,11 +118,14 @@ pub enum WebpError {
 /// composited RGBA. Still WebP files (no `VP8X` animation flag) return
 /// [`WebpError::NotAnimated`] — callers go through the still decode instead.
 pub fn decode_animated_webp(bytes: &[u8]) -> Result<AnimatedWebpFrames, WebpError> {
-    if bytes.len() < MIN_ANIMATED_LEN
-        || bytes.get(..4) != Some(b"RIFF")
-        || bytes.get(8..12) != Some(b"WEBP")
-    {
+    // A valid RIFF/WEBP container that is just too short to carry the animation
+    // chunks is still a WebP (so a VP8L-only still returns NotAnimated, not
+    // NotWebp). Only the magic-byte check gates NotWebp.
+    if bytes.get(..4) != Some(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
         return Err(WebpError::NotWebp);
+    }
+    if bytes.len() < MIN_ANIMATED_LEN {
+        return Err(WebpError::NotAnimated);
     }
 
     let mut canvas_width = 0u32;
@@ -414,7 +417,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "v0.9.0: still-webp error ordering NotWebp vs NotAnimated (#703)"]
     fn rejects_still_webp() {
         let still = include_bytes!("../tests/fixtures/images/webp_animated/anim_blend_over.webp");
         // Build a still with VP8L only — reuse the VP8L chunk from the
