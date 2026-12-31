@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "batch": 12,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-contentType/contentType/contenttype_txt.html",
+  "source": "dom/nodes/Document-contentType/contentType/contenttype_txt.html",
+  "sourceGitBlob": "f40f641fb02e7d5918876b2ec17bb96d0a83a51a",
+  "sourceSha256": "3bf42f9c91047a3ba590e37cb1bc2472dad444314522b94f9b1fae7bc8b34bde",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/Document-contentType/contentType/contenttype_txt.html",
+  "hostGroups": [
+    "observer-tasks",
+    "frames-navigation"
+  ],
+  "prerequisites": [
+    "Actual native/JS Promise and DOM observer microtask/task order, owner teardown and original timeout behavior.",
+    "Real Window/document creation, original URL/base/origin and frame navigation/load/retirement; no prebuilt document substitution or synthetic navigation result."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/Document-contentType/contentType/contenttype_txt.html",
+      "gitBlob": "f40f641fb02e7d5918876b2ec17bb96d0a83a51a",
+      "sha256": "3bf42f9c91047a3ba590e37cb1bc2472dad444314522b94f9b1fae7bc8b34bde"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "path": "dom/nodes/Document-contentType/resources/blob.txt",
+      "gitBlob": "9d235ed07cd19811a6ceb342de82f190e49c9f68"
+    }
+  ]
+}
