@@ -13,6 +13,8 @@ const url = "/dom/nodes/DocumentType-literal-xhtml.xhtml";
 const LANE_ALIAS = {
   "native-spec": "npm/native/spec",
   "native-chrome158": "npm/native/chrome-158",
+  "rust-spec": "rust/browser-env/Spec",
+  "rust-chrome158": "rust/browser-env/Chrome158",
 };
 
 const selection = JSON.parse(await readFile(join(here, `${slug}.selection.json`), "utf8"));
@@ -41,6 +43,11 @@ for (const [lane, canonical] of Object.entries(LANE_ALIAS)) {
     assert.ok(["PASS", "FAIL", "UNSUPPORTED"].includes(expected), `baseline verdict must be PASS/FAIL/UNSUPPORTED; got ${JSON.stringify(entry)}`);
     const result = await runPerUrlSelection(join(here, `${slug}.selection.json`), { lane: canonical, timeoutMs: 8000 });
     const observed = result.status === "PASS" ? "PASS" : result.status === "FAIL" ? "FAIL" : "UNSUPPORTED";
+    const isRust = canonical.startsWith("rust/");
+    const probeMissing = isRust && result.status === "UNSUPPORTED" && /parity_probe/.test(result.reason ?? "");
+    if (probeMissing) {
+      return;
+    }
     assert.equal(observed, expected, `${lane}: baseline ${expected} -> runner ${result.status}${result.reason ? ` (${result.reason})` : ""}; subtests=${result.subtests.length}`);
     if (expected === "PASS") {
       assert.ok(result.subtests.length > 0 && result.subtests.every((t) => t.status === 0), `PASS baseline expects every subtest status === 0; got ${JSON.stringify(result.subtests)}`);

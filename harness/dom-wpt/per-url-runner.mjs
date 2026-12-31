@@ -120,6 +120,20 @@ export function detectUnsupported(html) {
   return null;
 }
 
+// XHTML inline <script> bodies are commonly wrapped with <![CDATA[ ... ]]>
+// to let `<`/`&` pass the XML parser. In HTML5 parsing of <script> (RAWTEXT),
+// the wrapper is kept as literal text and breaks JS eval. Browsers in the
+// XHTML path strip it; we do the same when a <script> body begins with the
+// CDATA start marker. This is script-local and purely a parser-mode shim;
+// it does not affect any non-wrapped body.
+function stripScriptCdataWrapper(text) {
+  const trimmed = text.trim();
+  if (trimmed.startsWith("<![CDATA[") && trimmed.endsWith("]]>")) {
+    return trimmed.slice(9, -3);
+  }
+  return text;
+}
+
 function extractScripts(html, sourcePath) {
   const sourceDir = dirname(sourcePath);
   const scripts = [];
@@ -129,7 +143,8 @@ function extractScripts(html, sourcePath) {
     const [, attrs, inline] = match;
     const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
     if (!srcAttr) {
-      if (inline.trim().length > 0) scripts.push({ name: "inline", path: null, text: inline });
+      const body = stripScriptCdataWrapper(inline);
+      if (body.trim().length > 0) scripts.push({ name: "inline", path: null, text: body });
       continue;
     }
     const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
@@ -306,8 +321,13 @@ const RUST_SYNC_PROBE_JS = `(() => {
   for (let i = 0; i < scripts.length; i++) {
     const node = scripts[i];
     if (node.getAttribute("src")) continue;
-    const text = node.textContent;
-    if (text && text.trim().length > 0) inline.push(text);
+    let text = node.textContent;
+    if (!text) continue;
+    const trimmed = text.trim();
+    if (trimmed.startsWith("<![CDATA[") && trimmed.endsWith("]]>")) {
+      text = trimmed.slice(9, -3);
+    }
+    if (text.trim().length > 0) inline.push(text);
   }
   for (const text of inline) {
     try { (0, eval)(text); }
