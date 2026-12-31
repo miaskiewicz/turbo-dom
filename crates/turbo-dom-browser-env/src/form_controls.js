@@ -36,6 +36,23 @@
   const stateGet=element=>privateGet(element,'validityObject'),stateSet=(element,value)=>privateSet(element,'validityObject',value);
   const submitterGet=event=>privateGet(event,'submitter'),submitterSet=(event,value)=>privateSet(event,'submitter',value),submitterHas=event=>submitterGet(event)!==undefined;
   const EventClass = Event;
+  const nativeAddEventListener = EventTarget.prototype.addEventListener;
+  const nativeRemoveEventListener = EventTarget.prototype.removeEventListener;
+  const nativeStopPropagation = Event.prototype.stopPropagation;
+  // Chrome 158 observed behavior: the submit/reset event from form.requestSubmit() /
+  // form.reset() does NOT propagate past the dispatching form, even though its
+  // bubbles attribute is true. Install a self-removing bubble-phase listener on
+  // the form that calls stopPropagation() after every other target-phase listener
+  // (including the onsubmit/onreset content attribute compiled listener and any
+  // user addEventListener handlers added earlier) has run — so the outer form of
+  // a programmatically-nested pair never sees the bubbled event.
+  function clipFormEventToForm(form, type) {
+    const stopper = function (event) {
+      apply(nativeRemoveEventListener, form, [type, stopper, false]);
+      apply(nativeStopPropagation, event, []);
+    };
+    apply(nativeAddEventListener, form, [type, stopper, false]);
+  }
   // Shared with later private modules (input_members adds rangeState; element_internals takes it).
   const internals = create(null);
   const tag = element => lower(apply(tagGetter, element, []));
@@ -414,6 +431,7 @@
       bumpUserValidity(form);
       if(!shouldSkipValidation(form,submitter)&&!validate(form))return;
       const event=new SubmitEventClass('submit',{bubbles:true,cancelable:true,composed:submitter!==null,submitter});
+      clipFormEventToForm(form,'submit');
       if(!bridge('emit',form,event))return;
     } finally {privateSet(form,'firing-submit',false);}
     queue(form,submitter);
@@ -459,7 +477,7 @@
   }
 
   for(const methodName of ['checkValidity','reportValidity'])method(formPrototype,methodName,function(){checkForm(this);return validate(this);},0);
-  method(formPrototype,'reset',function(){checkForm(this);const event=new EventClass('reset',{bubbles:true,cancelable:true});if(!bridge('emit',this,event))return;const controls=formControls(this);for(let i=0;i<controls.length;i++){ns.bumpStyleState(),privateSet(controls[i],'userValidity',false);const record=associatedGet(controls[i]);if(record){if(record.reset)record.reset();}else resetControl(controls[i]);}},0);
+  method(formPrototype,'reset',function(){checkForm(this);const event=new EventClass('reset',{bubbles:true,cancelable:true});clipFormEventToForm(this,'reset');if(!bridge('emit',this,event))return;const controls=formControls(this);for(let i=0;i<controls.length;i++){ns.bumpStyleState(),privateSet(controls[i],'userValidity',false);const record=associatedGet(controls[i]);if(record){if(record.reset)record.reset();}else resetControl(controls[i]);}},0);
   method(formPrototype,'requestSubmit',function(submitter){return request(this,submitter);},0);
   method(formPrototype,'submit',function(){checkForm(this);if(!bridge('allowed',this)||!bridge('active',this))return;return queue(this,null);},0);
   for(const [proto,property,attributeName] of [[formPrototype,'noValidate','novalidate'],[HTMLButtonElement.prototype,'formNoValidate','formnovalidate'],[HTMLInputElement.prototype,'formNoValidate','formnovalidate']]) {

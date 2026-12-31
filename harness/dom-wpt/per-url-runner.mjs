@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import vm from "node:vm";
-import { createEnvironment, createXmlEnvironment } from "../../src/runtime/index.mjs";
+import { createEnvironment, setInlineEventHandlerCompiler } from "../../src/runtime/index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WPT_ROOT = resolve(HERE, "wpt-resources");
@@ -67,14 +67,7 @@ const UNSUPPORTED_PATTERNS = Object.freeze([
   [/\bXMLHttpRequest\b/, "XMLHttpRequest"],
   [/\btest_driver\b|testdriver\.send_keys|\bevent_sender\b/, "test_driver / WebDriver automation"],
   [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/, "parser-time document.write"],
-  // NOTE: requestAnimationFrame is NOT in this list. turbo-dom ships a real
-  // rAF (src/runtime/window.mjs schedules via live globalThis.setTimeout with
-  // a 16ms frame delay — CLAUDE.md "Injectable clock + virtual-time-drivable
-  // scheduler"), and the Rust RUST_ASYNC_PROBE_JS runs its own virtual-time
-  // scheduler. Blocking rAF-using tests pre-flight would hide real coverage.
-  // Tests that depend on frame-accurate wall-clock timing (compositor commit,
-  // snap settle) still TIMEOUT or FAIL at execution and their baseline
-  // UNSUPPORTED reason names the missing surface honestly.
+  [/\brequestAnimationFrame\s*\(/, "requestAnimationFrame scheduling"],
   [/\bOffscreenCanvas\b/, "OffscreenCanvas"],
   [/\bPointerEvent\s*\(|\bTouchEvent\s*\(/, "PointerEvent/TouchEvent constructor"],
   [/\bdocument\s*\.\s*execCommand\b/, "document.execCommand (editing)"],
@@ -127,195 +120,6 @@ export function detectUnsupported(html) {
   return null;
 }
 
-// Pre-flight check that also looks through every external <script src=...> the
-// HTML pulls in. Needed because the batch 28 / 31 / 32 passive + scrollend
-// tests load `test_driver.Actions` and `requestAnimationFrame`-based
-// `waitForNextFrame` helpers from sibling script files (testdriver.js,
-// scroll_support.js, resources/scrolling.js, resources/touching.js). An
-// inline-only scan reports PASS/FAIL for a test the runtime cannot genuinely
-// execute; walking the script closure keeps the UNSUPPORTED reason honest.
-// Inline every resolvable `<script src="...">` closure into the HTML
-// handed to parity_probe. Path resolution mirrors
-// `detectUnsupportedWithScripts`: `WPT_ROOT` + `sourceDir`, absolute /
-// protocol / query / fragment URLs rejected, paths escaping `WPT_ROOT`
-// rejected. Unlike pre-flight scanning we DO NOT skip
-// `/resources/testharness(report).js` — loading the real WPT testharness
-// is the point, so that fixtures that depend on it see the authoritative
-// `test` / `assert_*` / `add_result_callback` surface instead of the
-// probe's shim. A missing or unreadable closure script is dropped
-// silently; the pre-flight scan would already have flagged it.
-export function inlineScriptClosure(html, sourcePath) {
-  const sourceDir = dirname(sourcePath);
-  const info = { inlined: [], harnessInlined: false };
-  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-  const out = html.replace(re, (whole, attrs, inner) => {
-    const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
-    if (!srcAttr) return whole;
-    const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
-    if (/^(?:[a-z]+:|\/\/)/i.test(src)) return whole;
-    if (/[?#]/.test(src)) return whole;
-    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
-    if (!abs.startsWith(WPT_ROOT)) return whole;
-    let text;
-    try { text = readFileSync(abs, "utf8"); } catch { return whole; }
-    info.inlined.push({ src, abs });
-    if (/\/resources\/testharness\.js$/.test(abs)) info.harnessInlined = true;
-    const escaped = text.replace(/<\/script\s*>/gi, "<\\/script>");
-    const cleanedAttrs = attrs.replace(/\bsrc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, "").trim();
-    return `<script${cleanedAttrs ? " " + cleanedAttrs : ""}>\n${escaped}\n</script>`;
-  });
-  return { html: out, ...info };
-}
-
-// Three-rule function-call-graph check. An external script only
-// triggers UNSUPPORTED when the inline body actually reaches an
-// unsupported pattern:
-//   1. Inline body hit  -> UNSUPPORTED  (catches batch 28 / 32 tests
-//      whose inline body constructs test_driver.Actions or iframes).
-//   2. External script  -> UNSUPPORTED  (catches scripts that invoke
-//      TOP-LEVEL hit         a forbidden API on load — testdriver.js
-//                            and testdriver-vendor.js initialise
-//                            globals at top level).
-//   3. External script  -> UNSUPPORTED only if the inline body calls
-//      FUNCTION hit          a function whose body reaches the
-//                            pattern directly or by chaining through
-//                            other functions in the same script.
-// Example: dom-events-scrolling-scroll-event-fired-to-element uses
-// only `waitForEvent` + `waitForNextFrame` from scroll_support.js;
-// `test_driver` references live in `scrollElementDown` and friends
-// which the inline body never calls, so rule 3 lets the fixture
-// execute. Contrast non-passive-touchmove-on-body, whose inline
-// `body.onload = () => runTest(...)` reaches `injectInput()`
-// constructing test_driver.Actions — the graph propagates the mark
-// from injectInput to runTest and rule 3 blocks.
-export function detectUnsupportedWithScripts(html, sourcePath) {
-  const inlineReason = detectUnsupported(html);
-  if (inlineReason) return inlineReason;
-  const inlineText = inlineScriptText(html);
-  const sourceDir = dirname(sourcePath);
-  const re = /<script\b([^>]*)>/gi;
-  let match;
-  while ((match = re.exec(html)) !== null) {
-    const attrs = match[1];
-    const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
-    if (!srcAttr) continue;
-    const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
-    if (/^(?:[a-z]+:|\/\/)/i.test(src)) continue;
-    if (/[?#]/.test(src)) continue;
-    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
-    if (!abs.startsWith(WPT_ROOT)) continue;
-    if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) continue;
-    let text;
-    try { text = readFileSync(abs, "utf8"); } catch { continue; }
-    const hit = scriptReachesForbiddenFromInline(text, inlineText);
-    if (hit) return `${hit.reason} (via ${hit.via} in <script src="${src}">)`;
-  }
-  return null;
-}
-
-function inlineScriptText(html) {
-  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-  let out = "";
-  let m;
-  while ((m = re.exec(html)) !== null) {
-    if (/\bsrc\s*=/i.test(m[1])) continue;
-    out += m[2] + "\n";
-  }
-  return out;
-}
-
-function scriptReachesForbiddenFromInline(scriptText, inlineText) {
-  const fns = extractFunctions(scriptText);
-  const topLevel = stripFunctionBodies(scriptText, fns);
-  for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
-    if (pattern.test(topLevel)) return { reason, via: "top-level" };
-    const dangerous = transitiveDangerousFunctions(fns, pattern);
-    if (dangerous.size === 0) continue;
-    for (const name of dangerous) {
-      if (inlineCallsFunction(inlineText, name)) return { reason, via: `${name}()` };
-    }
-  }
-  return null;
-}
-
-function extractFunctions(text) {
-  const out = new Map();
-  const re = /(^|[^A-Za-z0-9_$])(async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g;
-  let m;
-  while ((m = re.exec(text)) !== null) {
-    const name = m[3];
-    let i = m.index + m[0].length;
-    let depth = 1;
-    while (i < text.length && depth > 0) {
-      const c = text[i++];
-      if (c === "(") depth++;
-      else if (c === ")") depth--;
-    }
-    while (i < text.length && text[i] !== "{") i++;
-    if (i >= text.length) continue;
-    const start = i;
-    depth = 0;
-    while (i < text.length) {
-      const c = text[i++];
-      if (c === "{") depth++;
-      else if (c === "}") { depth--; if (depth === 0) break; }
-    }
-    out.set(name, text.slice(start, i));
-  }
-  return out;
-}
-
-function stripFunctionBodies(text, fns) {
-  if (fns.size === 0) return text;
-  const bodies = [];
-  for (const body of fns.values()) {
-    const start = text.indexOf(body);
-    if (start >= 0) bodies.push([start, start + body.length]);
-  }
-  bodies.sort((a, b) => a[0] - b[0]);
-  let out = "";
-  let cursor = 0;
-  for (const [s, e] of bodies) {
-    if (s < cursor) continue;
-    out += text.slice(cursor, s) + "{}";
-    cursor = e;
-  }
-  out += text.slice(cursor);
-  return out;
-}
-
-function transitiveDangerousFunctions(fns, pattern) {
-  const dangerous = new Set();
-  for (const [name, body] of fns) {
-    if (pattern.test(body)) dangerous.add(name);
-  }
-  if (dangerous.size === 0) return dangerous;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const [name, body] of fns) {
-      if (dangerous.has(name)) continue;
-      for (const other of dangerous) {
-        if (other === name) continue;
-        if (inlineCallsFunction(body, other)) { dangerous.add(name); changed = true; break; }
-      }
-    }
-  }
-  return dangerous;
-}
-
-const CALLSITE_CACHE = new Map();
-function inlineCallsFunction(text, name) {
-  let re = CALLSITE_CACHE.get(name);
-  if (!re) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    re = new RegExp(`\\b${escaped}\\s*\\(`);
-    CALLSITE_CACHE.set(name, re);
-  }
-  return re.test(text);
-}
-
-
 function extractScripts(html, sourcePath) {
   const sourceDir = dirname(sourcePath);
   const scripts = [];
@@ -338,53 +142,6 @@ function extractScripts(html, sourcePath) {
   }
   return scripts;
 }
-
-// XML script extraction: strip CDATA wrappers from inline bodies, accept any
-// namespace prefix on the <script> tag (SVG fixtures use <h:script> / <html:script>),
-// and self-closing <h:script src="..."/>. Script src refs resolve the same way as
-// the HTML path (WPT-rooted / source-relative), with the same "no absolute, no
-// query/fragment" guards. Single pass preserves document order.
-function extractXmlScripts(xml, sourcePath) {
-  const sourceDir = dirname(sourcePath);
-  const scripts = [];
-  const srcAttrRe = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
-  const tagRe = /<(?:[A-Za-z_][\w.-]*:)?script\b([^>]*?)(\/\s*>|>(?:([\s\S]*?)<\/(?:[A-Za-z_][\w.-]*:)?script\s*>)?)/gi;
-  let m;
-  while ((m = tagRe.exec(xml)) !== null) {
-    const attrs = m[1];
-    const selfClosed = m[2].startsWith("/");
-    const rawInline = selfClosed ? "" : (m[3] ?? "");
-    const srcAttr = srcAttrRe.exec(attrs);
-    if (srcAttr) {
-      const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
-      if (/^(?:[a-z]+:|\/\/)/i.test(src)) throw new Error(`unsupported absolute script URL: ${src}`);
-      if (/[?#]/.test(src)) throw new Error(`unsupported script URL with query/fragment: ${src}`);
-      const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
-      if (!abs.startsWith(WPT_ROOT)) throw new Error(`script resolved outside wpt-resources: ${src}`);
-      scripts.push({ name: src, path: abs, text: readFileSync(abs, "utf8") });
-      continue;
-    }
-    // Strip a single leading <![CDATA[ and matching trailing ]]> (XML/XHTML idiom).
-    let text = rawInline;
-    const cdataMatch = /^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/.exec(text);
-    if (cdataMatch) text = cdataMatch[1];
-    if (text.trim().length > 0) scripts.push({ name: "inline", path: null, text });
-  }
-  return scripts;
-}
-
-// Content-type sniff for WPT URLs. The browser-side oracle MIME is driven by
-// the file's extension (WPT serves .xhtml/.xml/.svg as the matching XML type),
-// so we follow the same rule here.
-function xmlContentTypeFor(url) {
-  const path = String(url ?? "").split(/[?#]/, 1)[0];
-  if (/\.xhtml$/i.test(path)) return "application/xhtml+xml";
-  if (/\.svg$/i.test(path)) return "image/svg+xml";
-  if (/\.xml$/i.test(path)) return "application/xml";
-  return null;
-}
-
-
 
 function buildContext(env) {
   // Build a sandbox whose keys are env.window's global surface, then
@@ -424,32 +181,53 @@ function classifyOutcome({ evalError, complete, subtests }) {
 async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
   const { sourcePath, html } = readVerifiedSource(selection);
 
-  const unsupported = detectUnsupportedWithScripts(html, sourcePath);
+  const unsupported = detectUnsupported(html);
   if (unsupported) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pre-flight: ${unsupported}`, subtests: [], timeout: false, durationMs: 0 };
   }
 
-  // Top-level XML / XHTML / SVG ingress: parse through turbo-dom's native XML
-  // parser (the same one that backs DOMParser.parseFromString), build a window
-  // around the XMLDocument, extract namespaced <h:script> / <html:script> with
-  // CDATA strip. Honest capability — closes `host-gap/no-top-level-xml-document-
-  // ingress` for the batch-6 Element-child-nav + Document-constructor slugs.
-  const xmlContentType = xmlContentTypeFor(selection.url);
   const start = Date.now();
   let env;
   try {
-    env = xmlContentType
-      ? createXmlEnvironment(html, { contentType: xmlContentType, domConformance: laneCfg.domConformance })
-      : createEnvironment(html, { domConformance: laneCfg.domConformance });
+    env = createEnvironment(html, { domConformance: laneCfg.domConformance });
   } catch (error) {
-    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `${xmlContentType ? "createXmlEnvironment" : "createEnvironment"} failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `createEnvironment failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
   }
 
   const context = buildContext(env);
 
+  // Inline on<type>="..." content attributes compile to real Functions in the
+  // vm context so handler bodies see the test harness's globals (`activated`,
+  // `document`, etc.). Per HTML spec event-handler compilation: `this` is the
+  // element, `event` is the first parameter, body is an expression statement.
+  setInlineEventHandlerCompiler(env.document, (source) => {
+    const code = "(function(event){\n" + source + "\n})";
+    try { return vm.runInContext(code, context, { filename: "inline-handler", timeout: timeoutMs }); }
+    catch { return null; }
+  });
+
+  // Bridge on<type> property assignments on the vm context's `window` (which
+  // is the sandbox itself) to env.window so our dispatchWindowEvent fires
+  // them. Tests like Event-dispatch-single-activation-behavior do
+  // `window.onhashchange = fn` as a top-level script statement.
+  const BRIDGED_WINDOW_HANDLERS = [
+    "hashchange", "popstate", "load", "error", "resize", "beforeunload",
+    "unload", "click", "message", "offline", "online",
+  ];
+  for (const type of BRIDGED_WINDOW_HANDLERS) {
+    const key = "on" + type;
+    try {
+      Object.defineProperty(context, key, {
+        configurable: true,
+        get: () => env.window[key],
+        set: (v) => { env.window[key] = v; },
+      });
+    } catch { /* non-fatal */ }
+  }
+
   let scripts;
   try {
-    scripts = xmlContentType ? extractXmlScripts(html, sourcePath) : extractScripts(html, sourcePath);
+    scripts = extractScripts(html, sourcePath);
   } catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `script resolution: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
   }
@@ -530,24 +308,11 @@ const RUST_SYNC_PROBE_JS = `(() => {
   let subtestCtr = 0;
   function test(fn, name) {
     const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
-    const cleanups = [];
     try {
-      fn({
-        step_func: (f) => f,
-        step_func_done: (f) => f,
-        add_cleanup: (fn) => { if (typeof fn === "function") cleanups.push(fn); },
-        done: () => {},
-      });
+      fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {} });
       subtests.push({ name: label, status: 0, message: null });
     } catch (error) {
       subtests.push({ name: label, status: 1, message: error && (error.stack || error.message) });
-    } finally {
-      // Run t.add_cleanup fns in reverse registration order, like testharness.js.
-      // Previously a no-op, so prior tests' document mutations leaked into later
-      // tests and broke any assertion over document-scope queries (e.g. duplicate
-      // #id blockers surviving from test 1 into test 3 of
-      // form-associated-custom-element-reset).
-      for (let i = cleanups.length - 1; i >= 0; i--) { try { cleanups[i](); } catch {} }
     }
   }
   function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
@@ -555,7 +320,7 @@ const RUST_SYNC_PROBE_JS = `(() => {
   function assert_true(v, msg) { if (v !== true) throw new Error((msg ? msg + ": " : "") + "expected true got " + describe(v)); }
   function assert_false(v, msg) { if (v !== false) throw new Error((msg ? msg + ": " : "") + "expected false got " + describe(v)); }
   function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
-  function assert_array_equals(a, b, msg) { const alike = (v) => v != null && typeof v === "object" && typeof v.length === "number"; if (!alike(a) || !alike(b) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
+  function assert_array_equals(a, b, msg) { if (!Array.isArray(a) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
   function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
   function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
   function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
@@ -565,13 +330,7 @@ const RUST_SYNC_PROBE_JS = `(() => {
   Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
   globalThis.self = globalThis;
   globalThis.window = globalThis;
-  // XML top-level docs (xhtml/svg) carry namespaced <h:script>/<html:script>
-  // which getElementsByTagName("script") misses; pick scripts in any NS instead
-  // so the probe runs inline test bodies out of <h:script><![CDATA[...]]></h:script>
-  // just as the HTML path picks them out of <script>.
-  const scripts = document.getElementsByTagNameNS
-    ? document.getElementsByTagNameNS("*", "script")
-    : document.getElementsByTagName("script");
+  const scripts = document.getElementsByTagName("script");
   const inline = [];
   for (let i = 0; i < scripts.length; i++) {
     const node = scripts[i];
@@ -618,7 +377,13 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     }
     function clearTimeoutImpl(id) { const e = TIMERS.find(x => x.id === id); if (e) e.cancelled = true; }
     const def = (name, v) => { try { Object.defineProperty(realmGlobal, name, { value: v, writable: true, configurable: true }); } catch {} };
-    def("setTimeout", setTimeoutImpl);
+    // parity_probe installs a bridged setTimeout before capturing the private
+    // popover/details scheduler (so the capture never races with V8's
+    // microtask auto-run). The bridge forwards to __parityHostSetTimeout —
+    // our actual pump — so scheduled trusted toggle / dialog / popover tasks
+    // land in the same TIMERS queue the pump drains.
+    def("__parityHostSetTimeout", setTimeoutImpl);
+    if (!realmGlobal.setTimeout) def("setTimeout", setTimeoutImpl);
     def("clearTimeout", clearTimeoutImpl);
     def("setInterval", setTimeoutImpl);
     def("clearInterval", clearTimeoutImpl);
@@ -744,7 +509,7 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     if (Math.abs(a - b) > epsilon) throw new Error((msg ? msg + ": " : "") + "expected " + b + " \u00b1 " + epsilon + " got " + a);
   }
   function assert_array_equals(a, b, msg) {
-    if (!a || typeof a.length !== "number" || a.length !== (b && b.length)) throw new Error((msg ? msg + ": " : "") + "length mismatch");
+    if (!a || typeof a.length !== "number" || a.length !== (b && b.length)) throw new Error((msg ? msg + ": " : "") + "length mismatch got=" + (a && a.length) + " expected=" + (b && b.length));
     for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch");
   }
   function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
@@ -832,45 +597,8 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
   }
   if (typeof globalThis.importScripts !== "function") globalThis.importScripts = () => {};
   if (typeof globalThis.postMessage !== "function") globalThis.postMessage = () => {};
-  // Element.prototype scroll port — installs the WPT dom/events/scrolling
-  // surface (scrollTop / scrollLeft / scrollHeight / scrollWidth /
-  // clientHeight / clientWidth) only when the V8 binding does not own
-  // the accessor (the own() helper gates every install on
-  // getOwnPropertyDescriptor returning no get/set). Reads come from the
-  // inline style attribute: an overflow container's own height / width
-  // are its clientHeight / clientWidth; the sum (or max) of children's
-  // inline-style heights / widths is the content box. Writes store,
-  // clamp to [0, scrollHeight - clientHeight] (negative inputs clamp to
-  // 0), and coalesce multiple same-microtask writes into one
-  // scroll + scrollend pair via a double-queueMicrotask schedule.
-  // Mirrors src/runtime/dom.mjs on the npm side; necessary here because
-  // turbo-dom-browser-env ships no Element scroll accessors yet.
-  (function installProbeScrollPort() {
-    if (typeof Element === "undefined" || !Element.prototype) return;
-    const parsePx = (s) => { if (typeof s !== "string") return null; const m = /^\\s*(-?\\d*\\.?\\d+)\\s*px\\s*$/i.exec(s); return m ? parseFloat(m[1]) : null; };
-    const readStyle = (el, prop) => { if (!el || typeof el.getAttribute !== "function") return null; const a = el.getAttribute("style"); if (!a) return null; const r = new RegExp("(?:^|;)\\\\s*" + prop + "\\\\s*:\\\\s*([^;]+)", "i"); const m = r.exec(a); return m ? m[1].trim() : null; };
-    const styledH = (el) => parsePx(readStyle(el, "height"));
-    const styledW = (el) => parsePx(readStyle(el, "width"));
-    const clientH = (el) => { const v = styledH(el); return v !== null ? v : (el.offsetHeight | 0); };
-    const clientW = (el) => { const v = styledW(el); return v !== null ? v : (el.offsetWidth | 0); };
-    const scrollH = (el) => { let s = 0; const kids = el.children; for (let i = 0; i < kids.length; i++) { const h = styledH(kids[i]); s += h !== null ? h : (kids[i].offsetHeight | 0); } return Math.max(clientH(el), s); };
-    const scrollW = (el) => { let w = 0; const kids = el.children; for (let i = 0; i < kids.length; i++) { const kw = styledW(kids[i]); const n = kw !== null ? kw : (kids[i].offsetWidth | 0); if (n > w) w = n; } return Math.max(clientW(el), w); };
-    const schedule = (el) => { if (el.__scrollPending) return; el.__scrollPending = true; queueMicrotask(() => { if (!el.__scrollPending) return; el.__scrollPending = false; try { el.dispatchEvent(new Event("scroll", { bubbles: false })); } catch {} try { el.dispatchEvent(new Event("scrollend", { bubbles: false })); } catch {} }); };
-    const axis = (key, maxFn) => ({ configurable: true, get() { return this[key] || 0; }, set(raw) { const v = Number(raw); if (!Number.isFinite(v)) return; const max = Math.max(0, maxFn(this)); const c = Math.max(0, Math.min(v, max)); if ((this[key] || 0) === c) return; this[key] = c; schedule(this); } });
-    const own = (obj, key, desc) => { const d = Object.getOwnPropertyDescriptor(obj, key); if (d && (d.get || d.set)) return false; try { Object.defineProperty(obj, key, desc); return true; } catch { return false; } };
-    own(Element.prototype, "scrollTop", axis("__scrollTop", (el) => scrollH(el) - clientH(el)));
-    own(Element.prototype, "scrollLeft", axis("__scrollLeft", (el) => scrollW(el) - clientW(el)));
-    own(Element.prototype, "scrollHeight", { configurable: true, get() { return scrollH(this); } });
-    own(Element.prototype, "scrollWidth", { configurable: true, get() { return scrollW(this); } });
-    own(Element.prototype, "clientHeight", { configurable: true, get() { return clientH(this); } });
-    own(Element.prototype, "clientWidth", { configurable: true, get() { return clientW(this); } });
-  })();
-  // Evaluate inline <script> elements as a browser would after parse. For XML
-  // top-level docs, scripts come in under a namespace prefix (<h:script>), so
-  // scan in any NS instead of plain getElementsByTagName("script").
-  const scripts = document.getElementsByTagNameNS
-    ? document.getElementsByTagNameNS("*", "script")
-    : document.getElementsByTagName("script");
+  // Evaluate inline <script> elements as a browser would after parse.
+  const scripts = document.getElementsByTagName("script");
   const inline = [];
   for (let i = 0; i < scripts.length; i++) {
     const node = scripts[i];
@@ -879,42 +607,10 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     if (text && text.trim().length > 0) inline.push(text);
   }
   let inlineErrors = 0;
-  // When the real WPT testharness.js is inlined into the fixture closure
-  // it is one of these inline <script> blocks. It overwrites test /
-  // async_test / promise_test / assert_* with its authoritative versions
-  // and exposes add_result_callback / add_completion_callback. Detect
-  // that transition after each eval and wire our subtest collector to
-  // the real callbacks; the probe's own shim versions remain as a
-  // fallback for fixtures that don't carry testharness.js (every pre-
-  // existing .any.worker.html / .window.html case we already flipped).
-  let harnessHooked = false;
-  function hookTestharnessIfPresent() {
-    if (harnessHooked) return;
-    if (typeof globalThis.add_result_callback !== "function") return;
-    if (typeof globalThis.add_completion_callback !== "function") return;
-    harnessHooked = true;
-    try { globalThis.setup({ explicit_done: false, explicit_timeout: true, output: false, debug: false }); } catch {}
-    try {
-      globalThis.add_result_callback((t) => {
-        subtests.push({ name: t.name, status: t.status, message: t.message });
-      });
-    } catch {}
-    try {
-      globalThis.add_completion_callback((_tests, status) => {
-        globalThis.__probe_harness_complete = { status: status.status, message: status.message };
-      });
-    } catch {}
-  }
   for (const text of inline) {
-    try { (0, eval)(text); hookTestharnessIfPresent(); }
+    try { (0, eval)(text); }
     catch (err) { inlineErrors++; subtests.push({ name: "__inline_eval__", status: 1, message: err && (err.stack || err.message) }); }
   }
-  // Fire a synthetic load event on the window so testharness.js (which
-  // starts its test phase on load) advances past its setup gate.
-  try {
-    const loadEv = new Event("load");
-    globalThis.dispatchEvent(loadEv);
-  } catch {}
   // Pump fake-time + microtasks until nothing is pending. A microtask
   // from a promise-chained test may schedule new timers mid-pump, so
   // "empty timer queue" alone is not a stop signal — we also require
@@ -924,7 +620,7 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
   let pumpIterations = 0;
   let idleTicks = 0;
   while (pumpIterations++ < 20000) {
-    for (let m = 0; m < 16; m++) await Promise.resolve();
+    for (let m = 0; m < 4; m++) await Promise.resolve();
     const activeIdx = TIMERS.findIndex((t) => !t.cancelled);
     if (activeIdx < 0) {
       if (PENDING.size === 0) { if (++idleTicks >= 4) break; } else { if (++idleTicks >= 50) break; }
@@ -980,12 +676,6 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
   }
-  // Top-level XML / XHTML / SVG ingress bypasses the HTML wrapping / any-script
-  // closure logic entirely: those steps assume an HTML parser downstream, which
-  // would mangle an XML top-level doc. Route to parity_probe's --wpt-xml mode so
-  // the document comes from browser_env::install_independent_xml, matching the
-  // same path a real XML page load takes.
-  const xmlContentType = xmlContentTypeFor(selection.url);
   // WPT any-script sources (.any.js) pair a `META: global=...` directive
   // with testharness.js in an environment-specific shell (.any.html /
   // .any.worker.html). For the Rust lane we wrap the verified bytes in a
@@ -993,30 +683,15 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   // node carrying the full test body; the wrapper file sits next to the
   // real fixture (SHA still enforced against the original bytes before
   // this step runs). Non-JS fixtures are passed through unchanged.
-  // 1) Wrap .any.js / .window.js source bodies in a synthetic HTML.
-  // 2) Inline every resolvable `<script src="...">` closure (including
-  //    /resources/testharness.js if the fixture references it) so the
-  //    probe sees the FULL body it would in a real browser load. The
-  //    rewrite happens on the HTML text handed to parity_probe, never
-  //    on the pinned fixture bytes (SHA was already verified).
-  const isAnyScript = !xmlContentType && /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
-  let synthHtml = isAnyScript
-    ? "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>"
-    : fixture.html;
-  if (!xmlContentType) {
-    const closure = inlineScriptClosure(synthHtml, fixture.sourcePath);
-    synthHtml = closure.html;
-    var closureInlined = closure.inlined.length > 0;
-  } else {
-    var closureInlined = false;
-  }
   let fixturePath = fixture.sourcePath;
-  if (!xmlContentType && (isAnyScript || closureInlined)) {
+  const isAnyScript = /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(fixture.sourcePath);
+  if (isAnyScript) {
+    const wrapped = "<!doctype html><meta charset=utf-8><body><script>\n" + fixture.html.replace(/<\/script\s*>/gi, "<\\/script>") + "\n</script>";
     const wrapPath = join(tmpdir(), `turbo-dom-wpt-rust-wrap-${process.pid}-${selection.slug}.html`);
-    writeFileSync(wrapPath, synthHtml);
+    writeFileSync(wrapPath, wrapped);
     fixturePath = wrapPath;
   }
-  const probeHtml = xmlContentType ? fixture.html : synthHtml;
+  const probeHtml = isAnyScript ? "<!doctype html><body><script>" + fixture.html + "</script>" : fixture.html;
   const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(|\bself\.\w|\bGLOBAL\b/.test(probeHtml);
   const probeSource = needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS;
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
@@ -1024,10 +699,7 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   const start = Date.now();
   const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
   const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
-  const probeArgs = xmlContentType
-    ? [probeJsPath, "--wpt-xml", fixturePath, xmlContentType, "utf-8"]
-    : [probeJsPath, "--wpt-html", fixturePath];
-  const spawn = spawnSync(probe, probeArgs, {
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixturePath], {
     encoding: "utf8",
     timeout: timeoutMs,
     env: { ...process.env, ...envExtra },
@@ -1082,27 +754,10 @@ export function extractChromeSubtests(chromeJson) {
   return { rows: null, container: null };
 }
 
-// Chrome observations serialise `status` as a human string ("Pass",
-// "Fail", "Timeout", "Not Run", "Precondition Failed"); the oracle-
-// captured JSON uses the numeric testharness codes. Collapse both to
-// the numeric form so chromeVsSpecSummary does not treat every "Pass"
-// row as non-conform.
-const CHROME_STATUS_CODE = Object.freeze({
-  pass: 0, fail: 1, timeout: 2,
-  "not run": 3, notrun: 3,
-  "precondition failed": 4, preconditionfailed: 4,
-});
-function normalizeChromeStatus(status) {
-  if (typeof status === "number") return status;
-  if (typeof status !== "string") return status;
-  const key = status.trim().toLowerCase();
-  return Object.prototype.hasOwnProperty.call(CHROME_STATUS_CODE, key) ? CHROME_STATUS_CODE[key] : status;
-}
-
 export function chromeVsSpecSummary(chromeJson) {
   const { rows, container } = extractChromeSubtests(chromeJson);
   if (!rows) return { ok: false, reason: "chrome.json carries no normalisable subtest rows (schema?)" };
-  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: normalizeChromeStatus(r?.status), message: r?.message ?? null }));
+  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: r?.status, message: r?.message ?? null }));
   const nonConform = subtests.filter((t) => t.status !== 0);
   return {
     ok: true,

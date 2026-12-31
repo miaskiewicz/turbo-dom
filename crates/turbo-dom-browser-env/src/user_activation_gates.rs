@@ -391,7 +391,16 @@ pub(super) fn attribute_changed(scope: &mut v8::PinScope, handle: Handle, name: 
         return;
     };
     let queued = state(|state| {
-        let old = state.details.insert(handle, open).unwrap_or(open);
+        // A details that was observed in another DomScope (e.g. a clone made
+        // under the template contents' inert document, then adopted into
+        // the main document) is unseen in the current state. The initial
+        // observed state is the opposite of the new attribute state: if
+        // `open` just became true, the details was closed before; vice
+        // versa. This matches Chrome's "queue a toggle when the attribute
+        // crosses from the opposite state the first time" behavior
+        // (turbo-dom#131, and the activation-behavior WPT's cloned-template
+        // details).
+        let old = state.details.insert(handle, open).unwrap_or(!open);
         if old == open {
             return None;
         }

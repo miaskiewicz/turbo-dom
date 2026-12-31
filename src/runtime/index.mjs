@@ -17,7 +17,7 @@ import {validateCssResultProtocol} from './css-result-protocol.mjs';
 //   env.reset();                 // Layer 5: cheap per-file reset
 //   env.reset('<body>next</body>');
 
-import { Document, DOMParser, prepareHtmlPiDocumentUnits, loadHtmlDocument } from './dom.mjs';
+import { Document, prepareHtmlPiDocumentUnits, loadHtmlDocument, setHyperlinkActivationHost } from './dom.mjs';
 import { initializeDocumentBase, refreshDocumentBase } from './url-reflection.mjs';
 import { createWindow } from './window.mjs';
 import { unpack } from './buffer.mjs';
@@ -41,6 +41,17 @@ export { setParser, setParserMode, getParser } from './parser.mjs';
 // Clock seam (public API): install a virtual clock so time-gated rAF loops (MUI
 // transitions) terminate under a synchronous timer-drain render tier. See window.mjs.
 export { setClock } from './window.mjs';
+
+// Inline event-handler content attribute compiler seam (public API): embedders
+// install a compiler that turns on<type>="..." attribute strings into real
+// Functions in their own realm, so inline handlers can read the embedder's
+// globals (e.g. a WPT inline script's `activated` function). See events.mjs.
+export { setInlineEventHandlerCompiler } from './events.mjs';
+
+// Hyperlink activation seam (public API): a default handler is installed per
+// Document in createEnvironment that follows same-document fragment hrefs by
+// writing location.hash, which fires hashchange on the window.
+export { setHyperlinkActivationHost } from './dom.mjs';
 
 // Parse cache: the SoA buffer is READ-ONLY (every mutation goes to a Document's
 // own __kids/__attrs/__cache overlay, never the buffer), so the same buffer can
@@ -134,6 +145,24 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
   const win = createWindow(document, options);
   if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
 
+  // Default hyperlink activation host: follow same-document fragment hrefs by
+  // writing location.hash on the window, which queues the hashchange event.
+  // Embedders can override with setHyperlinkActivationHost(document, …).
+  setHyperlinkActivationHost(document, (element) => {
+    const href = element.getAttribute('href');
+    if (!href) return;
+    try {
+      const loc = win.window.location;
+      const base = loc.href;
+      const resolved = new URL(href, base);
+      if (href.startsWith('#') || resolved.href.split('#')[0] === base.split('#')[0]) {
+        loc.hash = resolved.hash || '';
+      } else {
+        loc.href = resolved.href;
+      }
+    } catch { /* non-fatal */ }
+  });
+
   return {
     window: win.window,
     document,
@@ -155,53 +184,6 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
       if (exact) refreshDocumentBase(document); else initializeDocumentBase(document);
       document.__active = null;
       document.__cookieJar = null;
-    },
-  };
-}
-
-// Top-level XML document ingress for XML / XHTML / SVG fixtures. Uses the same
-// native XML parser that backs DOMParser.parseFromString, then wraps the result
-// in a window so WPT-style harnesses that open .xhtml / .svg / .xml top-level
-// documents can run end to end (dom-wpt batch 6 + batch 8). The return shape
-// mirrors createEnvironment's; reset() re-parses the stored source bytes.
-const XML_INGRESS_CONTENT_TYPES = new Set(['text/xml','application/xml','application/xhtml+xml','image/svg+xml']);
-function validateXmlContentType(contentType) {
-  if (!XML_INGRESS_CONTENT_TYPES.has(contentType)) throw new TypeError(`turbo-dom: createXmlEnvironment contentType must be one of text/xml / application/xml / application/xhtml+xml / image/svg+xml, got ${contentType}`);
-  return contentType;
-}
-function xmlEnvironmentDocument(source, contentType, profile, collectionBackend) {
-  const document = new DOMParser().parseFromString(source, contentType);
-  setDocumentConformance(document, profile.id);
-  setDocumentCollectionBackend(document, collectionBackend, collectionBackend === 'auto' && parserAllowsOptionalNativeHost());
-  return document;
-}
-export function createXmlEnvironment(xml, options = {}) {
-  admitEnvironmentCreation();
-  const contentType = validateXmlContentType(options.contentType ?? 'application/xml');
-  const mode = validateDomConformance(options.domConformance, options.chromeVersion);
-  const profile = resolveDomConformance(mode);
-  const {domBackend,cssBackend} = environmentBackendOptions(options);
-  if (domBackend !== 'js') throw new TypeError(`turbo-dom: createXmlEnvironment supports only domBackend "js" (got ${domBackend})`);
-  if (options.parser) setParserMode(options.parser);
-  const collectionBackend = options.collectionBackend ?? 'auto';
-
-  let currentXml = formValueString(xml);
-  let document = xmlEnvironmentDocument(currentXml, contentType, profile, collectionBackend);
-  const win = createWindow(document, { ...options, cssBackend });
-  refreshDocumentBase(document);
-
-  return {
-    window: win.window,
-    get document() { return document; },
-    get conformance() { return profile; },
-    touched: win.touched,
-    globalKeys: win.globalKeys,
-    reset(nextXml) {
-      if (nextXml !== undefined) currentXml = formValueString(nextXml);
-      retireCanvasDocument(document);
-      document = xmlEnvironmentDocument(currentXml, contentType, profile, collectionBackend);
-      win.resetGlobals(document);
-      refreshDocumentBase(document);
     },
   };
 }

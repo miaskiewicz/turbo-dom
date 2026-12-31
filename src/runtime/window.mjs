@@ -683,10 +683,10 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   // not re-allocated per test file) — see below. None constructed until touched.
   function queueNavigationEvent(event) {
     (globalThis.setTimeout || hostSetTimeout)(() => {
+      // The Window's on<type> handler accessor (installBodyWindowEventHandlers
+      // in body-window-events.mjs) installs a proper event listener, so
+      // dispatchWindowEvent fires it exactly once — no direct call needed.
       dispatchWindowEvent(windowProxy, event);
-      const view = document.defaultView;
-      const listener = view['on' + event.type];
-      if (typeof listener === 'function') listener.call(view, event);
     }, 0);
   }
   const lazy = {
