@@ -1,0 +1,104 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 28 (8 URLs: non-passive wheel/touchmove/touchstart listener cancelability on documentElement / window / body / div / document). Every test needs wptrunner's testdriver-vendor.js to synthesize wheel/touch input; the probe's static server cannot supply that, so the harness observations are TIMEOUT / ERROR here and the per-URL baselines mark the lanes xfailInOracle=true.",
+  "urls": [
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-root.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-window.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-body.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-div.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-document.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-root.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-window.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-body.html"
+  ],
+  "observations": {
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-root.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive wheel event listener on root",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive wheel event listener on window",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-body.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive touchmove event listener on body",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-div.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive touchmove event listener on div",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-document.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive touchmove event listener on document",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-root.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive touchmove event listener on root",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive-touchmove-event-listener-on-window",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/non-passive-touchstart-event-listener-on-body.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "non-passive touchstart event listener on body",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "dom-events-non-cancelable-when-passive-non-passive-wheel-event-listener-on-window",
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-window.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "6d8e29814c0a4a031dcf2c0ff72602fb5a002fef65b9165a9c3ad39d6b51589e",
+  "sourceGitBlob": "c236059df4dac95f90513dc8a691ecd5917ea9e9",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-window.html": "c236059df4dac95f90513dc8a691ecd5917ea9e9",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+    "harness/dom-wpt/wpt-resources/dom/events/non-cancelable-when-passive/resources/scrolling.js": "88e10f5efdceab71dac9cecabdc12bc82ad8a7fa"
+  },
+  "batch": 28,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-28.chrome158.json"
+}

@@ -1,0 +1,25 @@
+{
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-window.html",
+  "slug": "dom-events-non-cancelable-when-passive-non-passive-touchmove-event-listener-on-window",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "non-passive-touchmove-event-listener-on-window",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54655/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54655/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54655/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54655/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54655/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54655/resources/testharness.js:2916:35Asserts runNo asserts ran"
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Needs wptrunner's testdriver-vendor.js to synthesize wheel/touch input (ReferenceError: test_driver is not defined under the probe's static server). Capturing a PASS oracle here requires wptserve + testdriver vendor at the pinned revision; recorded so a later turbo-dom change cannot silently pass this URL against a non-WPT environment.",
+  "sourceProbe": "scripts/dom-wpt-batch-28-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-28.chrome158.json"
+}

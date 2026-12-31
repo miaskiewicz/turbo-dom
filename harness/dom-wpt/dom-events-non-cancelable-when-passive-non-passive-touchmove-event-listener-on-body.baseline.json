@@ -1,0 +1,29 @@
+{
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-body.html",
+  "slug": "dom-events-non-cancelable-when-passive-non-passive-touchmove-event-listener-on-body",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver's Actions API (test_driver.Actions / addPointer / scroll) to synthesize wheel / touch input, which is provided by wptrunner's testdriver-vendor.js at runtime. The npm runtime and turbo-dom-browser-env ship no test_driver global and no synthetic wheel/touch dispatch; nothing in turbo-dom reaches a non-passive listener to observe event.cancelable. The oracle fails for the same reason (the probe's static server cannot vendor testdriver either)."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver's Actions API (test_driver.Actions / addPointer / scroll) to synthesize wheel / touch input, which is provided by wptrunner's testdriver-vendor.js at runtime. The npm runtime and turbo-dom-browser-env ship no test_driver global and no synthetic wheel/touch dispatch; nothing in turbo-dom reaches a non-passive listener to observe event.cancelable. The oracle fails for the same reason (the probe's static server cannot vendor testdriver either)."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver's Actions API (test_driver.Actions / addPointer / scroll) to synthesize wheel / touch input, which is provided by wptrunner's testdriver-vendor.js at runtime. The npm runtime and turbo-dom-browser-env ship no test_driver global and no synthetic wheel/touch dispatch; nothing in turbo-dom reaches a non-passive listener to observe event.cancelable. The oracle fails for the same reason (the probe's static server cannot vendor testdriver either)."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver's Actions API (test_driver.Actions / addPointer / scroll) to synthesize wheel / touch input, which is provided by wptrunner's testdriver-vendor.js at runtime. The npm runtime and turbo-dom-browser-env ship no test_driver global and no synthetic wheel/touch dispatch; nothing in turbo-dom reaches a non-passive listener to observe event.cancelable. The oracle fails for the same reason (the probe's static server cannot vendor testdriver either)."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true
+}
