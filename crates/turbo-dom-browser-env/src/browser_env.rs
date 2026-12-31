@@ -1817,6 +1817,15 @@ thread_local! {
     static TERMINATION_RECONCILED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+thread_local! {
+    /// Set by `el_dispatch_event` when a listener terminated the dispatch. The outer
+    /// activation-completion path (synthetic `input` / `change`) reads it as a backstop
+    /// for the case where V8 158 has not yet made the `TerminateExecution` request
+    /// visible through `is_execution_terminating()` by the time `dispatch_synthetic`
+    /// returns (turbo-dom#680).
+    static DISPATCH_TERMINATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Test-only deterministic watchdog: at the checkpoint a test armed, terminate execution and
 /// let the interrupt land in guest code, as an embedder's watchdog does mid-call.
 #[cfg(test)]
@@ -7974,8 +7983,9 @@ fn finish_click_activation(
         if !should_fire {
             return;
         }
+        DISPATCH_TERMINATED.with(|flag| flag.set(false));
         dispatch_synthetic(scope, current, "input", true, false);
-        if scope.is_execution_terminating() {
+        if scope.is_execution_terminating() || DISPATCH_TERMINATED.with(std::cell::Cell::get) {
             return;
         }
         // An input listener may adopt the node before change is dispatched.
@@ -8266,7 +8276,17 @@ fn el_dispatch_event<'s>(
         set_prop(scope, record, key, no.into());
     }
     if terminated.get() {
-        // A terminated dispatch runs no default action; the termination propagates.
+        // A terminated dispatch runs no default action. The isolate's
+        // IsExecutionTerminating flag can appear to drop between the terminated
+        // listener and now: V8 158 surfaces the TerminateExecution lazily via
+        // the next JS entry, and subsequent Object::Get / Object::Set traffic
+        // on the event record can clear the scheduled termination exception
+        // before the caller sees it. Re-request termination and record the
+        // terminated dispatch on the thread so every outer hook that reads it
+        // (synthetic input/change, popover hide, …) stops without racing V8's
+        // surfacing (turbo-dom#680).
+        scope.terminate_execution();
+        DISPATCH_TERMINATED.with(|flag| flag.set(true));
         return;
     }
 

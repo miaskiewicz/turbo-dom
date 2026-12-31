@@ -128,7 +128,6 @@ fn terminate_input(
 }
 
 #[test]
-#[ignore = "pre-existing deferred V8 termination visibility gap; turbo-dom#680"]
 fn checkable_input_termination_stops_change_and_recovers() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
