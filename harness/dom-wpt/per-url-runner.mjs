@@ -120,6 +120,40 @@ export function detectUnsupported(html) {
   return null;
 }
 
+// Pre-flight check that also looks through every external <script src=...> the
+// HTML pulls in. Needed because the batch 28 / 31 / 32 passive + scrollend
+// tests load `test_driver.Actions` and `requestAnimationFrame`-based
+// `waitForNextFrame` helpers from sibling script files (testdriver.js,
+// scroll_support.js, resources/scrolling.js, resources/touching.js). An
+// inline-only scan reports PASS/FAIL for a test the runtime cannot genuinely
+// execute; walking the script closure keeps the UNSUPPORTED reason honest.
+export function detectUnsupportedWithScripts(html, sourcePath) {
+  const inlineReason = detectUnsupported(html);
+  if (inlineReason) return inlineReason;
+  const sourceDir = dirname(sourcePath);
+  const re = /<script\b([^>]*)>/gi;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    const attrs = match[1];
+    const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    if (!srcAttr) continue;
+    const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
+    if (/^(?:[a-z]+:|\/\/)/i.test(src)) continue;
+    if (/[?#]/.test(src)) continue;
+    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
+    if (!abs.startsWith(WPT_ROOT)) continue;
+    // WPT ships its own testharness.js / testharnessreport.js; those are the
+    // harness, not test gaps. Ignore them in the closure scan.
+    if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) continue;
+    let text;
+    try { text = readFileSync(abs, "utf8"); } catch { continue; }
+    for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
+      if (pattern.test(text)) return `${reason} (via <script src="${src}">)`;
+    }
+  }
+  return null;
+}
+
 function extractScripts(html, sourcePath) {
   const sourceDir = dirname(sourcePath);
   const scripts = [];
@@ -181,7 +215,7 @@ function classifyOutcome({ evalError, complete, subtests }) {
 async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
   const { sourcePath, html } = readVerifiedSource(selection);
 
-  const unsupported = detectUnsupported(html);
+  const unsupported = detectUnsupportedWithScripts(html, sourcePath);
   if (unsupported) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pre-flight: ${unsupported}`, subtests: [], timeout: false, durationMs: 0 };
   }
@@ -354,6 +388,10 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   catch (error) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `source verify: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
   }
+  const unsupported = detectUnsupportedWithScripts(fixture.html, fixture.sourcePath);
+  if (unsupported) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pre-flight: ${unsupported}`, subtests: [], timeout: false, durationMs: 0 };
+  }
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
   writeFileSync(probeJsPath, RUST_SYNC_PROBE_JS);
   const start = Date.now();
@@ -400,6 +438,26 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
 // is a Chrome non-conformance point against the strict DOM spec. Status 4
 // (PRECONDITION_FAILED) is counted as non-conformance too: the precondition
 // is a WPT spec requirement Chrome didn't satisfy.
+//
+// Chrome observations serialise `status` as a human string ("Pass", "Fail",
+// "Timeout", "Not Run", "Precondition Failed"); the oracle-captured JSON
+// uses the numeric testharness codes. Collapse both to the numeric form so
+// `chromeVsSpecSummary` does not treat every "Pass" row as non-conform.
+const CHROME_STATUS_CODE = Object.freeze({
+  pass: 0,
+  fail: 1,
+  timeout: 2,
+  "not run": 3,
+  notrun: 3,
+  "precondition failed": 4,
+  preconditionfailed: 4,
+});
+function normalizeChromeStatus(status) {
+  if (typeof status === "number") return status;
+  if (typeof status !== "string") return status;
+  const key = status.trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(CHROME_STATUS_CODE, key) ? CHROME_STATUS_CODE[key] : status;
+}
 export function extractChromeSubtests(chromeJson) {
   const rowsFrom = (container) => {
     if (!container || typeof container !== "object") return null;
@@ -417,7 +475,7 @@ export function extractChromeSubtests(chromeJson) {
 export function chromeVsSpecSummary(chromeJson) {
   const { rows, container } = extractChromeSubtests(chromeJson);
   if (!rows) return { ok: false, reason: "chrome.json carries no normalisable subtest rows (schema?)" };
-  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: r?.status, message: r?.message ?? null }));
+  const subtests = rows.map((r) => ({ name: r?.name ?? null, status: normalizeChromeStatus(r?.status), message: r?.message ?? null }));
   const nonConform = subtests.filter((t) => t.status !== 0);
   return {
     ok: true,
