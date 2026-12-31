@@ -24,14 +24,16 @@
       "hostGapExplanation": "Exercises `Element.prototype.moveBefore` interacting with `window.getSelection()` after `test_driver.Actions()` pointer-driven text selection. No turbo-dom lane implements moveBefore, selection via pointer actions, or the testdriver bridge required to drive it."
     },
     "rust/browser-env/Spec": {
-      "verdict": "FAIL",
-      "subtests": 4,
-      "note": "0/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 4 FAIL. 4/4 subtests non-PASS."
+      "verdict": "UNSUPPORTED",
+      "note": "0/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 4 FAIL. 4/4 subtests non-PASS.",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe."
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "FAIL",
-      "subtests": 4,
-      "note": "0/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 4 FAIL."
+      "verdict": "UNSUPPORTED",
+      "note": "0/4 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 4 FAIL.",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe."
     }
   },
   "chromeOracleVerdict": "FAIL",

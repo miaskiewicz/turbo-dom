@@ -35,7 +35,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6674
+          "line": 6856
         }
       ]
     },
@@ -100,7 +100,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 696
+          "line": 754
         }
       ]
     },
@@ -238,7 +238,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6675
+          "line": 6857
         }
       ]
     },
@@ -268,7 +268,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6676
+          "line": 6858
         }
       ]
     },
@@ -298,7 +298,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6677
+          "line": 6859
         }
       ]
     },
@@ -415,7 +415,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6678
+          "line": 6860
         }
       ]
     },
@@ -445,7 +445,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6679
+          "line": 6861
         }
       ]
     },
@@ -475,7 +475,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6680
+          "line": 6862
         }
       ]
     },
@@ -505,7 +505,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6681
+          "line": 6863
         }
       ]
     },
@@ -535,7 +535,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6682
+          "line": 6864
         }
       ]
     },
@@ -565,7 +565,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6683
+          "line": 6865
         }
       ]
     },
@@ -595,7 +595,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6684
+          "line": 6866
         }
       ]
     },
@@ -625,7 +625,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6685
+          "line": 6867
         }
       ]
     },
@@ -655,7 +655,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6686
+          "line": 6868
         }
       ]
     },
@@ -685,7 +685,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6687
+          "line": 6869
         }
       ]
     },
@@ -760,7 +760,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6964
+          "line": 7146
         }
       ]
     },
@@ -779,7 +779,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 6546
+          "line": 6728
         }
       ],
       "documentation": {
@@ -848,7 +848,7 @@
       "specUrl": "https://html.spec.whatwg.org/multipage/dom.html#html-element-constructors",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7365
+        "line": 7547
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/npm-legacy-clone/constructor-contract/README.md"
@@ -929,7 +929,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/events.mjs",
-          "line": 753
+          "line": 811
         }
       ],
       "documentation": {
@@ -978,7 +978,7 @@
       "rationale": "The DOM replace-all algorithm validates the replacement tree without retaining the children that it removes. Pinned Chrome 158 instead rejects a valid single element, a fragment containing one element, and a doctype while an old doctype and root exist. The Chrome profile preserves those observed exceptions; the spec profile validates the resulting replacement tree.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 3910
+        "line": 3929
       },
       "documentation": {
         "path": "docs/dom-conformance/document-replace-all-validity.md"
@@ -991,7 +991,7 @@
       "additionalCode": [
         {
           "path": "crates/turbo-dom-browser-env/src/dom_mutations.rs",
-          "line": 125
+          "line": 146
         }
       ]
     },
@@ -1005,7 +1005,7 @@
       "rationale": "Current DOM defines a ProcessingInstruction constructor with one required target and optional data. Exact pinned Chrome 158 still exposes an illegal constructor with zero arity. The spec profile constructs the genuine node; the Chrome profile keeps the observed illegal constructor.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 7337
+        "line": 7519
       },
       "documentation": {
         "path": "docs/dom-conformance/pi-constructor.md"
@@ -1259,7 +1259,7 @@
       "rationale": "The HTML value sanitization algorithm leaves an already valid in-range step-any string unchanged. Pinned Chrome158 instead parses its bounded decimal representation and rounds fractional output to15digits, while retaining longer integer coefficients. Strict npm preserves the valid spelling; Chrome npm uses the independently measured decimal spelling. This is isolated to range controls after exact grid decisions, not global numeric formatting.",
       "code": {
         "path": "src/runtime/dom.mjs",
-        "line": 5971
+        "line": 6153
       },
       "documentation": {
         "path": "docs/dom-conformance/range-value-serialization.md"

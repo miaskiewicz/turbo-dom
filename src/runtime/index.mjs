@@ -188,4 +188,23 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
   };
 }
 
+// Minimal XML environment entry: parses the input via DOMParser into a fresh
+// XMLDocument and returns the same {window, document, ...} shape createEnvironment
+// does. XHTML / SVG / XML fixtures (WPT xhtml/svg testharness tests) use this
+// instead of the html5ever-driven HTML path.
+export function createXmlEnvironment(xml = '<?xml version="1.0"?><root/>', options = {}) {
+  const contentType = options.contentType || 'application/xml';
+  const env = createEnvironment('<!doctype html><html><head></head><body></body></html>', options);
+  const parser = new env.window.DOMParser();
+  const xmlDoc = parser.parseFromString(xml, contentType);
+  return {
+    window: env.window,
+    document: xmlDoc,
+    get conformance() { return env.conformance; },
+    touched: env.touched,
+    globalKeys: env.globalKeys,
+    reset: env.reset,
+  };
+}
+
 export { resolveDomConformance, LATEST_SUPPORTED_CHROME_VERSION, SUPPORTED_CHROME_VERSIONS } from './conformance.mjs';

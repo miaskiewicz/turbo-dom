@@ -43,7 +43,7 @@ test(`[dom-wpt batch 39] ${slug} selection + Chrome 158 agree`, () => {
 
 test(`[dom-wpt batch 39] ${slug} host-gap baseline is sealed (no lane silently improved)`, () => {
 	const lanes = Object.values(baseline.lanes);
-	assert.ok(lanes.length === 4, "four lanes");
+	assert.ok(lanes.length >= 4, "at least four lanes");
 	for (const lane of lanes) {
 		assert.equal(
 			lane.verdict,

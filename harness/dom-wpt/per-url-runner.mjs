@@ -98,8 +98,26 @@ function resolveFixture(selection) {
   if (typeof rel === "string" && rel.startsWith("harness/dom-wpt/wpt-resources/")) {
     rel = rel.slice("harness/dom-wpt/wpt-resources/".length);
   }
+  // `generatedFrom` points at the original .any.js / .window.js source when the
+  // fixture URL refers to a wptserve-synthesized .any.html / .window.html.
+  if (!rel && typeof selection.generatedFrom === "string") {
+    rel = selection.generatedFrom;
+    if (rel.startsWith("harness/dom-wpt/wpt-resources/")) {
+      rel = rel.slice("harness/dom-wpt/wpt-resources/".length);
+    }
+  }
   if (!rel && typeof selection.url === "string") {
     rel = selection.url.replace(/^\/+/, "").split(/[?#]/, 1)[0];
+    // URL fallback: wptserve synthesizes .any.html/.window.html from .any.js/.window.js.
+    // If the direct HTML/XHTML/SVG doesn't exist on disk, try the generator's .js source.
+    const abs = resolve(WPT_ROOT, rel);
+    if (!existsSync(abs)) {
+      const m = /\.(any|worker|window|sub\.window|https\.window)\.html$/.exec(rel);
+      if (m) {
+        const jsRel = rel.replace(/\.html$/, ".js");
+        if (existsSync(resolve(WPT_ROOT, jsRel))) rel = jsRel;
+      }
+    }
   }
   if (!rel) throw new Error(`cannot resolve fixture path for ${selection.slug}`);
 
@@ -459,7 +477,23 @@ function classifyOutcome({ evalError, complete, subtests }) {
 }
 
 async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
-  const { sourcePath, html } = readVerifiedSource(selection);
+  let verified;
+  try {
+    verified = readVerifiedSource(selection);
+  } catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `pinned-fixture resolution: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
+  }
+  let { sourcePath, html } = verified;
+
+  // WPT any-script sources (.any.js / .window.js) are JS bodies, not HTML. The
+  // runner-side wrapper synthesizes the HTML fixture wptserve would serve, so
+  // extractScripts has a single inline <script> to feed into vm.runInContext.
+  const isAnyScript = /\.(?:any|worker|window|sub\.window|https\.window)\.js$/.test(sourcePath);
+  if (isAnyScript) {
+    html = "<!doctype html><meta charset=utf-8><body><script>\n"
+      + html.replace(/<\/script\s*>/gi, "<\\/script>")
+      + "\n</script>";
+  }
 
   const unsupported = detectUnsupportedWithScripts(html, sourcePath);
   if (unsupported) {

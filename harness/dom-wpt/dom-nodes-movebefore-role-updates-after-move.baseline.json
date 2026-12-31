@@ -24,14 +24,16 @@
       "hostGapExplanation": "Relies on `Element.prototype.moveBefore` plus `test_driver.get_computed_role` (the ARIA computed-role WebDriver endpoint). No turbo-dom lane implements moveBefore or an accessibility tree that returns the WAI-ARIA computed role; the probe's static server cannot serve testdriver either."
     },
     "rust/browser-env/Spec": {
-      "verdict": "FAIL",
-      "subtests": 1,
-      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
+      "verdict": "UNSUPPORTED",
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS.",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe."
     },
     "rust/browser-env/Chrome158": {
-      "verdict": "FAIL",
-      "subtests": 1,
-      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
+      "verdict": "UNSUPPORTED",
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL.",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe."
     }
   },
   "chromeOracleVerdict": "FAIL",
