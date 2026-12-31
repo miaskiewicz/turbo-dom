@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-preventDefault-during-activation-behavior",
+  "url": "/dom/events/preventDefault-during-activation-behavior.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:53:37.536350Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL are plan-mandated outcomes until positive host controls land."
+  },
+  "sourceSha256": "b5ac16dd2e184a9159c194386f50da6f8e7bd11478e10abda429c67426aa2c1e",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "activation-behavior ordering not modeled: the npm runtime's submitIfType() path does not thread the dispatched click event through the form's activation steps, so cached_event.preventDefault() has no effect on form submission; no <script> executor in-process either."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller; browser-env can execute scripts but the WPT activation surface is not yet routed through dispatch."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller; browser-env can execute scripts but the WPT activation surface is not yet routed through dispatch."
+    }
+  }
+}

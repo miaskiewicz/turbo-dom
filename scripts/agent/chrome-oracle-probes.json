@@ -274,5 +274,13 @@
   "scripts/grid-placement-chrome-control.mjs": "e4066b12ace5e2df396678b142689485d27e76032b649dfa0929daf0a7a65ded",
   "scripts/canvas-filter-chain-chrome-control.mjs": "188848557759e26e151adfbc13adca3342b826adaff1f1dd3f4021215ecea1a4",
   "scripts/canvas-imagedata-premult-chrome-control.mjs": "6702da4a443fbee4828984cce44c36b4abee811f5a9f559bc6ba4af0c20edb88",
-  "scripts/grid-auto-height-chrome-control.mjs": "0d32d1399c6fa9f8095a62c09d4ecaac49e9896dea1815b5cbb28a03abaabfe2"
+  "scripts/grid-auto-height-chrome-control.mjs": "0d32d1399c6fa9f8095a62c09d4ecaac49e9896dea1815b5cbb28a03abaabfe2",
+  "scripts/dom-events-preventDefault-during-activation-behavior-chrome-control.mjs": "d90f8889b2dd9b27dfe91e4e3e09dcdeabdcf3d2c948ae573d6dd06a1e067dbf",
+  "scripts/dom-events-shadow-relatedTarget-chrome-control.mjs": "a3a6ca997e282e68bfb0ea8578e08b13528377fd86eeabd5c3ed7123b10777e7",
+  "scripts/dom-nodes-Document-contentType-contentType-xhr_responseType_document-chrome-control.mjs": "2e75aceb74b3ec7d71a3ca878bae370f83fb474af166217aac3397c7b2812298",
+  "scripts/dom-nodes-moveBefore-custom-element-move-reactions-chrome-control.mjs": "8f21c3f6fe49fd4183981839f23dc7b6639871726453756bfdd52a043fabb26e",
+  "scripts/dom-nodes-moveBefore-focus-preserve-chrome-control.mjs": "5ec949057ca534d482af3416b153bbdece0c74762d21d58e42323f911105acd1",
+  "scripts/dom-nodes-moveBefore-modal-dialog-chrome-control.mjs": "b9a0577f3fcbe44f7fb408b90e2753ee548d5512c40d1c2ce02405b57a1c1335",
+  "scripts/dom-nodes-moveBefore-relevant-mutations-chrome-control.mjs": "175c0e1fdefc008d470c16c6a177179c5b7f67faf229ca79d177740b13fbddfa",
+  "scripts/dom-nodes-moveBefore-slotchange-events-chrome-control.mjs": "7f74a8a2c73911b559864138506da3d244e7b3fa6c96f92c2b91424be833b721"
 }

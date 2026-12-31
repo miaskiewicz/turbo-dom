@@ -1,0 +1,47 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-moveBefore-relevant-mutations",
+  "url": "/dom/nodes/moveBefore/relevant-mutations.html",
+  "sourceFile": "dom/nodes/moveBefore/relevant-mutations.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "Node.moveBefore atomic move semantics applied to <source> leaving / <img> entering a <picture>",
+    "<picture>/<source>/<img> relevant-mutations: removing a <source> reselects the sibling <img>, which re-fires a 'load' event once the new source completes",
+    "Chrome-realistic <img> load pipeline against /images/red.png and /images/green.png"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/relevant-mutations.html",
+      "sha256": "af618b772d85a32e14f878c32d10a881ee4a3d95d252dcd6f3a8821b878bbde1",
+      "gitBlob": "8cf4ba668c7760c1fbfec83c96eca7d75f703c26",
+      "bytes": 2114
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Two promise_test cases driving two <img> load events each. /images/red.png and /images/green.png bytes are intentionally NOT in wpt-resources: the pinned git blob IDs are retained in resourceServingContract.unfetchedPinned for a future fetch.",
+  "resourceServingContract": {
+    "unfetchedPinned": {
+      "/images/red.png": "a6e195d59cce3c15ef12512bb58ed4f409eb95ae",
+      "/images/green.png": "28a1faab37797ef39454aa1deac1b470712f7be4"
+    },
+    "notes": "git blob OIDs retained for a future fetch-and-recapture pass; Chrome oracle currently observes the unfetched-asset effect (image never loads)."
+  }
+}

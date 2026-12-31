@@ -1,0 +1,46 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-moveBefore-focus-preserve",
+  "url": "/dom/nodes/moveBefore/focus-preserve.html",
+  "sourceFile": "dom/nodes/moveBefore/focus-preserve.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "Node.moveBefore preserves document.activeElement and HTMLInputElement selection (selectionStart/End/Direction) across the move",
+    "common/rendering-utils.js waitForAtLeastOneFrame() backed by a real rendering update step",
+    "Focus-fixup rule running during a rendering update to move focus to document.body when the focused element ends up inert or hidden"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/focus-preserve.html",
+      "sha256": "b96948223893d007e7c1c467a2246a65fa0c76a1e8ef13856f61c21399ea9661",
+      "gitBlob": "cb9c13060946e6531878045e5a76b8fa2cdce823",
+      "bytes": 4603
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "common/rendering-utils.js",
+      "sha256": "d80fe78291976deb1e50bab4dc8d630f186f4bbabf421d06b7b965c66374940f",
+      "gitBlob": "46283bd5d078a14922e24160053017b6e8cb072c",
+      "bytes": 559
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Five promise_test cases; needs a real rAF-backed rendering tick for the focus-fixup steps."
+}

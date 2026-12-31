@@ -1,0 +1,39 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-shadow-relatedTarget",
+  "url": "/dom/events/shadow-relatedTarget.html",
+  "sourceFile": "dom/events/shadow-relatedTarget.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "attachShadow({mode:'closed'}) returning a ShadowRoot whose innerHTML parses into real children",
+    "element.focus() firing focusin/focus on window capture phase and at target with FocusEvent.relatedTarget retargeted to the shadow host when the previously focused element is inside the closed shadow root"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/shadow-relatedTarget.html",
+      "sha256": "d2ecb3cc3e8fd7818c3c0c27b1597d25a3c66aadcc68d21a48db0d5d93c7fdfb",
+      "gitBlob": "713555b7d8ab6117d12c70d08185335246e44e1a",
+      "bytes": 1047
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Two async_test cases driving element.focus() directly; no testdriver."
+}

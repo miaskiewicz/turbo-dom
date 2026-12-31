@@ -1,0 +1,41 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-shadow-relatedTarget",
+  "url": "/dom/events/shadow-relatedTarget.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:53:37.536350Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL are plan-mandated outcomes until positive host controls land."
+  },
+  "sourceSha256": "d2ecb3cc3e8fd7818c3c0c27b1597d25a3c66aadcc68d21a48db0d5d93c7fdfb",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + focus/blur path does not perform shadow retargeting (window-capture or AT_TARGET)."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + focus/blur path does not perform shadow retargeting (window-capture or AT_TARGET)."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + focus/blur path does not perform shadow retargeting (window-capture or AT_TARGET)."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "no <script> executor + focus/blur path does not perform shadow retargeting (window-capture or AT_TARGET)."
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    },
+    "rust-chrome-158": {
+      "status": "UNSUPPORTED_PENDING_HOST_CONTROL",
+      "note": "pending scoped expansion controller."
+    }
+  }
+}

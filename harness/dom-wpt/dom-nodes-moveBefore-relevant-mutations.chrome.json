@@ -1,0 +1,38 @@
+{
+  "schema": "dom-wpt/chrome/1",
+  "slug": "dom-nodes-moveBefore-relevant-mutations",
+  "url": "/dom/nodes/moveBefore/relevant-mutations.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:55:46.208Z",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executable": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "pinOracleProbes": "scripts/agent/chrome-oracle-probes.json",
+    "pinnedMetadata": "scripts/agent/chrome-oracle-pin.json"
+  },
+  "wptserveBindingProvisioned": false,
+  "status": "TIMEOUT",
+  "harness": {
+    "status": 2,
+    "message": null,
+    "label": "TIMEOUT"
+  },
+  "tests": [
+    {
+      "name": "Moving <source> out of <picture> triggers a relevant mutation on sibling <img>",
+      "status": 2,
+      "statusLabel": "TIMEOUT",
+      "message": "Test timed out",
+      "stack": null
+    },
+    {
+      "name": "Moving <img> into a <picture> triggers a relevant mutation on the <img>, loading <source>",
+      "status": 3,
+      "statusLabel": "NOTRUN",
+      "message": null,
+      "stack": null
+    }
+  ],
+  "note": "testharness status captured via add_completion_callback over a localhost httpd serving the sealed wpt-resources tree"
+}

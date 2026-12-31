@@ -1,0 +1,42 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-moveBefore-custom-element-move-reactions",
+  "url": "/dom/nodes/moveBefore/custom-element-move-reactions.html",
+  "sourceFile": "dom/nodes/moveBefore/custom-element-move-reactions.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "Node.moveBefore atomic move semantics (no detach from the custom element reactions' point of view)",
+    "custom element reactions dispatched in element order rather than operation order on nested moves",
+    "connectedMoveCallback invoked instead of disconnected/connected when defined",
+    "isConnected observed true during the reaction callbacks of a move",
+    "named-element-access resolving `customElement` as the window property for the element with id=customElement (final test case)"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/custom-element-move-reactions.html",
+      "sha256": "dd10ec1c87e24904cff8eaffdaf7ac2f3f763e4d20ddee1fbabca6331db8c07b",
+      "gitBlob": "68f28deb8ccd51a48e28d3d353c4a2efa0b053bf",
+      "bytes": 7113
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Seven promise_test cases; relies on queued CE reactions settling via `await Promise.resolve()`."
+}
