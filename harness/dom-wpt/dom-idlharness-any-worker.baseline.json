@@ -1,0 +1,66 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.baseline.v1",
+  "url": "/dom/idlharness.any.worker.html",
+  "slug": "dom-idlharness-any-worker",
+  "wave": 4,
+  "batch": 36,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "DEFERRED -> PASS": "improvement — update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression — fail the gate"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Worker-lane shim executes the pinned .any.js body in a Node worker_threads Worker. Node worker_threads has no WPT idlharness driver: the shim does not define idl_test / add_objects / WebIDL2, and would need a fetch() to load the pinned /interfaces/*.idl bodies. The .any.js body throws ReferenceError at evaluation, so the shim records a single __eval__ FAIL row.",
+      "shim": {
+        "status": "OK",
+        "reason": "eval-error",
+        "subtestCount": 1
+      },
+      "subtests": [
+        {
+          "name": "__eval__",
+          "status": "FAIL",
+          "message": "ReferenceError: idl_test is not defined\n    at eval (eval at <anonymous> ([worker eval]:217:3), <anonymous>:11:1)\n    at eval (<anonymous>)\n    at [worker eval]:217:3\n    at runScriptInThisContext (node:internal/vm:219:10)\n    at node:internal/process/execution:485:12\n    at [worker eval]-wrapper:6:24\n    at runScriptInContext (node:internal/process/execution:483:60)\n    at evalFunction (node:internal/process/execution:317:30)\n    at evalTypeScript (node:internal/process/execution:329:3)\n    at MessagePort.<anonymous> (node:internal/main/worker_thread:210:9)"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "220/220 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  }
+}

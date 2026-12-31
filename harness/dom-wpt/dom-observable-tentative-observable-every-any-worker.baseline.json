@@ -1,0 +1,111 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.baseline.v1",
+  "url": "/dom/observable/tentative/observable-every.any.worker.html",
+  "slug": "dom-observable-tentative-observable-every-any-worker",
+  "wave": 4,
+  "batch": 36,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "DEFERRED -> PASS": "improvement — update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression — fail the gate"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Worker-lane shim executes the pinned .any.js body in a Node worker_threads Worker. Node worker_threads has no tentative Observable interface: every subtest throws 'Observable is not defined' and the shim records ten FAIL rows (names match the pinned body in file order).",
+      "shim": {
+        "status": "OK",
+        "reason": "drained",
+        "subtestCount": 10
+      },
+      "subtests": [
+        {
+          "name": "every(): Promise resolves to true if all values pass the predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Promise resolves to false if any value fails the predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Abort the subscription to the source if the predicate does not pass",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Lifecycle checks when all values pass the predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Lifecycle checks when any value fails the predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Resolves with true if the observable completes without emitting a value",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Rejects with any error emitted from the source observable",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Rejects with any error thrown from the predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Index is passed into the predicate",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): Rejects with a DOMException if the source Observable is aborted",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env V8 host has no Dedicated Worker surface; .any.worker.html variants are out of scope for the browser-env lane."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "10/10 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  }
+}
