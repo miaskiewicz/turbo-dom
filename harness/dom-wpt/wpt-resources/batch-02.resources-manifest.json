@@ -1,0 +1,81 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "batch": 2,
+  "resources": {
+    "dom/events/Event-timestamp-high-resolution.https.html": {
+      "sha256": "afdd513af6b6e1425c3cb6dc37dbcd950ca52f4f6506b4265b0e3f576dcc56ac"
+    },
+    "dom/events/Event-timestamp-safe-resolution.html": {
+      "sha256": "571c5965d411cdd81aeb43418405698ef03b7083fa796d4e00f8b36f33a4c96f"
+    },
+    "dom/events/event-handler-attribute-replace-preserves-passive.html": {
+      "sha256": "4d141747ee8757eeacb40cb4059a09fd2736ce0ed2774d5579ba62ec8fafb7fb"
+    },
+    "dom/events/relatedTarget.window.js": {
+      "sha256": "b3f0d1e5f294966fef533c253ec53c367426a2ea444e2b65f8b00668c701ca51"
+    },
+    "dom/events/window-event-restored-after-throwing-onerror.html": {
+      "sha256": "30bf27ef66f64e8a518abb41e192a60ea83e3b2f05cb7674e625b3254a8859eb"
+    },
+    "dom/nodes/Document-createEvent.https.html": {
+      "sha256": "87719784067e1a731f6a845c9a58eef03940e2433194d7a2d805dd441d801a53"
+    },
+    "dom/nodes/Document-createEvent.js": {
+      "sha256": "476bd3be6e07de916007e59d7448bfed88f384b2acbeda25bb48c750d7db4fef"
+    },
+    "dom/nodes/Node-appendChild-cereactions-vs-script.window.js": {
+      "sha256": "9ff58d0eb6aef5dbb2fb12a82895b6a45df1e34bca345281f87c630c70919e62"
+    },
+    "dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html": {
+      "sha256": "5bf2853cb98b9c24c54345af3c928d09fd6f21567840291fc8d6e26a834dfc86"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  },
+  "entries": [
+    {
+      "url": "/dom/events/Event-timestamp-high-resolution.https.html",
+      "source": "dom/events/Event-timestamp-high-resolution.https.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/events/Event-timestamp-safe-resolution.html",
+      "source": "dom/events/Event-timestamp-safe-resolution.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/events/event-handler-attribute-replace-preserves-passive.html",
+      "source": "dom/events/event-handler-attribute-replace-preserves-passive.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/events/relatedTarget.window.html",
+      "source": "dom/events/relatedTarget.window.js",
+      "kind": "window-js"
+    },
+    {
+      "url": "/dom/events/window-event-restored-after-throwing-onerror.html",
+      "source": "dom/events/window-event-restored-after-throwing-onerror.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/Document-createEvent.https.html",
+      "source": "dom/nodes/Document-createEvent.https.html",
+      "kind": "html"
+    },
+    {
+      "url": "/dom/nodes/Node-appendChild-cereactions-vs-script.window.html",
+      "source": "dom/nodes/Node-appendChild-cereactions-vs-script.window.js",
+      "kind": "window-js"
+    },
+    {
+      "url": "/dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html",
+      "source": "dom/nodes/moveBefore/dialog-moveBefore-shadow-root.html",
+      "kind": "html"
+    }
+  ]
+}

@@ -1,0 +1,1710 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-createEvent.https.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "396dd296017866ad6360953cec4c8fc4c24d820330af92b32e3c1feaeaaf07c0",
+  "manifestSha256": "50c5a78bf4e3ec457af406e09be6a9ab77dfa770eea542a7cabbd573c8f06c6f",
+  "harnessSuffixSha256": "823b41bd2e1e2dcabe5fd2de72a55575915abfac75140c19e13b0f097b4b358b",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/nodes/Document-createEvent.https.html",
+    "source": "dom/nodes/Document-createEvent.https.html",
+    "kind": "html",
+    "sourceSha256": "87719784067e1a731f6a845c9a58eef03940e2433194d7a2d805dd441d801a53",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [],
+    "pageErrors": [],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "BeforeUnloadEvent should be an alias for BeforeUnloadEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('BeforeUnloadEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "beforeunloadevent should be an alias for BeforeUnloadEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('beforeunloadevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "BEFOREUNLOADEVENT should be an alias for BeforeUnloadEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('BEFOREUNLOADEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"BeforeUnloadEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "CompositionEvent should be an alias for CompositionEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('CompositionEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "compositionevent should be an alias for CompositionEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('compositionevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "COMPOSITIONEVENT should be an alias for CompositionEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('COMPOSITIONEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"CompositionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "CustomEvent should be an alias for CustomEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('CustomEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "customevent should be an alias for CustomEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('customevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "CUSTOMEVENT should be an alias for CustomEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('CUSTOMEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"CustomEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "DeviceMotionEvent should be an alias for DeviceMotionEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('DeviceMotionEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "devicemotionevent should be an alias for DeviceMotionEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('devicemotionevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "DEVICEMOTIONEVENT should be an alias for DeviceMotionEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('DEVICEMOTIONEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"DeviceMotionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "DeviceOrientationEvent should be an alias for DeviceOrientationEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('DeviceOrientationEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "deviceorientationevent should be an alias for DeviceOrientationEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('deviceorientationevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "DEVICEORIENTATIONEVENT should be an alias for DeviceOrientationEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('DEVICEORIENTATIONEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"DeviceOrientationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "DragEvent should be an alias for DragEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('DragEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "dragevent should be an alias for DragEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('dragevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "DRAGEVENT should be an alias for DragEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('DRAGEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"DragEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Event should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('Event') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "event should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('event') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "EVENT should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('EVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Events should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('Events') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "events should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('events') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "EVENTS should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('EVENTS') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "FocusEvent should be an alias for FocusEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('FocusEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "focusevent should be an alias for FocusEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('focusevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "FOCUSEVENT should be an alias for FocusEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('FOCUSEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"FocusEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "HashChangeEvent should be an alias for HashChangeEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('HashChangeEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "hashchangeevent should be an alias for HashChangeEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('hashchangeevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "HASHCHANGEEVENT should be an alias for HashChangeEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('HASHCHANGEEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"HashChangeEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "HTMLEvents should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('HTMLEvents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "htmlevents should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('htmlevents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "HTMLEVENTS should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('HTMLEVENTS') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "KeyboardEvent should be an alias for KeyboardEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('KeyboardEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "keyboardevent should be an alias for KeyboardEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('keyboardevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "KEYBOARDEVENT should be an alias for KeyboardEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('KEYBOARDEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"KeyboardEvents\"",
+          "status": 1,
+          "message": "assert_throws_dom: function \"function () {\n          var evt = document.createEvent(plural);\n        }\" did not throw",
+          "stack": "    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:54:9)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/nodes/Document-createEvent.https.html:53:7"
+        },
+        {
+          "name": "MessageEvent should be an alias for MessageEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('MessageEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "messageevent should be an alias for MessageEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('messageevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "MESSAGEEVENT should be an alias for MessageEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('MESSAGEEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"MessageEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "MouseEvent should be an alias for MouseEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('MouseEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "mouseevent should be an alias for MouseEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('mouseevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "MOUSEEVENT should be an alias for MouseEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('MOUSEEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "MouseEvents should be an alias for MouseEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('MouseEvents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "mouseevents should be an alias for MouseEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('mouseevents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "MOUSEEVENTS should be an alias for MouseEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('MOUSEEVENTS') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "StorageEvent should be an alias for StorageEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('StorageEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "storageevent should be an alias for StorageEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('storageevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "STORAGEEVENT should be an alias for StorageEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('STORAGEEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"StorageEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "SVGEvents should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('SVGEvents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "svgevents should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('svgevents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "SVGEVENTS should be an alias for Event.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('SVGEVENTS') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "TextEvent should be an alias for TextEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('TextEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "textevent should be an alias for TextEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('textevent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "TEXTEVENT should be an alias for TextEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('TEXTEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"TextEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "UIEvent should be an alias for UIEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('UIEvent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "uievent should be an alias for UIEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('uievent') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "UIEVENT should be an alias for UIEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('UIEVENT') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "UIEvents should be an alias for UIEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('UIEvents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "uievents should be an alias for UIEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('uievents') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "UIEVENTS should be an alias for UIEvent.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "createEvent('UIEVENTS') should be initialized correctly.",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "TouchEvent should be an alias for TouchEvent.",
+          "status": 4,
+          "message": "'expose legacy touch event APIs'",
+          "stack": "    at supportsTouchEvents (https://wpt.test/dom/nodes/Document-createEvent.https.html:12:5)\n    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:18:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at testAlias (https://wpt.test/dom/nodes/Document-createEvent.https.html:17:3)"
+        },
+        {
+          "name": "createEvent('TouchEvent') should be initialized correctly.",
+          "status": 4,
+          "message": "'expose legacy touch event APIs'",
+          "stack": "    at supportsTouchEvents (https://wpt.test/dom/nodes/Document-createEvent.https.html:12:5)\n    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:23:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at testAlias (https://wpt.test/dom/nodes/Document-createEvent.https.html:22:3)"
+        },
+        {
+          "name": "touchevent should be an alias for TouchEvent.",
+          "status": 4,
+          "message": "'expose legacy touch event APIs'",
+          "stack": "    at supportsTouchEvents (https://wpt.test/dom/nodes/Document-createEvent.https.html:12:5)\n    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:18:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at testAlias (https://wpt.test/dom/nodes/Document-createEvent.https.html:17:3)"
+        },
+        {
+          "name": "createEvent('touchevent') should be initialized correctly.",
+          "status": 4,
+          "message": "'expose legacy touch event APIs'",
+          "stack": "    at supportsTouchEvents (https://wpt.test/dom/nodes/Document-createEvent.https.html:12:5)\n    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:23:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at testAlias (https://wpt.test/dom/nodes/Document-createEvent.https.html:22:3)"
+        },
+        {
+          "name": "TOUCHEVENT should be an alias for TouchEvent.",
+          "status": 4,
+          "message": "'expose legacy touch event APIs'",
+          "stack": "    at supportsTouchEvents (https://wpt.test/dom/nodes/Document-createEvent.https.html:12:5)\n    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:18:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at testAlias (https://wpt.test/dom/nodes/Document-createEvent.https.html:17:3)"
+        },
+        {
+          "name": "createEvent('TOUCHEVENT') should be initialized correctly.",
+          "status": 4,
+          "message": "'expose legacy touch event APIs'",
+          "stack": "    at supportsTouchEvents (https://wpt.test/dom/nodes/Document-createEvent.https.html:12:5)\n    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:23:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at testAlias (https://wpt.test/dom/nodes/Document-createEvent.https.html:22:3)"
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized legacy event interface \"TouchEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for unrecognized arguments",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"AnimationEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"AnimationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"AnimationPlaybackEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"AnimationPlaybackEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"AnimationPlayerEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"AnimationPlayerEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ApplicationCacheErrorEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ApplicationCacheErrorEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"AudioProcessingEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"AudioProcessingEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"AutocompleteErrorEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"AutocompleteErrorEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"BeforeInstallPromptEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"BeforeInstallPromptEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"BlobEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"BlobEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ClipboardEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ClipboardEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"CloseEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"CloseEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"CommandEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"CommandEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"DataContainerEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"DataContainerEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ErrorEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ErrorEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ExtendableEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ExtendableEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ExtendableMessageEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ExtendableMessageEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"FetchEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"FetchEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"FontFaceSetLoadEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"FontFaceSetLoadEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"GamepadEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"GamepadEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"GeofencingEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"GeofencingEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"IDBVersionChangeEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"IDBVersionChangeEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"InstallEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"InstallEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"KeyEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"KeyEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MIDIConnectionEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MIDIConnectionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MIDIMessageEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MIDIMessageEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MediaEncryptedEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MediaEncryptedEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MediaKeyEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MediaKeyEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MediaKeyMessageEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MediaKeyMessageEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MediaQueryListEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MediaQueryListEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MediaStreamEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MediaStreamEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MediaStreamTrackEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MediaStreamTrackEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MouseScrollEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MouseScrollEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"MutationEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"MutationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"NotificationEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"NotificationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"NotifyPaintEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"NotifyPaintEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"OfflineAudioCompletionEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"OfflineAudioCompletionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"OrientationEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"OrientationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PageTransition\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PageTransitions\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PageTransitionEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PageTransitionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PointerEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PointerEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PopStateEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PopStateEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PopUpEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PopUpEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PresentationConnectionAvailableEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PresentationConnectionAvailableEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PresentationConnectionCloseEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PresentationConnectionCloseEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ProgressEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ProgressEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PromiseRejectionEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PromiseRejectionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"PushEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"PushEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"RTCDTMFToneChangeEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"RTCDTMFToneChangeEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"RTCDataChannelEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"RTCDataChannelEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"RTCIceCandidateEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"RTCIceCandidateEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"RelatedEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"RelatedEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ResourceProgressEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ResourceProgressEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SVGEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SVGZoomEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SVGZoomEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ScrollAreaEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ScrollAreaEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SecurityPolicyViolationEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SecurityPolicyViolationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ServicePortConnectEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ServicePortConnectEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"ServiceWorkerMessageEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"ServiceWorkerMessageEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SimpleGestureEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SimpleGestureEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SpeechRecognitionError\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SpeechRecognitionErrors\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SpeechRecognitionEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SpeechRecognitionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SpeechSynthesisEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SpeechSynthesisEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"SyncEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"SyncEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"TimeEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"TimeEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"TrackEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"TrackEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"TransitionEvent\"",
+          "status": 1,
+          "message": "assert_throws_dom: function \"function () {\n      var evt = document.createEvent(eventInterface);\n    }\" did not throw",
+          "stack": "    at Test.<anonymous> (https://wpt.test/dom/nodes/Document-createEvent.https.html:156:5)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/nodes/Document-createEvent.https.html:155:3"
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"TransitionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"WebGLContextEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"WebGLContextEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"WebKitAnimationEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"WebKitAnimationEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"WebKitTransitionEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"WebKitTransitionEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"WheelEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"WheelEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for non-legacy event interface \"XULCommandEvent\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Should throw NOT_SUPPORTED_ERR for pluralized non-legacy event interface \"XULCommandEvents\"",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ]
+    }
+  }
+}

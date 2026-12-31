@@ -1,0 +1,47 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/window-event-restored-after-throwing-onerror.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "396dd296017866ad6360953cec4c8fc4c24d820330af92b32e3c1feaeaaf07c0",
+  "manifestSha256": "50c5a78bf4e3ec457af406e09be6a9ab77dfa770eea542a7cabbd573c8f06c6f",
+  "harnessSuffixSha256": "823b41bd2e1e2dcabe5fd2de72a55575915abfac75140c19e13b0f097b4b358b",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/events/window-event-restored-after-throwing-onerror.html",
+    "source": "dom/events/window-event-restored-after-throwing-onerror.html",
+    "kind": "html",
+    "sourceSha256": "30bf27ef66f64e8a518abb41e192a60ea83e3b2f05cb7674e625b3254a8859eb",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [],
+    "pageErrors": [
+      {
+        "name": "Error",
+        "message": "onerror throws"
+      }
+    ],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "window.event is restored after a throwing window.onerror handler",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ]
+    }
+  }
+}
