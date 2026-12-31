@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "batch": 21,
+  "url": "/dom/nodes/moveBefore/moveBefore-into-display-none.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "role": "independent unmodified original control, not a strict Chrome mode",
+  "captured": false,
+  "status": "UNSUPPORTED",
+  "reason": "Capture deferred per the WPT Batch 21 brief. Once a Chrome 158 capture replaces this record, the per-URL baseline must flip from UNSUPPORTED to the recorded status in the same commit.",
+  "subtests": []
+}
