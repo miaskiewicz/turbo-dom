@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "slug": "dom-nodes-nodelist-static-length-getter-tampered-3",
+  "url": "/dom/nodes/NodeList-static-length-getter-tampered-3.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "generated": {
+    "node": "v26.11.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "gitHead": "8c05aa67b4300c16a13306031c077d31ddf4325a",
+    "runnerSha256": "e1c8f232d6efd8d5d13c73b4b76f8b1df5a1f041be659ed31c2fb9adc2b69973"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "native",
+      "conformance": "spec",
+      "rows": [
+        {
+          "name": "NodeList (static collection) \"length\" getter tampered",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "acceptableOutcomes": [
+        "complete",
+        "timeout",
+        "harness-error"
+      ],
+      "note": "Timing-sensitive: this fixture is a 1e5-iteration NodeList micro-benchmark upstream. Under the npm runtime it runs through a Proxy-backed NodeList so wall-clock drifts around the 60 s WPT \"long\" cap. The gate accepts {complete,timeout,harness-error} for this lane; it still fails on genuine crashes or on a `complete` run whose subtest status disagrees with the row below."
+    },
+    "npm/native/chrome": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "native",
+      "conformance": "chrome",
+      "rows": [
+        {
+          "name": "NodeList (static collection) \"length\" getter tampered",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "acceptableOutcomes": [
+        "complete",
+        "timeout",
+        "harness-error"
+      ],
+      "note": "Timing-sensitive: this fixture is a 1e5-iteration NodeList micro-benchmark upstream. Under the npm runtime it runs through a Proxy-backed NodeList so wall-clock drifts around the 60 s WPT \"long\" cap. The gate accepts {complete,timeout,harness-error} for this lane; it still fails on genuine crashes or on a `complete` run whose subtest status disagrees with the row below."
+    },
+    "npm/wasm/spec": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "wasm",
+      "conformance": "spec",
+      "rows": [
+        {
+          "name": "NodeList (static collection) \"length\" getter tampered",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "acceptableOutcomes": [
+        "complete",
+        "timeout",
+        "harness-error"
+      ],
+      "note": "Timing-sensitive: this fixture is a 1e5-iteration NodeList micro-benchmark upstream. Under the npm runtime it runs through a Proxy-backed NodeList so wall-clock drifts around the 60 s WPT \"long\" cap. The gate accepts {complete,timeout,harness-error} for this lane; it still fails on genuine crashes or on a `complete` run whose subtest status disagrees with the row below."
+    },
+    "npm/wasm/chrome": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "wasm",
+      "conformance": "chrome",
+      "rows": [
+        {
+          "name": "NodeList (static collection) \"length\" getter tampered",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "acceptableOutcomes": [
+        "complete",
+        "timeout",
+        "harness-error"
+      ],
+      "note": "Timing-sensitive: this fixture is a 1e5-iteration NodeList micro-benchmark upstream. Under the npm runtime it runs through a Proxy-backed NodeList so wall-clock drifts around the 60 s WPT \"long\" cap. The gate accepts {complete,timeout,harness-error} for this lane; it still fails on genuine crashes or on a `complete` run whose subtest status disagrees with the row below."
+    }
+  }
+}
