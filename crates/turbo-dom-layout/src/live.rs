@@ -51,6 +51,7 @@ pub mod svg_pattern_transform;
 pub mod svg_smil;
 pub mod svg_gradient;
 mod svg_text;
+pub mod svg_text_anchor;
 mod svg_textpath;
 
 use std::collections::HashMap;
@@ -686,6 +687,12 @@ fn snapshot_with_optional_layers<T>(
     snapshot.set_svg_foreign_object(svg_foreignobject::collect(&style.tree, capture, &styled));
     let filter_passes = svg_filter_pass::collect(&style.tree, capture, &styled);
     snapshot.set_svg_filter_pass(filter_passes.admitted, filter_passes.rejected);
+    snapshot.set_svg_text_anchor(svg_text_anchor::collect(
+        style,
+        capture,
+        &styled,
+        inputs.fonts,
+    ));
     snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
     snapshot.set_svg_gradients(svg_gradient::collect(style, capture, &styled));
     Ok((snapshot, collected))

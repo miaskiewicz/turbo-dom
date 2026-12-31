@@ -381,6 +381,12 @@ pub struct LayoutSnapshot {
     /// entry in `svg_filter_pass` never appears here.
     svg_filter_pass_rejection:
         BTreeMap<SourceId, crate::live::svg_filter_pass::FilterPassRejection>,
+    /// Chrome 158's `<text>` bounding rectangle for admitted elements
+    /// under [`crate::live::svg_text_anchor`] (text-anchor start / middle /
+    /// end, per-character `x` / `y` lists, `textLength` with
+    /// `lengthAdjust` spacing / spacingAndGlyphs). Keyed by the `<text>`
+    /// element's [`SourceId`].
+    svg_text_anchor: BTreeMap<SourceId, Rect>,
     /// Captured SMIL animation descriptors per target, sampled on demand by
     /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
     svg_smil: crate::live::svg_smil::Animations,
@@ -671,6 +677,22 @@ impl LayoutSnapshot {
     ) {
         self.svg_filter_pass = admitted;
         self.svg_filter_pass_rejection = rejected;
+    }
+
+    /// Chrome 158's `<text>` bounding rectangle for `source`, accounting
+    /// for `text-anchor` (start / middle / end), per-character `x` and `y`
+    /// lists, and `textLength` paired with `lengthAdjust` (`spacing` or
+    /// `spacingAndGlyphs`). Returns `None` for an element the admission
+    /// could not certify (unknown source, complex tspan tree, non-ASCII
+    /// text, non-certified font, uncertified style, or `textLength` on a
+    /// multi-chunk run) ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_text_anchor_rect(&self, source: SourceId) -> Option<Rect> {
+        self.svg_text_anchor.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_text_anchor(&mut self, values: BTreeMap<SourceId, Rect>) {
+        self.svg_text_anchor = values;
     }
 
     /// Sample this document's static SMIL animations on `source` at `t_seconds`
@@ -1894,6 +1916,7 @@ fn capture_styled_with_plan(
         svg_foreign_object: BTreeMap::new(),
         svg_filter_pass: BTreeMap::new(),
         svg_filter_pass_rejection: BTreeMap::new(),
+        svg_text_anchor: BTreeMap::new(),
         svg_smil: crate::live::svg_smil::Animations::default(),
         svg_gradients: BTreeMap::new(),
         unsupported_inline_sources,
