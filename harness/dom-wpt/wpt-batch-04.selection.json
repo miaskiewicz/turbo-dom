@@ -1,0 +1,38 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 8,
+  "variants": [
+    {
+      "source": "dom/nodes/moveBefore/object-crash-regression.html",
+      "url": "/dom/nodes/moveBefore/object-crash-regression.html"
+    },
+    {
+      "source": "dom/nodes/moveBefore/script-move-before.html",
+      "url": "/dom/nodes/moveBefore/script-move-before.html"
+    },
+    {
+      "source": "dom/ranges/Range-expand-shadow.tentative.html",
+      "url": "/dom/ranges/Range-expand-shadow.tentative.html"
+    },
+    {
+      "source": "dom/ranges/Range-mutations-dataChange.html",
+      "url": "/dom/ranges/Range-mutations-dataChange.html"
+    },
+    {
+      "source": "dom/xpath-evaluation-detached-nodes.html",
+      "url": "/dom/xpath-evaluation-detached-nodes.html"
+    },
+    {
+      "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+      "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html"
+    },
+    {
+      "source": "dom/events/EventListener-handleEvent.html",
+      "url": "/dom/events/EventListener-handleEvent.html"
+    },
+    {
+      "source": "dom/events/mouse-event-retarget.html",
+      "url": "/dom/events/mouse-event-retarget.html"
+    }
+  ]
+}
