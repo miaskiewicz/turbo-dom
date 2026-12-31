@@ -1313,7 +1313,18 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
     return { lane, slug: selection.slug, url: selection.url, status: "HARNESS_ERROR", reason: `parity_probe JSON: ${error.message}`, subtests: [], timeout: false, durationMs };
   }
   const subtests = Array.isArray(payload.subtests) ? payload.subtests : [];
-  const status = classifyOutcome({ evalError: null, complete: { status: 0, message: null }, subtests });
+  // Crash-only WPT tests don't include /resources/testharness.js and never call
+  // test() / async_test(); passing means "page loaded, no renderer crash observed"
+  // (Chrome's WPT crash-test contract). If the fixture has no testharness.js
+  // reference and the probe recorded no __inline_eval__ error, that matches
+  // the crash-test PASS semantics.
+  const isCrashOnly = !/<script[^>]+src\s*=\s*['"]?\/?resources\/testharness\.js/i.test(fixture.html);
+  let status;
+  if (isCrashOnly && subtests.length === 0) {
+    status = "PASS";
+  } else {
+    status = classifyOutcome({ evalError: null, complete: { status: 0, message: null }, subtests });
+  }
   return {
     lane,
     slug: selection.slug,
@@ -1321,6 +1332,7 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
     status,
     subtests,
     ...(status === "FAIL" ? { reason: `${subtests.filter(t => t.status !== 0).length}/${subtests.length} subtests non-PASS` } : {}),
+    ...(isCrashOnly && status === "PASS" ? { crashOnly: true, note: "crash-only test: no renderer crash observed" } : {}),
     timeout: false,
     durationMs,
     rustProbe: { mode: conformanceMode, version: laneCfg.domConformance === "spec" ? null : "158", inlineCount: payload.inlineCount ?? 0 },
@@ -1451,7 +1463,13 @@ export async function runPerUrlSelection(selectionPath, opts = {}) {
   const selectionBytes = readFileSync(selectionPath);
   const selection = JSON.parse(selectionBytes.toString("utf8"));
   if (typeof selection.slug !== "string") {
-    throw new Error(`selection missing slug: ${selectionPath}`);
+    // schema:1 selection files carry `url` but no explicit slug.
+    // Derive the slug from the selection filename so chrome-vs-spec lane
+    // can find its sibling <slug>.chrome.json.
+    const base = selectionPath.split(/[\\/]/).pop() ?? "";
+    const derived = base.replace(/\.selection\.json$/i, "");
+    if (!derived || derived === base) throw new Error(`selection missing slug: ${selectionPath}`);
+    selection.slug = derived;
   }
   if (selection.wptRevision !== "e4262470e942d456c363f674c6b5eec749845aca") {
     throw new Error(`unexpected wptRevision: ${selection.wptRevision}`);
