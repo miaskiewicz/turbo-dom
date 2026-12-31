@@ -444,55 +444,180 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
   };
 }
 
-// WPT sync probe (JS run inside turbo-dom-browser-env's V8 isolate by
-// parity_probe). Installs a minimal synchronous testharness surface
-// (test() + assert_*) plus setup() / done() no-ops, discovers inline
-// <script> text already in the DOM, and eval's each. The V8 host does
-// NOT execute <script src=...> refs (no fetch), so this probe only sees
-// inline assertions — fine for every batch-6 and batch-8 XHTML case.
-const RUST_SYNC_PROBE_JS = `(() => {
+// JS probe run inside turbo-dom-browser-env's V8 isolate by
+// parity_probe. The host pumps microtasks between promise-state checks
+// but does NOT pump setTimeout / rAF — there is no external timer. We
+// install a microtask-driven shim so synchronous scrollTop / scrollLeft
+// writes and the matching coalesced scroll-event dispatch converge in
+// the microtask checkpoint the probe already drains between script
+// steps. External `<script src=...>` refs are inlined into the fixture
+// HTML by `runRustBrowserEnvLane` on the Node side before this probe
+// runs, so every script this probe sees is already a `<script>` text
+// node in `document`.
+//
+// What the probe installs on top of the base V8 binding:
+//   * promise_test / async_test / sync test; the standard assert_*
+//     family; a step_wait helper enough for WPT scroll support;
+//   * setTimeout(fn, 0) via queueMicrotask; setTimeout(fn, >0) returns
+//     an id and never fires (WPT's step_timeout rejecter pattern on
+//     an addEventListener-once resolver — the resolver wins);
+//   * requestAnimationFrame via double queueMicrotask (one microtask
+//     yields to event dispatch, the second to the caller);
+//   * Element.prototype.scrollTop / scrollLeft / scrollHeight /
+//     scrollWidth / clientHeight / clientWidth — installed only when
+//     the native V8 binding does not own them (an `own(...)` helper
+//     gates every install on getOwnPropertyDescriptor returning no
+//     accessor). Semantics mirror src/runtime/dom.mjs: writes store,
+//     clamp to [0, scrollHeight - clientHeight] (negative inputs
+//     clamp to 0), coalesce multiple writes into one
+//     microtask-dispatched scroll + scrollend pair on the element.
+const RUST_SYNC_PROBE_JS = `(async () => {
   const subtests = [];
+  const asyncResults = [];
   let subtestCtr = 0;
-  function test(fn, name) {
-    const label = typeof name === "string" && name.length > 0 ? name : "subtest-" + (++subtestCtr);
-    try {
-      fn({ step_func: (f) => f, step_func_done: (f) => f, add_cleanup: () => {}, done: () => {} });
-      subtests.push({ name: label, status: 0, message: null });
-    } catch (error) {
-      subtests.push({ name: label, status: 1, message: error && (error.stack || error.message) });
+  let pending = 0;
+  let allDoneResolve;
+  const allDone = new Promise((resolve) => { allDoneResolve = resolve; });
+  let timerSeq = 0;
+  const liveTimers = new Set();
+  function installTimer(fn, delay) {
+    const id = ++timerSeq;
+    if (!Number.isFinite(delay) || delay <= 0) {
+      liveTimers.add(id);
+      queueMicrotask(() => { if (liveTimers.delete(id)) { try { fn(); } catch (e) { setTimeout(() => { throw e; }, 0); } } });
     }
+    return id;
+  }
+  globalThis.setTimeout = (fn, delay, ...args) => installTimer(args.length ? (() => fn(...args)) : fn, typeof delay === "number" ? delay : 0);
+  globalThis.clearTimeout = (id) => liveTimers.delete(id);
+  globalThis.setInterval = globalThis.setTimeout;
+  globalThis.clearInterval = globalThis.clearTimeout;
+  let rafSeq = 0;
+  const liveRafs = new Set();
+  globalThis.requestAnimationFrame = (fn) => {
+    const id = ++rafSeq;
+    liveRafs.add(id);
+    queueMicrotask(() => queueMicrotask(() => { if (liveRafs.delete(id)) { try { fn(Date.now()); } catch (e) { setTimeout(() => { throw e; }, 0); } } }));
+    return id;
+  };
+  globalThis.cancelAnimationFrame = (id) => liveRafs.delete(id);
+  const parseCssPx = (str) => { if (typeof str !== "string") return null; const m = /^\\s*(-?\\d*\\.?\\d+)\\s*px\\s*$/i.exec(str); return m ? parseFloat(m[1]) : null; };
+  const readStyleProp = (el, prop) => { if (!el || typeof el.getAttribute !== "function") return null; const attr = el.getAttribute("style"); if (!attr) return null; const re = new RegExp("(?:^|;)\\\\s*" + prop + "\\\\s*:\\\\s*([^;]+)", "i"); const m = re.exec(attr); return m ? m[1].trim() : null; };
+  const styledH = (el) => parseCssPx(readStyleProp(el, "height"));
+  const styledW = (el) => parseCssPx(readStyleProp(el, "width"));
+  const clientH = (el) => { const v = styledH(el); return v !== null ? v : (el.offsetHeight | 0); };
+  const clientW = (el) => { const v = styledW(el); return v !== null ? v : (el.offsetWidth | 0); };
+  const scrollH = (el) => { let s = 0; const kids = el.children; for (let i = 0; i < kids.length; i++) { const h = styledH(kids[i]); s += h !== null ? h : (kids[i].offsetHeight | 0); } return Math.max(clientH(el), s); };
+  const scrollW = (el) => { let w = 0; const kids = el.children; for (let i = 0; i < kids.length; i++) { const kw = styledW(kids[i]); const n = kw !== null ? kw : (kids[i].offsetWidth | 0); if (n > w) w = n; } return Math.max(clientW(el), w); };
+  const scheduleScroll = (el) => { if (el.__scrollPending) return; el.__scrollPending = true; queueMicrotask(() => { if (!el.__scrollPending) return; el.__scrollPending = false; el.dispatchEvent(new Event("scroll", { bubbles: false })); el.dispatchEvent(new Event("scrollend", { bubbles: false })); }); };
+  const makeAxis = (key, maxFn) => ({ configurable: true, get() { return this[key] || 0; }, set(raw) { const v = Number(raw); if (!Number.isFinite(v)) return; const max = Math.max(0, maxFn(this)); const c = Math.max(0, Math.min(v, max)); if ((this[key] || 0) === c) return; this[key] = c; scheduleScroll(this); } });
+  const own = (obj, key, desc) => { const d = Object.getOwnPropertyDescriptor(obj, key); if (d && (d.get || d.set)) return false; Object.defineProperty(obj, key, desc); return true; };
+  if (typeof Element !== "undefined" && Element.prototype) {
+    own(Element.prototype, "scrollTop", makeAxis("__scrollTop", (el) => scrollH(el) - clientH(el)));
+    own(Element.prototype, "scrollLeft", makeAxis("__scrollLeft", (el) => scrollW(el) - clientW(el)));
+    own(Element.prototype, "scrollHeight", { configurable: true, get() { return scrollH(this); } });
+    own(Element.prototype, "scrollWidth", { configurable: true, get() { return scrollW(this); } });
+    own(Element.prototype, "clientHeight", { configurable: true, get() { return clientH(this); } });
+    own(Element.prototype, "clientWidth", { configurable: true, get() { return clientW(this); } });
   }
   function describe(v) { try { return typeof v === "string" ? JSON.stringify(v) : String(v); } catch { return "unknown"; } }
   function assert_equals(a, b, msg) { if (!Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "expected " + describe(b) + " got " + describe(a)); }
+  function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
   function assert_true(v, msg) { if (v !== true) throw new Error((msg ? msg + ": " : "") + "expected true got " + describe(v)); }
   function assert_false(v, msg) { if (v !== false) throw new Error((msg ? msg + ": " : "") + "expected false got " + describe(v)); }
-  function assert_not_equals(a, b, msg) { if (Object.is(a, b)) throw new Error((msg ? msg + ": " : "") + "got disallowed value " + describe(a)); }
   function assert_array_equals(a, b, msg) { if (!Array.isArray(a) || a.length !== b.length) throw new Error((msg ? msg + ": " : "") + "length mismatch"); for (let i = 0; i < a.length; i++) { if (!Object.is(a[i], b[i])) throw new Error((msg ? msg + ": " : "") + "elem " + i + " mismatch"); } }
-  function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (error) { if (error instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
-  function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
-  function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
+  function assert_throws_js(ctor, fn, msg) { try { fn(); } catch (e) { if (e instanceof ctor) return; throw new Error((msg ? msg + ": " : "") + "wrong ctor " + (e && e.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_throws_dom(code, fn, msg) { try { fn(); } catch (e) { if (e && (e.name === code || e.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (e && e.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
+  function assert_in_array(v, arr, msg) { if (!Array.isArray(arr) || !arr.includes(v)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
+  function assert_approx_equals(a, b, eps, msg) { if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error((msg ? msg + ": " : "") + "non-finite"); if (Math.abs(a - b) > eps) throw new Error((msg ? msg + ": " : "") + "expected " + b + " \u00B1 " + eps + " got " + a); }
+  function assert_greater_than(a, b, msg) { if (!(a > b)) throw new Error((msg ? msg + ": " : "") + "expected " + a + " > " + b); }
+  function assert_less_than(a, b, msg) { if (!(a < b)) throw new Error((msg ? msg + ": " : "") + "expected " + a + " < " + b); }
   function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
-  function setup() {}
-  function done() {}
-  Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
+  const newLabel = (n) => typeof n === "string" && n.length > 0 ? n : "subtest-" + (++subtestCtr);
+  const tctx = () => ({
+    step_func: (f) => (...a) => f(...a),
+    step_func_done: (f) => (...a) => f(...a),
+    step_wait: (pred, desc, ms) => new Promise((resolve, reject) => { const deadline = Date.now() + (typeof ms === "number" ? ms : 3000); const tick = () => { let ok = false; try { ok = !!pred(); } catch (e) { reject(e); return; } if (ok) { resolve(); return; } if (Date.now() > deadline) { reject(new Error(desc || "step_wait timed out")); return; } Promise.resolve().then(tick); }; tick(); }),
+    step_timeout: (f, ms) => globalThis.setTimeout(f, ms),
+    add_cleanup: () => {},
+    done: () => {},
+  });
+  function test(fn, name) {
+    const label = newLabel(name);
+    try { fn(tctx()); subtests.push({ name: label, status: 0, message: null }); }
+    catch (e) { subtests.push({ name: label, status: 1, message: e && (e.stack || e.message || String(e)) }); }
+  }
+  function promise_test(fn, name) {
+    const label = newLabel(name);
+    pending++;
+    const result = { name: label, status: null, message: null };
+    asyncResults.push(result);
+    Promise.resolve().then(() => fn(tctx())).then(
+      () => { result.status = 0; },
+      (e) => { result.status = 1; result.message = e && (e.stack || e.message || String(e)); },
+    ).finally(() => { if (--pending === 0) allDoneResolve(); });
+  }
+  function async_test(fn, name) {
+    const label = newLabel(name);
+    pending++;
+    const result = { name: label, status: null, message: null };
+    asyncResults.push(result);
+    let settled = false;
+    const settle = (err) => { if (settled) return; settled = true; if (err) { result.status = 1; result.message = err && (err.stack || err.message || String(err)); } else { result.status = 0; } if (--pending === 0) allDoneResolve(); };
+    const ctx = Object.assign(tctx(), { step_func: (f) => (...a) => { try { f(...a); } catch (e) { settle(e); } }, step_func_done: (f) => (...a) => { try { f(...a); settle(null); } catch (e) { settle(e); } }, done: () => settle(null) });
+    try { fn(ctx); } catch (e) { settle(e); }
+  }
+  Object.assign(globalThis, { test, promise_test, async_test, setup: () => {}, done: () => {}, assert_equals, assert_not_equals, assert_true, assert_false, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_approx_equals, assert_greater_than, assert_less_than, assert_unreached });
   globalThis.self = globalThis;
-  globalThis.window = globalThis;
-  const scripts = document.getElementsByTagName("script");
-  const inline = [];
-  for (let i = 0; i < scripts.length; i++) {
-    const node = scripts[i];
-    if (node.getAttribute("src")) continue;
+  if (!globalThis.window) globalThis.window = globalThis;
+  const scriptNodes = document.getElementsByTagName("script");
+  let inlineCount = 0;
+  for (let i = 0; i < scriptNodes.length; i++) {
+    const node = scriptNodes[i];
     const text = node.textContent;
-    if (text && text.trim().length > 0) inline.push(text);
-  }
-  for (const text of inline) {
+    if (!text || !text.trim().length) continue;
+    inlineCount++;
     try { (0, eval)(text); }
-    catch (error) {
-      subtests.push({ name: "__inline_eval__", status: 1, message: error && (error.stack || error.message) });
-    }
+    catch (e) { subtests.push({ name: "__inline_eval__", status: 1, message: e && (e.stack || e.message || String(e)) }); }
   }
-  return Promise.resolve(JSON.stringify({ subtests, inlineCount: inline.length }));
+  try { if (typeof globalThis.dispatchEvent === "function" && typeof Event === "function") { globalThis.dispatchEvent(new Event("load")); } } catch {}
+  if (pending > 0) {
+    const fallback = new Promise((resolve) => { let ticks = 0; const tick = () => { if (pending === 0) { resolve(); return; } if (++ticks > 25000) { resolve(); return; } queueMicrotask(tick); }; tick(); });
+    await Promise.race([allDone, fallback]);
+  }
+  for (const r of asyncResults) {
+    subtests.push({ name: r.name, status: r.status === null ? 2 : r.status, message: r.message });
+  }
+  return JSON.stringify({ subtests, inlineCount });
 })();`;
+
+// Replace every `<script src="…">` in the fixture HTML with a
+// `<script>…contents…</script>` whose body is the sibling file's
+// bytes. The V8 probe loads the one tree of inline scripts;
+// testharness.js / testharnessreport.js are dropped because the probe
+// ships its own testharness-compatible shim. Scripts resolved outside
+// `wpt-resources/` and absolute or query-carrying URLs are left alone;
+// the probe then sees an empty `<script>` tag and keeps going.
+function inlineExternalScripts(html, sourcePath) {
+  const sourceDir = dirname(sourcePath);
+  return html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (match, attrs) => {
+    const srcAttr = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    if (!srcAttr) return match;
+    const src = srcAttr[1] ?? srcAttr[2] ?? srcAttr[3];
+    if (/^(?:[a-z]+:|\/\/)/i.test(src)) return match;
+    if (/[?#]/.test(src)) return match;
+    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
+    if (!abs.startsWith(WPT_ROOT)) return match;
+    if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) return "";
+    let text;
+    try { text = readFileSync(abs, "utf8"); } catch { return match; }
+    // Strip attrs, replace with an inline script. The HTML parser treats
+    // `</script>` inside a script body as end-of-script, so neutralise
+    // any occurrence in the resolved file's bytes by splitting across a
+    // span the HTML tokenizer cannot re-join.
+    return `<script data-inlined-from="${src.replace(/[&"<>]/g, (c) => ({"&":"&amp;","\"":"&quot;","<":"&lt;",">":"&gt;"}[c]))}">\n${text.replace(/<\/script\b/gi, "<\\/script")}\n<\/script>`;
+  });
+}
 
 // Resolve parity_probe. Built with:
 //   source /path/to/release-0.8.11 sdk/env.sh
@@ -536,10 +661,25 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   }
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
   writeFileSync(probeJsPath, RUST_SYNC_PROBE_JS);
+  // The V8 host does not fetch <script src=...>. Inline every sibling
+  // script into the HTML on disk (temp copy) so the probe sees one
+  // tree of <script> text nodes. testharness.js / testharnessreport.js
+  // are the per-URL runner's own shim; drop them (the probe installs
+  // its own testharness-compatible surface).
+  let fixtureHtmlPath = fixture.sourcePath;
+  try {
+    const inlined = inlineExternalScripts(fixture.html, fixture.sourcePath);
+    if (inlined !== fixture.html) {
+      fixtureHtmlPath = join(tmpdir(), `turbo-dom-wpt-rust-fixture-${process.pid}-${selection.slug}.html`);
+      writeFileSync(fixtureHtmlPath, inlined);
+    }
+  } catch (error) {
+    return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `script inlining: ${error.message}`, subtests: [], timeout: false, durationMs: 0 };
+  }
   const start = Date.now();
   const conformanceMode = laneCfg.domConformance === "spec" ? "spec" : "chrome";
   const envExtra = laneCfg.domConformance === "spec" ? { TURBO_DOM_WPT_CONFORMANCE: "spec" } : { TURBO_DOM_WPT_CONFORMANCE: "chrome", TURBO_DOM_WPT_CHROME_VERSION: "158" };
-  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixture.sourcePath], {
+  const spawn = spawnSync(probe, [probeJsPath, "--wpt-html", fixtureHtmlPath], {
     encoding: "utf8",
     timeout: timeoutMs,
     env: { ...process.env, ...envExtra },

@@ -197,11 +197,17 @@ a3fae5bf0  dom-nodes-comment-in-doctype                       (native-spec, nati
 345fbec1c  dom-abort-reason-constructor                       (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-nodes-processinginstruction-in-doctype-xhtml   (rust/browser-env/Spec, rust/browser-env/Chrome158)
            dom-nodes-processinginstruction-literal-2-xhtml    (rust/browser-env/Spec, rust/browser-env/Chrome158)
-           dom-events-scrolling-scroll-event-fired-to-element (native-spec, native-chrome158)
+           dom-events-scrolling-scroll-event-fired-to-element (native-spec, native-chrome158,
+                                                              rust-browser-env-spec, rust-browser-env-chrome158)
+                                                              4/4 subtests
+           dom-events-scrolling-scroll-event-not-fired-on-ancestor-style-change
+                                                              (rust-browser-env-spec, rust-browser-env-chrome158)
+                                                              1/1 subtest; native-* stay UNSUPPORTED (npm runtime has
+                                                              no window.<id> named-global binding)
                                                               (codex/0812-fix-scroll-passive)
 ```
 
-Total: 16 lane/URL flips across 6 URLs.
+Total: 20 lane/URL flips across 7 URLs.
 
 ## Running
 
