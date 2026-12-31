@@ -167,6 +167,43 @@ export function inlineScriptClosure(html, sourcePath) {
   return { html: out, ...info };
 }
 
+// Collect subframe HTML files that `<iframe src="...">` paths in the fixture
+// may navigate to. Scans quoted string literals across the whole HTML (its
+// own inline scripts and any script closures `inlineScriptClosure` has
+// already folded in), keeps those that end in `.html`/`.htm`/`.xhtml`,
+// resolves them via `WPT_ROOT`-aware rules identical to
+// `detectUnsupportedWithScripts` (absolute, protocol, query, fragment and
+// escape paths rejected), and reads each file's bytes. The returned map's
+// keys are the string literals EXACTLY as they appear in the fixture so
+// the probe can look up a value from `iframe.getAttribute("src")` without
+// re-implementing the WPT path resolver inside the probe (which has no
+// filesystem access). Missing files are dropped silently — the fixture's
+// pre-flight scan has already decided whether the lane can run, and a
+// broken reference just means no load event fires for that frame
+// (`parity_probe` sees about:blank, which matches Chrome's behaviour for
+// an iframe whose src 404s against a synthetic no-network backend).
+export function collectSubframeMap(html, sourcePath) {
+  const sourceDir = dirname(sourcePath);
+  const map = Object.create(null);
+  const re = /(['"])([^'"\n\r]+?\.(?:x?html?|svg))\1/gi;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    const src = match[2];
+    if (!src || src.length > 512) continue;
+    if (/^(?:[a-z]+:|\/\/)/i.test(src)) continue;
+    if (/[?#]/.test(src)) continue;
+    if (src === sourcePath) continue;
+    const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
+    if (!abs.startsWith(WPT_ROOT)) continue;
+    if (abs === sourcePath) continue;
+    if (Object.prototype.hasOwnProperty.call(map, src)) continue;
+    let text;
+    try { text = readFileSync(abs, "utf8"); } catch { continue; }
+    map[src] = text;
+  }
+  return map;
+}
+
 // Three-rule function-call-graph check. An external script only
 // triggers UNSUPPORTED when the inline body actually reaches an
 // unsupported pattern:
@@ -649,17 +686,27 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     const r = realmOf(cw);
     r.iframe = iframe;
     // Schedule the load event for the next pump tick. Run inline srcdoc
-    // scripts via contentWindow.eval() before firing load.
+    // or subframe-src scripts via contentWindow.eval() before firing load.
+    // A bare about:blank iframe (no srcdoc, no src) still fires its
+    // load — matches Chrome's synchronous "empty document" load event and
+    // keeps every pre-existing fixture that depends on that signal green.
     const srcdoc = iframe.srcdoc || iframe.getAttribute("srcdoc");
+    const rawSrc = iframe.getAttribute("src");
+    const subframeBody = (typeof rawSrc === "string" && rawSrc.length > 0 && Object.prototype.hasOwnProperty.call(__SUBFRAME_MAP__, rawSrc))
+      ? __SUBFRAME_MAP__[rawSrc]
+      : null;
     setTimeout(() => {
       if (r.detached) return;
-      if (typeof srcdoc === "string" && srcdoc.length > 0) {
+      const body = (typeof srcdoc === "string" && srcdoc.length > 0)
+        ? srcdoc
+        : (typeof subframeBody === "string" ? subframeBody : null);
+      if (body !== null) {
         const re = /<script\\b[^>]*>([\\s\\S]*?)<\\/script\\s*>/gi;
         let match;
-        while ((match = re.exec(srcdoc)) !== null) {
-          const body = match[1];
-          if (body && body.trim().length > 0) {
-            try { cw.eval(body); } catch (err) { /* let the error event route elsewhere */ }
+        while ((match = re.exec(body)) !== null) {
+          const scriptBody = match[1];
+          if (scriptBody && scriptBody.trim().length > 0) {
+            try { cw.eval(scriptBody); } catch (err) { /* let the error event route elsewhere */ }
           }
         }
       }
@@ -1018,7 +1065,17 @@ function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
   }
   const probeHtml = xmlContentType ? fixture.html : synthHtml;
   const needsAsync = /\basync_test\s*\(|\bpromise_test\s*\(|\bstep_timeout\s*\(|\bcontentWindow\b|\bAbortSignal\.timeout\s*\(|\bself\.\w|\bGLOBAL\b/.test(probeHtml);
-  const probeSource = needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS;
+  // Pre-scan the HTML (after script closure inlining, so inlined helpers
+  // that reference subframe paths are covered) for `<iframe src="...">`
+  // candidates. The async probe reads `__SUBFRAME_MAP__` from its enclosing
+  // scope — the map is a `const` declared in the prelude we prepend below,
+  // keyed by the exact string literal `iframe.getAttribute("src")` returns.
+  // The sync probe never touches `__SUBFRAME_MAP__` but we prepend the same
+  // prelude unconditionally so the two probe surfaces stay symmetric and a
+  // later lane that upgrades a slug from sync -> async keeps working.
+  const subframeMap = xmlContentType ? {} : collectSubframeMap(synthHtml, fixture.sourcePath);
+  const subframePrelude = `const __SUBFRAME_MAP__ = ${JSON.stringify(subframeMap)};\n`;
+  const probeSource = subframePrelude + (needsAsync ? RUST_ASYNC_PROBE_JS : RUST_SYNC_PROBE_JS);
   const probeJsPath = join(tmpdir(), `turbo-dom-wpt-rust-probe-${process.pid}.js`);
   writeFileSync(probeJsPath, probeSource);
   const start = Date.now();
