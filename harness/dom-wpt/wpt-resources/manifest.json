@@ -73,6 +73,70 @@
       "sha256MatchesPlan": true
     },
     {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-iframe.html",
+      "gitBlob": "68b288f24d8aaf1384495f63db57a1892d2bcbf8",
+      "sha256": "eb3b558ea48361be0c441db5c2035f2732a9029cb500db02da0ae7ade614eb52",
+      "bytes": 3226,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-script-and-style.html",
+      "gitBlob": "048af0421cbf9168e52b44e2a7232235ab9e5936",
+      "sha256": "b210beac91377733aa766cb0a04c67f28e47511109f48c6aba0b9edab4382fd5",
+      "bytes": 4339,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-script-in-script.html",
+      "gitBlob": "39c439332366816dc8b6b7dce3873648dde26a6c",
+      "sha256": "d5d2ba0531a29b92ed91c891d0f50d42bab9b42e854241e6332d2cc18788aefe",
+      "bytes": 1980,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-script-with-mutation-observer-takeRecords.html",
+      "gitBlob": "33598e640821086bb4ade5a381f161cf7a3aebe9",
+      "sha256": "d1417b29e5dba2eab654d19ecf1d0bf326516bca0c2095af4b7926cde627b7f6",
+      "bytes": 849,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-text-and-script-in-style.html",
+      "gitBlob": "850af680a0d2cfa1e25ef9f12fe42a8863f83221",
+      "sha256": "5b46048e09dac37fe868f577197c3a5e06f445c41163c387e7fa6b5102975fd8",
+      "bytes": 974,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-text-in-script.html",
+      "gitBlob": "4d6543695cf1ef7f3a76efb9fb80a375328c4c0f",
+      "sha256": "e55fa442d1d1b5cfe7e28dc900e14ed3669897cebbdc1524a90f16abfe9364af",
+      "bytes": 892,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-three-scripts-from-fragment.html",
+      "gitBlob": "a7b7405b64b794dc6981d2ce7977d7c27e7deb74",
+      "sha256": "1a65764b6bf9ed404d13de2b7ca43d969e659af9f644309784898f42e23f0e34",
+      "bytes": 817,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-three-scripts.html",
+      "gitBlob": "6ffa35515e765b0a34f4a7656bd2ea55badf44aa",
+      "sha256": "8fd5a30993d5a5642c1e730e7d469d5381885f1906021a8d8d198deb8b77e2c3",
+      "bytes": 804,
+      "blobMatchesPlan": true,
+      "sha256MatchesPlan": true
+    },
+    {
       "path": "dom/nodes/mutationobservers.js",
       "gitBlob": "a95529ab39cdcbc19c627d1b1dc998ac426c5e9b",
       "sha256": "b6ef8b6ca6262cbc2ad8562fdabbf91ec723f30e2b19cf95b159e038e8052e48",
