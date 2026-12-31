@@ -349,7 +349,18 @@ pub(super) fn call_listener<'s>(
                 None => None,
             }
         };
-        // A terminated listener ends the dispatch: hand the caught termination back.
+        // A terminated listener ends the dispatch: hand the caught termination
+        // back. A native FunctionCallback that called TerminateExecution without
+        // running any further JS inside the call leaves the terminate request
+        // un-propagated — has_terminated() / is_execution_terminating() stay
+        // false until some JS actually runs and the interrupt handler surfaces
+        // the termination (turbo-dom#680). Force that surfacing now so a
+        // watchdog listener that terminates stops the dispatch deterministically,
+        // matching the behaviour when a JS listener calls __terminate().
+        if !scope.has_terminated() && !scope.is_execution_terminating() {
+            let empty = v8::String::empty(scope);
+            v8::Script::compile(scope, empty, None).and_then(|script| script.run(scope));
+        }
         if scope.has_terminated() {
             scope.rethrow();
             return Called::Terminated;
