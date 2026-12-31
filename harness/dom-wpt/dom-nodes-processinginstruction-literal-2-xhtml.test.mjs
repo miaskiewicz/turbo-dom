@@ -20,6 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { runPerUrlSelection } from "./per-url-runner.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SLUG = "dom-nodes-processinginstruction-literal-2-xhtml";
@@ -70,4 +71,32 @@ test(`${SLUG} chrome.json records the Chrome 158 outcome`, () => {
     ["CAPTURED", "DEFERRED", "ERROR"].includes(chrome.status),
     `chrome.json status ${chrome.status} unexpected`,
   );
+});
+
+const RUNNER_LANES = ["npm/native/spec", "npm/native/chrome-158", "rust/browser-env/Spec", "rust/browser-env/Chrome158"];
+for (const lane of RUNNER_LANES) {
+  test(`${SLUG} ${lane} runner result matches baseline`, { timeout: 20000 }, async () => {
+    const base = read("baseline.json");
+    const entry = base.lanes[lane];
+    assert.ok(entry, `baseline must carry ${lane}`);
+    const expected = String(entry.status ?? "").toUpperCase();
+    assert.ok(["PASS", "FAIL", "UNSUPPORTED"].includes(expected), `baseline status must be PASS/FAIL/UNSUPPORTED; got ${JSON.stringify(entry)}`);
+    const result = await runPerUrlSelection(join(HERE, `${SLUG}.selection.json`), { lane, timeoutMs: 8000 });
+    const observed = result.status === "PASS" ? "PASS" : result.status === "FAIL" ? "FAIL" : "UNSUPPORTED";
+    assert.equal(observed, expected, `${lane}: baseline ${expected} -> runner ${result.status}${result.reason ? ` (${result.reason})` : ""}; subtests=${result.subtests.length}`);
+    if (expected === "PASS") {
+      assert.ok(result.subtests.length > 0 && result.subtests.every((t) => t.status === 0), `PASS baseline expects every subtest status === 0; got ${JSON.stringify(result.subtests)}`);
+    }
+  });
+}
+
+test(`${SLUG} unexecuted lanes (wasm, chrome-158-oracle) keep their baseline status`, () => {
+  const base = read("baseline.json");
+  for (const lane of ["npm/wasm/spec", "npm/wasm/chrome-158"]) {
+    assert.ok(base.lanes[lane], `baseline must carry ${lane}`);
+    assert.equal(base.lanes[lane].status, "UNSUPPORTED", `${lane} has no runner; must stay UNSUPPORTED`);
+  }
+  const oracle = base.lanes["chrome-158-oracle"];
+  assert.ok(oracle, "chrome-158-oracle lane present");
+  assert.ok(["PASS", "FAIL", "DEFERRED"].includes(oracle.status), `chrome-158-oracle status must be PASS/FAIL/DEFERRED; got ${JSON.stringify(oracle)}`);
 });
