@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 30,
+  "url": "/dom/events/no-focus-events-at-clicking-editable-content-in-link.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Pointer driving of a click on contenteditable content inside an <a>; needs WPT testdriver + testdriver-actions to synthesize the click and observe that no focus events fire. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    }
+  }
+}
