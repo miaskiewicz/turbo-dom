@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Node-cloneNode-on-inactive-document-crash.html",
+  "source": "dom/nodes/Node-cloneNode-on-inactive-document-crash.html",
+  "sourceGitBlob": "cbd7a1e6a500e5671c1e0a71c5dcb963cab727ba",
+  "sourceSha256": "10e1310b8b64ea1467083497f4ae91b491191661e60b6e91c3d934880b728393",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/Node-cloneNode-on-inactive-document-crash.html",
+  "kind": "crash",
+  "hostGroups": [
+    "crash-regression",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/Node-cloneNode-on-inactive-document-crash.html",
+      "gitBlob": "cbd7a1e6a500e5671c1e0a71c5dcb963cab727ba",
+      "sha256": "10e1310b8b64ea1467083497f4ae91b491191661e60b6e91c3d934880b728393"
+    }
+  ]
+}

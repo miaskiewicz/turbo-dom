@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/remove-and-adopt-thcrash.html",
+  "source": "dom/nodes/remove-and-adopt-thcrash.html",
+  "sourceGitBlob": "d37015ec9f923bfc74319631723defa0b222654d",
+  "sourceSha256": "53a8e03237e37d8c8da77f6c2d075c20644298d00cb657db1ff0fcf96bff8450",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/remove-and-adopt-thcrash.html",
+  "kind": "harness",
+  "hostGroups": [
+    "crash-regression",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/remove-and-adopt-thcrash.html",
+      "gitBlob": "d37015ec9f923bfc74319631723defa0b222654d",
+      "sha256": "53a8e03237e37d8c8da77f6c2d075c20644298d00cb657db1ff0fcf96bff8450"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

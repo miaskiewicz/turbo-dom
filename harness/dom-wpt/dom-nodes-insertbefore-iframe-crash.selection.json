@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/insertBefore-iframe-crash.html",
+  "source": "dom/nodes/insertBefore-iframe-crash.html",
+  "sourceGitBlob": "0effea617a2798a158d41864234ba6f4d4b0da72",
+  "sourceSha256": "b4f65ac8ff6fa5ea977882bc5273dbd4a2366b9ab8ffe35bb59ab19e734dda0f",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/insertBefore-iframe-crash.html",
+  "kind": "crash",
+  "hostGroups": [
+    "crash-regression",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/insertBefore-iframe-crash.html",
+      "gitBlob": "0effea617a2798a158d41864234ba6f4d4b0da72",
+      "sha256": "b4f65ac8ff6fa5ea977882bc5273dbd4a2366b9ab8ffe35bb59ab19e734dda0f"
+    }
+  ]
+}

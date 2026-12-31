@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "url": "/dom/nodes/replaceWith-document-element-crash.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "role": "independent unmodified original control, not a strict Chrome mode",
+  "captured": true,
+  "status": "PASS",
+  "sourceProbe": "scripts/dom-wpt-batch-15-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-15.chrome158.json",
+  "note": "crash-only test: pass = page loaded, no renderer crash observed"
+}

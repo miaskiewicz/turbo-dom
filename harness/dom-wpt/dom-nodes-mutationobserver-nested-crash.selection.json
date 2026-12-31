@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/MutationObserver-nested-crash.html",
+  "source": "dom/nodes/MutationObserver-nested-crash.html",
+  "sourceGitBlob": "0648c2037c8b2602ac77abde62f60793f0855a45",
+  "sourceSha256": "d3cebb784d92acc104de2344b5e1bb8a44fac3ca79a7dbd7e097e8965155768e",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/MutationObserver-nested-crash.html",
+  "kind": "crash",
+  "hostGroups": [
+    "crash-regression",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/MutationObserver-nested-crash.html",
+      "gitBlob": "0648c2037c8b2602ac77abde62f60793f0855a45",
+      "sha256": "d3cebb784d92acc104de2344b5e1bb8a44fac3ca79a7dbd7e097e8965155768e"
+    }
+  ]
+}
