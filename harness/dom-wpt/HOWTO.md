@@ -86,19 +86,25 @@ runner).
 ## Run the dom-401 + dom-next50 aggregated battery
 
 ```bash
-# Chrome 158 oracle lane
+# Pins used by battery-run.mjs
+export CHROME_EXECUTABLE="/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+export PLAYWRIGHT_CORE=/Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core
+export PARITY_PROBE="$(pwd)/target/release/examples/parity_probe"
+
+# Chrome 158 oracle lane (needs --chrome + --playwright)
 node harness/dom-wpt/battery-run.mjs \
   --execute --wpt "$WPT_ROOT" --engine chrome \
+  --chrome "$CHROME_EXECUTABLE" --playwright "$PLAYWRIGHT_CORE" \
   --scope dom --journal /tmp/dom-401-chrome.ndjson
 
-# Rust browser-env, both conformance modes
+# Rust browser-env, both conformance modes (needs --probe = parity_probe path)
 node harness/dom-wpt/battery-run.mjs \
-  --execute --wpt "$WPT_ROOT" --engine browserEnv \
+  --execute --wpt "$WPT_ROOT" --engine browserEnv --probe "$PARITY_PROBE" \
   --dom-conformance chrome --chrome-version 158 \
   --scope dom --journal /tmp/dom-401-rust-chrome.ndjson
 
 node harness/dom-wpt/battery-run.mjs \
-  --execute --wpt "$WPT_ROOT" --engine browserEnv \
+  --execute --wpt "$WPT_ROOT" --engine browserEnv --probe "$PARITY_PROBE" \
   --dom-conformance spec \
   --scope dom --journal /tmp/dom-401-rust-spec.ndjson
 
