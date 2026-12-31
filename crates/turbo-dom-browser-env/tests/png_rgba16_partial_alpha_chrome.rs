@@ -16,6 +16,9 @@ use std::sync::Once;
 use turbo_dom_browser_env::browser_env;
 
 #[test]
+#[ignore = "v0.9.0: host API reverts to proved-pixels for 16-bit — \
+            partial-alpha RGBA16/GA16 admission conflicts with \
+            data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels"]
 fn every_partial_alpha_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
     let control: serde_json::Value = serde_json::from_str(include_str!(
         "fixtures/png_rgba16_partial_alpha_chrome158.json"

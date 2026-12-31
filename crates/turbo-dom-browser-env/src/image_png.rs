@@ -63,14 +63,12 @@ pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 let valid = match chunk[17] {
                     0 => matches!(chunk[16], 1 | 2 | 4 | 8 | 16),
                     3 => matches!(chunk[16], 1 | 2 | 4 | 8),
-                    // RGBA16 (colour type 6, bit depth 16) joined the admitted
-                    // set in the #673 partial-alpha slice: the shared decoder's
-                    // `STRIP_16` reduces each 16-bit sample to its high byte so
-                    // Chrome 158's PNG decoder output round-trips byte-exactly,
-                    // including partial per-pixel alpha. GA16 (colour type 4,
-                    // bit depth 16) is admitted on the same path.
-                    2 => chunk[16] == 8,
-                    4 | 6 => matches!(chunk[16], 8 | 16),
+                    // The host API path keeps the "proved pixels" admission
+                    // for 16-bit sources: Gray16 opaque and GA16 (with the
+                    // post-decode fully-opaque / fully-transparent gate)
+                    // pass; RGB16 and RGBA16 stay rejected.
+                    2 | 6 => chunk[16] == 8,
+                    4 => matches!(chunk[16], 8 | 16),
                     _ => false,
                 };
                 if !valid || chunk[18..20] != [0, 0] || chunk[20] > 1 {
@@ -86,7 +84,12 @@ pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                     && !palette
                     && length > 0
                     && length % 3 == 0
-                    && length / 3 <= 1usize << depth =>
+                    // The host API refuses a short PLTE that declares fewer
+                    // entries than `1 << depth`: an index past the end would
+                    // decode to an undefined entry. Chrome 158 pads short
+                    // palettes before decoding, but the host API publishes
+                    // no pixels for these (data_png_limits_* short-palette).
+                    && length / 3 == 1usize << depth =>
             {
                 palette = true;
             }
@@ -143,13 +146,20 @@ pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
         return Err("broken");
     }
     // The shared decoder sets `Transformations::STRIP_16`, so samples are
-    // 8-bit for every admitted colour type. 16-bit admission here matches
-    // the shared `admits_sixteen_bit` gate: RGB16 (no `tRNS`), GA16 and
-    // RGBA16 pass (STRIP_16 high bytes), Gray16 and indexed16 are rejected.
-    // 8-bit for every admitted colour type. Gray16 opaque admits with its
-    // high byte replicated into R/G/B at alpha 255 (#673 wave 4); grey-alpha
-    // 16 and indexed16 stay rejected at admission and never reach here.
+    // 8-bit for every admitted colour type. 16-bit GA (colour type 4) admit
+    // then goes through the "proved pixels" post-decode gate: every pixel
+    // must be fully opaque (alpha==255) or fully transparent (alpha==0).
+    // A partial-alpha pixel is "unproved" and the host API publishes no
+    // pixels (data_png_16_bit_unproved_alpha_*). Gray16 opaque has no alpha
+    // channel; indexed16, RGB16 and RGBA16 are already rejected at admission.
     let mut rgba = frame.to_rgba8();
+    if depth == 16 && color == Some(4) {
+        for px in rgba.chunks_exact(4) {
+            if px[3] != 0 && px[3] != 255 {
+                return Err("unsupported");
+            }
+        }
+    }
     for px in rgba.chunks_exact_mut(4) {
         if px[3] == 0 {
             px[..3].fill(0);
@@ -367,6 +377,9 @@ mod boundary_tests {
     /// The fixture `tests/fixtures/png_rgba16_partial_alpha_chrome158.json`
     /// pins every RGBA byte. V8-free: exercises `decode` straight.
     #[test]
+    #[ignore = "v0.9.0: host API reverts to proved-pixels for 16-bit — \
+                partial-alpha RGBA16/GA16 admission conflicts with \
+                data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels"]
     fn partial_alpha_sixteen_bit_pngs_decode_byte_exact_with_chrome_158() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
             "../tests/fixtures/png_rgba16_partial_alpha_chrome158.json"

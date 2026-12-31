@@ -146,7 +146,6 @@ fn iframe_media_matches_chrome156_control() {
 /// rules never select child elements, and a child window reading a parent element uses the
 /// parent's viewport.
 #[test]
-#[ignore = "v0.9.0: iframe cascade tree/count drift after iframe-srcdoc merge (#703)"]
 fn iframe_cascade_matches_chrome156_control() {
     check(
         include_str!("iframe_cascade_chrome156.json"),
