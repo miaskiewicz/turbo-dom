@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-top-level-xml-document-ingress",
       "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
     }
   },
   "chromeOracleVerdict": "PASS",

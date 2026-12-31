@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
       "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "subtests": 1,
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "subtests": 1,
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
     }
   },
   "chromeOracleVerdict": "FAIL",

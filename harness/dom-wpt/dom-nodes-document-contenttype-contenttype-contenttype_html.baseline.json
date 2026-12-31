@@ -23,6 +23,14 @@
       "status": "UNSUPPORTED",
       "reason": "V8+rtdom host provides frame_census_host.navigate(Origin) and auxiliary context navigation descriptors only; no HTTP fetcher, no MIME-typed iframe response, so Document.contentType mirrors a parse-time constant.",
       "subtests": []
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS (fixture closure resolved + real WPT testharness.js inlined)."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome TURBO_DOM_WPT_CHROME_VERSION=158."
     }
   }
 }

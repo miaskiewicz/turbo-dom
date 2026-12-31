@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-movebefore-dom-atomic-move",
       "hostGapExplanation": "The WPT test exercises moveBefore() with CSS container-type: size and size container queries, asserting that moved elements pick up / drop container matching across the atomic move. turbo-dom does not implement moveBefore() nor size container queries, so nothing in a turbo-dom lane observes the invalidation sequence. Oracle captures real Chrome 158 behaviour."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "subtests": 1,
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "subtests": 1,
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
     }
   },
   "chromeOracleVerdict": "PASS",

@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-cross-realm-iframe-objects",
       "hostGapExplanation": "Uses a same-origin iframe whose window.Object / window.Proxy / window.TypeError are needed to construct a cross-realm NodeFilter and to assert_throws_js against the iframe's TypeError. The npm runtime has no iframe contentWindow or realm host; turbo-dom-browser-env exposes a single V8 realm per document, not a per-iframe child realm."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "subtests": 5,
+      "note": "0/5 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 5 FAIL. 5/5 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "subtests": 5,
+      "note": "0/5 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 5 FAIL."
     }
   },
   "chromeOracleVerdict": "PASS",

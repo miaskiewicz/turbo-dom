@@ -1,29 +1,39 @@
 {
-	"url": "/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html",
-	"slug": "dom-events-scrolling-scroll-events-fired-once-per-frame-across-display-none",
-	"wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
-	"lanes": {
-		"native-spec": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		},
-		"native-chrome158": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		},
-		"wasm-spec": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		},
-		"wasm-chrome158": {
-			"verdict": "UNSUPPORTED",
-			"hostGap": "host-gap/no-scroll-event-dispatch",
-			"hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
-		}
-	},
-	"chromeOracleVerdict": "PASS",
-	"xfailInOracle": false
+  "url": "/dom/events/scrolling/scroll-events-fired-once-per-frame-across-display-none.html",
+  "slug": "dom-events-scrolling-scroll-events-fired-once-per-frame-across-display-none",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "The npm runtime and turbo-dom's rtdom neither scroll nor dispatch scroll/scrollend events: there is no scroll port, no run-the-scroll-steps hook on the per-document scheduler, and no iframe contentWindow or cross-origin realm. A spec scroll test exercising Element.scrollTop / Window.scrollX / display:none scroll-persistence / testdriver wheel actions / cross-origin iframe scroll can never produce the observable scroll / scrollend / resize events the subtests wait on."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "subtests": 2,
+      "note": "0/2 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 2 FAIL. 2/2 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "subtests": 2,
+      "note": "0/2 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 2 FAIL."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
 }

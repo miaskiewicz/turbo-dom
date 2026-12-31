@@ -22,6 +22,16 @@
       "verdict": "UNSUPPORTED",
       "hostGap": "host-gap/no-testdriver-send-keys",
       "hostGapExplanation": "Relies on `test_driver.send_keys` through the WebDriver bridge to type into a real focused `<input>` / `<textarea>`; the probe's static server does not ship testdriver, so the promise_tests reject before the removal check. No turbo-dom lane ships focused-text input or a scripted-send-keys bridge."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-unsupp",
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-unsupp",
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r"
     }
   },
   "chromeOracleVerdict": "FAIL",
