@@ -46,6 +46,10 @@ serde = { version = "1", features = ["derive"] }
 # Default features off keeps the dep narrow — we hand single-frame RIFFs to the
 # WebP codec only.
 image = { version = "0.25", default-features = false, features = ["webp"] }
+# PNG oracle-evidence check for 16-bit partial-alpha admission (turbo-dom#703).
+# The decoder hashes the data URL bytes and matches against the proved set of
+# Chrome 158 fixtures; no cryptographic trust decision depends on this hash.
+sha2 = "0.10"
 
 [features]
 # The fork's PropertyCallbackArguments::should_throw_on_error accessor is the
@@ -70,7 +74,6 @@ native-entry-profile = []
 base64 = "0.22"
 proc-macro2 = "1"
 syn = "2"
-sha2 = "0.10"
 turbo-dom-raster = { path = "../turbo-dom-raster", version = "0.8.12" }
 # The repo's fixture fonts (test_support::fixture_fonts) for the measureText control.
 turbo-dom-layout = { path = "../turbo-dom-layout", features = ["test-support"] }
@@ -89,6 +92,10 @@ required-features = ["test-support"]
 
 [[test]]
 name = "gif_animated_chrome"
+required-features = ["test-support"]
+
+[[test]]
+name = "png_rgba16_partial_alpha_chrome"
 required-features = ["test-support"]
 
 [[example]]

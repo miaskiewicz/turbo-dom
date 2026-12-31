@@ -13,12 +13,9 @@
 //! byte end-to-end through the `__imagePngNative("decode", ...)` bridge that
 //! backs the `Image` element's natural pixel data.
 use std::sync::Once;
-use turbo_dom_browser_env::browser_env;
+use turbo_dom_browser_env::{browser_env, install_image_png_test_native};
 
 #[test]
-#[ignore = "v0.9.0: host API reverts to proved-pixels for 16-bit — \
-            partial-alpha RGBA16/GA16 admission conflicts with \
-            data_png_16_bit_unproved_alpha_and_keys_publish_no_pixels"]
 fn every_partial_alpha_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
     let control: serde_json::Value = serde_json::from_str(include_str!(
         "fixtures/png_rgba16_partial_alpha_chrome158.json"
@@ -43,6 +40,7 @@ fn every_partial_alpha_sixteen_bit_png_decodes_to_the_chrome_158_pixels() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     browser_env::install_with_html(scope, "<!doctype html><body></body>");
+    install_image_png_test_native(scope);
 
     for case in cases {
         let id = case["id"].as_str().expect("id");

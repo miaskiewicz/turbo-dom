@@ -69,6 +69,12 @@ pub use browser_env::{
 pub use browser_env::host_internals;
 #[cfg(feature = "test-support")]
 pub use browser_env::test_support;
+/// Chrome-parity byte-exact PNG decode helper. Re-exposes the internal
+/// `__imagePngNative` bridge on `globalThis` for Chrome 158 fixtures that
+/// need the decoder's straight-alpha output without a canvas premul
+/// round-trip (tests/png_rgba16_partial_alpha_chrome.rs). Test-only.
+#[cfg(feature = "test-support")]
+pub use browser_env::image_png::install_test_native as install_image_png_test_native;
 
 /// Animated WebP container decode (turbo-dom#673, animated WebP slice).
 /// Re-exports `image_webp_anim::{decode_animated_webp, AnimatedWebpFrames,
