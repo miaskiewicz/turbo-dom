@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-namespaced-attribute-mutations.selection",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/namespaced-attribute-mutations.html",
+  "source": "dom/nodes/namespaced-attribute-mutations.html",
+  "pinnedResources": [
+    {
+      "path": "dom/nodes/namespaced-attribute-mutations.html",
+      "gitBlob": "63bea53a1e9236f68730640323ce1f21d7d57539",
+      "sha256": "7e17c2807c01b7131dc3940d7548b5aac1f04cb89e9fec3f1d6ebc9c87bde264",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/nodes/namespaced-attribute-mutations.html",
+      "bytes": 4986
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharness.js",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharnessreport.js",
+      "bytes": 1231
+    }
+  ]
+}

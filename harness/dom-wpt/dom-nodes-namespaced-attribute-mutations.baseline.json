@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-namespaced-attribute-mutations.baseline",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/namespaced-attribute-mutations.html",
+  "source": "dom/nodes/namespaced-attribute-mutations.html",
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime lacks the inline-style attribute live binding to the namespaced-attribute cache: setAttributeNS(null, 'style', ...) + element.style.color reads need HTMLElement.style wired through the null-namespace attribute branch; setAttributeNodeNS and createAttributeNS(namespace, name) are not implemented, and the shadow DOM slot-name namespace check needed by the trailing subtest requires the host/slot fast paths to read the null-namespace 'slot' attribute only. Lane cannot execute until these runtime surfaces land."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Same npm-native runtime gap as npm/native/spec; selecting the chrome-158 oracle contract does not change which runtime capabilities execute the test."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "The wasm parser binding feeds the same src/runtime surfaces; namespaced attribute mutation, setAttributeNodeNS, createAttributeNS and the inline-style null-namespace live binding are unimplemented regardless of the parser lane."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Same npm/wasm runtime gap; oracle contract selection does not supply the missing namespaced-attribute surfaces."
+    },
+    "rust/browser-env/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "crates/turbo-dom-browser-env binds the rtdom tree to V8 Element but does not expose setAttributeNodeNS or createAttributeNS on the Element/Document V8 prototypes, and the HTMLElement.style getter returns a CSSStyleDeclaration that is not live-bound to a null-namespace 'style' attribute changed via setAttributeNS; the shadow-DOM slot-name assignment also reads only the null-namespace 'slot' attribute via rtdom. Lane cannot execute until these V8 bindings and slot/attr paths land."
+    },
+    "rust/browser-env/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Same rust/browser-env runtime gap as rust/browser-env/spec; the Chrome 158 oracle contract records what browsers do, not what the host supports."
+    }
+  },
+  "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",
+  "chrome158OracleRef": "dom-nodes-namespaced-attribute-mutations.chrome.json"
+}
