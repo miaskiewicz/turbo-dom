@@ -7401,11 +7401,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       if(createdNativeFrame)__ns.seedNativeFrameLocation(childDoc,frameMembers.location);
       if(nativeFrame){
-        // `length` is an own getter installed by window_interface.js on every native realm's window
-        // (Chrome 158 WindowProxy `length`), so Object.assign-copying `length: 0` would hit a
-        // getter-only property in strict mode and throw. The native realm's own getter reads the
-        // iframe count from its own document, which is what we want.
-        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent','length'];
+        // 'frames' comes from the child context's own installWindowSelfReferences (= childWin);
+        // overwriting it with [] breaks cross-realm `parent.frames[n]` and `childWin[n]` lookup
+        // through the WindowProperties indexed interceptor.
+        var nativeMembers = ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent','frames'];
         for (var memberIndex = 0; memberIndex < nativeMembers.length; memberIndex++) delete frameMembers[nativeMembers[memberIndex]];
       }
       $O.assign(childWin,frameMembers);
@@ -7436,7 +7435,14 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         },
         location: { origin: parentOrigin, href: (parentWin.location && parentWin.location.href) || '' },
       };
-      childWin.parent = parentView; childWin.top = parentView;
+      // Same-origin child (no src / about:blank / matching origin): parent is the real
+      // parent WindowProxy so cross-realm script in the child can traverse parent.frames /
+      // top.frames. Chrome 158 §7.6.1 — the parent/top slots are the parent/top navigable's
+      // active WindowProxy; same-origin access reaches the real realm. Cross-origin frames
+      // keep the limited postMessage facade.
+      var sameOriginFrame = srcAttr == null || srcAttr === '' || srcAttr === 'about:blank' || childOrigin === parentOrigin;
+      childWin.parent = sameOriginFrame ? parentWin : parentView;
+      childWin.top = sameOriginFrame ? (parentWin.top || parentWin) : parentView;
       if (nativeFrame) $def(childWin, 'frameElement', { __proto__: null, configurable: true, get: function(){ return frameElementNative(childDoc); } });
       else childWin.frameElement = hostEl || null;
       if (hostEl && generation != null && !sameFrameGeneration(frameGeneration(hostEl), generation)) return null;
