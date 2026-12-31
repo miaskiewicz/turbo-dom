@@ -1,0 +1,962 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.chrome158.v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "recordedAt": "2026-12-31T00:53:56.243Z",
+  "server": {
+    "origin": "http://127.0.0.1:52972",
+    "root": "/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/exciting-shaw-ff3540/harness/dom-wpt/wpt-resources"
+  },
+  "captures": [
+    {
+      "url": "/dom/nodes/ProcessingInstruction-in-doctype.xhtml",
+      "status": "CAPTURED",
+      "result": {
+        "harness_status": {
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        "tests": [
+          {
+            "name": "XML: Processing instruction in doctype internal subset",
+            "status": 1,
+            "message": "assert_equals: expected DocumentType node but got ProcessingInstruction node with target \"x\" and data \"y\"",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/nodes/ProcessingInstruction-in-doctype.xhtml:10:9)\n    at Test.step (http://127.0.0.1:52972/resources/testharness.js:2869:25)\n    at test (http://127.0.0.1:52972/resources/testharness.js:633:30)\n    at http://127.0.0.1:52972/dom/nodes/ProcessingInstruction-in-doctype.xhtml:9:7"
+          }
+        ]
+      },
+      "consoleLog": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/nodes/ProcessingInstruction-literal-2.xhtml",
+      "status": "CAPTURED",
+      "result": {
+        "timeout": true
+      },
+      "consoleLog": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/abort/abort-signal-timeout.html",
+      "status": "CAPTURED",
+      "result": {
+        "harness_status": {
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        "tests": [
+          {
+            "name": "Signal returned by AbortSignal.timeout() is not aborted after frame detach",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      },
+      "consoleLog": [],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/abort/reason-constructor.html",
+      "status": "CAPTURED",
+      "result": {
+        "harness_status": {
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        "tests": [
+          {
+            "name": "AbortSignal.reason.constructor should be from iframe",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      },
+      "consoleLog": [],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/events/Event-dispatch-single-activation-behavior.html",
+      "status": "CAPTURED",
+      "result": {
+        "harness_status": {
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        "tests": [
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=checkbox></INPUT> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <INPUT type=radio></INPUT> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=submit></INPUT></FORM> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=image></INPUT></FORM> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><INPUT type=reset></INPUT></FORM> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=submit></BUTTON></FORM> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <FORM><BUTTON type=reset></BUTTON></FORM> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <A></A> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <AREA></AREA> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <DETAILS><SUMMARY></SUMMARY></DETAILS> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <A></A>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <AREA></AREA>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL> of parent <LABEL><BUTTON type=button></BUTTON></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <INPUT type=checkbox></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <INPUT type=radio></INPUT>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <FORM><INPUT type=submit></INPUT></FORM>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [Element node <form onsubmit=\"activated(this); return false\" class=\"act...] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <FORM><INPUT type=image></INPUT></FORM>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [Element node <form onsubmit=\"activated(this); return false\" class=\"act...] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <FORM><INPUT type=reset></INPUT></FORM>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [Element node <form onreset=\"activated(this)\" class=\"activates test125\"...] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <FORM><BUTTON type=submit></BUTTON></FORM>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [Element node <form onsubmit=\"activated(this); return false\" class=\"act...] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <FORM><BUTTON type=reset></BUTTON></FORM>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [Element node <form onreset=\"activated(this)\" class=\"activates test127\"...] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <A></A>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [\"http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html#test128_link\"] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <AREA></AREA>, only child should be activated.",
+            "status": 1,
+            "message": "assert_array_equals: lengths differ, expected array [] length 0, got [\"http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html#test129_link\"] length 1",
+            "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/events/Event-dispatch-single-activation-behavior.html:160:9)"
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <DETAILS><SUMMARY></SUMMARY></DETAILS>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "When clicking child <LABEL><BUTTON type=button></BUTTON></LABEL> of parent <LABEL><INPUT type=checkbox></INPUT><SPAN></SPAN></LABEL>, only child should be activated.",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      },
+      "consoleLog": [],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/events/Event-dispatch-throwing-multiple-globals.html",
+      "status": "CAPTURED",
+      "result": {
+        "harness_status": {
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        "tests": [
+          {
+            "name": "exception thrown in event listener function should result in error event on listener's global",
+            "status": 0,
+            "message": null,
+            "stack": null
+          },
+          {
+            "name": "exception thrown in event listener interface object should result in error event on listener's global",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      },
+      "consoleLog": [],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/events/Event-timestamp-cross-realm-getter.html",
+      "status": "CAPTURED",
+      "result": {
+        "harness_status": {
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        "tests": [
+          {
+            "name": "event.timeStamp is initialized using event's relevant global object",
+            "status": 0,
+            "message": null,
+            "stack": null
+          }
+        ]
+      },
+      "consoleLog": [],
+      "pageErrors": []
+    },
+    {
+      "url": "/dom/events/EventListener-addEventListener.sub.window.html",
+      "status": "DEFERRED",
+      "reason": "wptserve-substituted cross-origin HTTPS alt-host (https://{{hosts[alt][]}}:{{ports[https][0]}}/common/blank.html) not available in this capture host"
+    }
+  ]
+}
