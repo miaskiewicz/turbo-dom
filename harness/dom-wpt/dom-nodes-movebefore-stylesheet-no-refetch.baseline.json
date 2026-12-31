@@ -1,0 +1,29 @@
+{
+  "url": "/dom/nodes/moveBefore/stylesheet-no-refetch.html",
+  "slug": "dom-nodes-movebefore-stylesheet-no-refetch",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-network-fetch+no-performance-resource-timing",
+      "hostGapExplanation": "No fetch sink: <link rel=stylesheet> does not initiate a fetch, no load/error event fires through the network, and performance.getEntriesByName returns [] (JS runtime stub) or is absent (bare rtdom). The test awaits a stylesheet load event and asserts on PerformanceResourceTiming count."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-network-fetch+no-performance-resource-timing",
+      "hostGapExplanation": "No fetch sink: <link rel=stylesheet> does not initiate a fetch, no load/error event fires through the network, and performance.getEntriesByName returns [] (JS runtime stub) or is absent (bare rtdom). The test awaits a stylesheet load event and asserts on PerformanceResourceTiming count."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-network-fetch+no-performance-resource-timing",
+      "hostGapExplanation": "No fetch sink: <link rel=stylesheet> does not initiate a fetch, no load/error event fires through the network, and performance.getEntriesByName returns [] (JS runtime stub) or is absent (bare rtdom). The test awaits a stylesheet load event and asserts on PerformanceResourceTiming count."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-network-fetch+no-performance-resource-timing",
+      "hostGapExplanation": "No fetch sink: <link rel=stylesheet> does not initiate a fetch, no load/error event fires through the network, and performance.getEntriesByName returns [] (JS runtime stub) or is absent (bare rtdom). The test awaits a stylesheet load event and asserts on PerformanceResourceTiming count."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

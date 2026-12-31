@@ -1,0 +1,30 @@
+{
+  "url": "/dom/nodes/Comment-in-doctype.xhtml",
+  "slug": "dom-nodes-comment-in-doctype",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-top-level-xml-document-ingress",
+      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-top-level-xml-document-ingress",
+      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-top-level-xml-document-ingress",
+      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-top-level-xml-document-ingress",
+      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "notes": "Chrome 158 itself does not pass this test at the pinned oracle revision. Lane verdicts remain UNSUPPORTED (host-gap); the oracle disagreement is recorded as xfailInOracle=true so later turbo-dom XML support cannot silently pass against a buggy baseline."
+}
