@@ -35,7 +35,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import vm from "node:vm";
 import { createEnvironment, createXmlEnvironment, setInlineEventHandlerCompiler } from "../../src/runtime/index.mjs";
-import { makeLocalFetch } from "../../src/runtime/local-fetch.mjs";
+import { assertCanonicalVerdict } from "./verdict-schema.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WPT_ROOT = resolve(HERE, "wpt-resources");
@@ -64,12 +64,7 @@ const UNSUPPORTED_PATTERNS = Object.freeze([
   [/\b(?:new\s+)?Worker\s*\(/, "dedicated Worker instantiation"],
   [/\b(?:new\s+)?SharedWorker\s*\(/, "SharedWorker instantiation"],
   [/\bimportScripts\s*\(/, "worker importScripts"],
-  // NOTE: `fetch` is NOT in this list. The per-URL runner installs a real,
-  // WPT_ROOT-aware fetch into the vm context (src/runtime/local-fetch.mjs);
-  // relative and `/…`-rooted paths read from the pinned fixture tree, and
-  // non-local origins reject with a TypeError (honest error channel, same
-  // as a real network failure). XMLHttpRequest stays unsupported — the
-  // runtime XHR is a fetch-shim that does not parse into a Document.
+  [/\bfetch\s*\(/, "network fetch"],
   [/\bXMLHttpRequest\b/, "XMLHttpRequest"],
   [/\btest_driver\b|testdriver\.send_keys|\bevent_sender\b/, "test_driver / WebDriver automation"],
   [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/, "parser-time document.write"],
@@ -85,13 +80,7 @@ const UNSUPPORTED_PATTERNS = Object.freeze([
   [/\bPointerEvent\s*\(|\bTouchEvent\s*\(/, "PointerEvent/TouchEvent constructor"],
   [/\bdocument\s*\.\s*execCommand\b/, "document.execCommand (editing)"],
   [/\b(?:window|top|parent|opener)\s*\.\s*open\s*\(/, "window.open"],
-  // NOTE: `IntersectionObserver` is NOT in this list. The runtime observer
-  // (src/runtime/stubs.mjs makeIntersectionObserver) computes real
-  // target×root overlap from getBoundingClientRect boxes and fires once
-  // async with accurate `boundingClientRect` / `rootBounds` /
-  // `intersectionRect` / `intersectionRatio` / `isIntersecting`. Positions
-  // stay at (0,0) in the synthetic model (dom.mjs), so tests that depend
-  // on real scroll or layout-driven re-firing still FAIL honestly.
+  [/\bIntersectionObserver\s*\(/, "real IntersectionObserver with real geometry"],
 ]);
 
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -150,51 +139,9 @@ function readVerifiedSource(selection) {
   return { sourcePath, relPath, bytes, html: bytes.toString("utf8") };
 }
 
-// Strip JS comments and string literals so pattern matching ignores dead-code
-// mentions (a `// uses fetch()` doc, a `"test_driver"` name string, a
-// template literal that embeds `document.write(`). The replacement preserves
-// length-approximate structure so an outer regex still sees the surrounding
-// tokens — a comment or string becomes whitespace or an empty quote pair
-// rather than being deleted outright.
-//
-// Regex order matters: block comments before line comments (a `/*` inside a
-// `//` line is part of the comment, but a `//` inside a `/* … */` is part of
-// the block). Strings go last so an escaped quote inside a comment is not
-// re-interpreted.
-export function stripJsCommentsAndStrings(js) {
-  return js
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/\/\/.*$/gm, " ")
-    .replace(/"(?:\\.|[^"\\])*"/g, '""')
-    .replace(/'(?:\\.|[^'\\])*'/g, "''")
-    .replace(/`(?:\\.|[^`\\])*`/g, "``");
-}
-
-// Concatenate every executable-JS context present in an HTML fixture: inline
-// `<script>` bodies (without a `src=` attribute) and on<event>="..." /
-// on<event>='...' attribute values. Text nodes and plain attribute values are
-// NOT executable and must stay out of the pattern-scan surface — that's what
-// made the v0.8.11 regex false-positive on comments like `// uses fetch()` in
-// a text node copy of a helper.
-export function collectExecutableJs(html) {
-  const parts = [];
-  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-  let m;
-  while ((m = scriptRe.exec(html)) !== null) {
-    if (/\bsrc\s*=/i.test(m[1])) continue;
-    parts.push(m[2]);
-  }
-  const onRe = /\bon[a-zA-Z]+\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-  while ((m = onRe.exec(html)) !== null) {
-    parts.push(m[1] ?? m[2]);
-  }
-  return parts.join("\n");
-}
-
 export function detectUnsupported(html) {
-  const cleaned = stripJsCommentsAndStrings(collectExecutableJs(html));
   for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
-    if (pattern.test(cleaned)) return reason;
+    if (pattern.test(html)) return reason;
   }
   return null;
 }
@@ -300,7 +247,7 @@ export function collectSubframeMap(html, sourcePath) {
 export function detectUnsupportedWithScripts(html, sourcePath) {
   const inlineReason = detectUnsupported(html);
   if (inlineReason) return inlineReason;
-  const inlineText = stripJsCommentsAndStrings(collectExecutableJs(html));
+  const inlineText = inlineScriptText(html);
   const sourceDir = dirname(sourcePath);
   const re = /<script\b([^>]*)>/gi;
   let match;
@@ -314,16 +261,6 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
     const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
     if (!abs.startsWith(WPT_ROOT)) continue;
     if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) continue;
-    // testdriver.js / testdriver-vendor.js bootstrap `window.test_driver =
-    // { send_keys, click, ... }` at top level — a direct `\btest_driver\b`
-    // match that does not mean the fixture uses the automation API. The
-    // fixture itself calls `test_driver.send_keys(...)` from its inline
-    // body iff it genuinely depends on WebDriver, and the inline-body scan
-    // in `detectUnsupported` catches that honestly. Leave the bootstrap
-    // files out of the external-script surface so a plain-listener test
-    // that only loads testdriver.js for ambient feature detection stays
-    // runnable.
-    if (/\/resources\/testdriver(?:-vendor|-actions)?\.js$/.test(abs)) continue;
     let text;
     try { text = readFileSync(abs, "utf8"); } catch { continue; }
     const hit = scriptReachesForbiddenFromInline(text, inlineText);
@@ -332,10 +269,20 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
   return null;
 }
 
+function inlineScriptText(html) {
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let out = "";
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    if (/\bsrc\s*=/i.test(m[1])) continue;
+    out += m[2] + "\n";
+  }
+  return out;
+}
+
 function scriptReachesForbiddenFromInline(scriptText, inlineText) {
-  const cleanedScript = stripJsCommentsAndStrings(scriptText);
-  const fns = extractFunctions(cleanedScript);
-  const topLevel = stripFunctionBodies(cleanedScript, fns);
+  const fns = extractFunctions(scriptText);
+  const topLevel = stripFunctionBodies(scriptText, fns);
   for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
     if (pattern.test(topLevel)) return { reason, via: "top-level" };
     const dangerous = transitiveDangerousFunctions(fns, pattern);
@@ -495,7 +442,7 @@ function xmlContentTypeFor(url) {
 
 
 
-function buildContext(env, { requestUrl } = {}) {
+function buildContext(env) {
   // Build a sandbox whose keys are env.window's global surface, then
   // contextify it so testharness.js and inline scripts see the DOM.
   const sandbox = {};
@@ -517,12 +464,6 @@ function buildContext(env, { requestUrl } = {}) {
   context.console = console;
   // testharness.js needs a performance.now; fall back to Date if env has none.
   if (!context.performance) context.performance = { now: () => Date.now() };
-  // A real WPT_ROOT-aware fetch: `/a/b.js` reads WPT_ROOT/a/b.js, a relative
-  // URL resolves against the WPT request path (so `./support/foo.css` from
-  // `/dom/nodes/Document.html` reads WPT_ROOT/dom/nodes/support/foo.css).
-  // Overwrites any Node host `fetch` that leaked in via globalKeys — for a
-  // test fixture a local, offline resolver is the right default.
-  context.fetch = makeLocalFetch({ root: WPT_ROOT, base: requestUrl });
   return context;
 }
 
@@ -576,7 +517,7 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `${xmlContentType ? "createXmlEnvironment" : "createEnvironment"} failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
   }
 
-  const context = buildContext(env, { requestUrl: selection.url });
+  const context = buildContext(env);
 
   // Inline on<type>="..." content attributes compile to real Functions in the
   // vm context so handler bodies see the test harness's globals (`activated`,
@@ -722,24 +663,9 @@ const RUST_SYNC_PROBE_JS = `(() => {
   function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
   function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
   function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
-  // testharness.js parity: assert_implements is truthy-coerce; the numeric
-  // comparators and promise_rejects_* mirror web-platform-tests/resources/testharness.js.
-  function assert_implements(condition, msg) { if (!condition) throw new Error((msg ? msg + ": " : "") + "feature not implemented"); }
-  function assert_greater_than(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual > expected)) throw new Error((msg ? msg + ": " : "") + "expected > " + expected + " got " + actual); }
-  function assert_less_than(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual < expected)) throw new Error((msg ? msg + ": " : "") + "expected < " + expected + " got " + actual); }
-  function assert_greater_than_equal(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual >= expected)) throw new Error((msg ? msg + ": " : "") + "expected >= " + expected + " got " + actual); }
-  function assert_less_than_equal(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual <= expected)) throw new Error((msg ? msg + ": " : "") + "expected <= " + expected + " got " + actual); }
-  function promise_rejects_exactly(_t, expected, promise, msg) { return Promise.resolve(promise).then(() => { throw new Error((msg ? msg + ": " : "") + "did not reject"); }, (reason) => { if (!Object.is(reason, expected)) throw new Error((msg ? msg + ": " : "") + "wrong rejection value"); }); }
-  function promise_rejects_dom(_t, type, promiseOrCtor, promiseOrMsg, maybeMsg) { const thenable = promiseOrCtor && typeof promiseOrCtor.then === "function"; const promise = thenable ? promiseOrCtor : promiseOrMsg; const msg = thenable ? promiseOrMsg : maybeMsg; return Promise.resolve(promise).then(() => { throw new Error((msg ? msg + ": " : "") + "did not reject"); }, (err) => { const name = err && err.name, code = err && err.code; if (typeof type === "string") { if (name !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + name); } else if (typeof type === "number") { if (code !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM code " + code); } }); }
   function setup() {}
   function done() {}
-  Object.assign(globalThis, {
-    test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals,
-    assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached,
-    assert_implements, assert_greater_than, assert_less_than,
-    assert_greater_than_equal, assert_less_than_equal,
-    promise_rejects_exactly, promise_rejects_dom,
-  });
+  Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
   globalThis.self = globalThis;
   globalThis.window = globalThis;
   // XML top-level docs (xhtml/svg) carry namespaced <h:script>/<html:script>
@@ -985,64 +911,11 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     const s = Object.prototype.toString.call(obj);
     if (s !== "[object " + cls + "]") throw new Error((msg ? msg + ": " : "") + "got " + s);
   }
-  // testharness.js parity: assert_implements is a truthy-coerce; the numeric
-  // comparators and the two promise_rejects_* helpers mirror the reference
-  // definitions in web-platform-tests/resources/testharness.js. A thrown
-  // Error here flips the subtest to status 1 just like the other assert_*
-  // helpers above (Observable tests do not depend on the
-  // OptionalFeatureUnsupportedError precondition path).
-  function assert_implements(condition, msg) {
-    if (!condition) throw new Error((msg ? msg + ": " : "") + "feature not implemented");
-  }
-  function assert_greater_than(actual, expected, msg) {
-    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
-    if (!(actual > expected)) throw new Error((msg ? msg + ": " : "") + "expected > " + expected + " got " + actual);
-  }
-  function assert_less_than(actual, expected, msg) {
-    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
-    if (!(actual < expected)) throw new Error((msg ? msg + ": " : "") + "expected < " + expected + " got " + actual);
-  }
-  function assert_greater_than_equal(actual, expected, msg) {
-    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
-    if (!(actual >= expected)) throw new Error((msg ? msg + ": " : "") + "expected >= " + expected + " got " + actual);
-  }
-  function assert_less_than_equal(actual, expected, msg) {
-    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
-    if (!(actual <= expected)) throw new Error((msg ? msg + ": " : "") + "expected <= " + expected + " got " + actual);
-  }
-  function promise_rejects_exactly(_test, expected, promise, msg) {
-    return Promise.resolve(promise).then(
-      () => { throw new Error((msg ? msg + ": " : "") + "did not reject"); },
-      (reason) => { if (!Object.is(reason, expected)) throw new Error((msg ? msg + ": " : "") + "wrong rejection value"); }
-    );
-  }
-  function promise_rejects_dom(_test, type, promiseOrCtor, promiseOrMsg, maybeMsg) {
-    // testharness.js dual signature: (t, type, promise, desc) OR (t, type, ctor, promise, desc).
-    // A thenable third arg → promise form; anything else → ctor form.
-    const thenable = promiseOrCtor && typeof promiseOrCtor.then === "function";
-    const promise = thenable ? promiseOrCtor : promiseOrMsg;
-    const msg = thenable ? promiseOrMsg : maybeMsg;
-    return Promise.resolve(promise).then(
-      () => { throw new Error((msg ? msg + ": " : "") + "did not reject"); },
-      (err) => {
-        const name = err && err.name;
-        const code = err && err.code;
-        if (typeof type === "string") {
-          if (name !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + name);
-        } else if (typeof type === "number") {
-          if (code !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM code " + code);
-        }
-      }
-    );
-  }
   class AssertionError extends Error { constructor(m) { super(m); this.name = "AssertionError"; } }
   Object.assign(globalThis, {
     assert_equals, assert_true, assert_false, assert_not_equals, assert_approx_equals,
     assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array,
     assert_unreached, assert_class_string, AssertionError,
-    assert_implements, assert_greater_than, assert_less_than,
-    assert_greater_than_equal, assert_less_than_equal,
-    promise_rejects_exactly, promise_rejects_dom,
   });
   const PENDING = new Set();
   function makeT(label) {
@@ -1384,37 +1257,7 @@ function resolveParityProbe() {
   return null;
 }
 
-// A Worker-realm URL cannot be run through parity_probe, which is a Window
-// realm (one V8 global scope backed by the turbo-dom-browser-env Window /
-// Document bindings). A `.worker.html` or `.any.worker.html` body expects
-// a `DedicatedWorkerGlobalScope` (`self`, `importScripts`, no `window`,
-// `GLOBAL.isWorker() === true`, structured-clone postMessage to the
-// spawning realm). Wrapping the body in a synthetic HTML and running it
-// through the Window probe would emit a misleading FAIL subtest row — the
-// pinned assertion ("self.event === undefined in workers", "self instanceof
-// DedicatedWorkerGlobalScope", etc.) is only meaningful inside a real
-// Worker scope. Classifying as UNSUPPORTED here keeps the drift gate
-// honest: the node/worker-threads lane is the one that actually runs the
-// body, and the rust/browser-env lane reports "no Worker realm" rather
-// than a synthetic Window FAIL.
-export function isWorkerRealmUrl(url) {
-  if (typeof url !== "string") return false;
-  return /\.(?:worker|any\.worker)\.html(?:[?#]|$)/.test(url);
-}
-
 function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
-  if (isWorkerRealmUrl(selection.url)) {
-    return {
-      lane,
-      slug: selection.slug,
-      url: selection.url,
-      status: "UNSUPPORTED",
-      reason: "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage. Run this URL through the node/worker-threads lane (harness/dom-wpt/worker-lane.mjs).",
-      subtests: [],
-      timeout: false,
-      durationMs: 0,
-    };
-  }
   const probe = resolveParityProbe();
   if (!probe) {
     return {
@@ -1671,13 +1514,16 @@ export async function runPerUrlSelection(selectionPath, opts = {}) {
     throw new Error(`unexpected wptRevision: ${selection.wptRevision}`);
   }
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  if (laneCfg.engine === "npm-native") {
-    return runNpmNativeLane(selection, laneCfg, lane, { timeoutMs });
-  }
-  if (laneCfg.engine === "chrome-vs-spec") {
-    return runChromeVsSpecLane(selection, selectionPath, lane);
-  }
-  return runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
+  const result = laneCfg.engine === "npm-native"
+    ? await runNpmNativeLane(selection, laneCfg, lane, { timeoutMs })
+    : laneCfg.engine === "chrome-vs-spec"
+      ? await runChromeVsSpecLane(selection, selectionPath, lane)
+      : await runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
+  // Schema assertion: every per-URL runner output must carry a canonical
+  // verdict; a non-canonical status here means a new code path forgot its
+  // return contract and would otherwise bleed into baseline files.
+  assertCanonicalVerdict(result?.status, { lane, slug: selection.slug, url: selection.url });
+  return result;
 }
 
 // CLI: `node per-url-runner.mjs <selection.json> <lane>`
