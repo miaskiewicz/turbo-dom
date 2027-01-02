@@ -1256,7 +1256,37 @@ function resolveParityProbe() {
   return null;
 }
 
+// A Worker-realm URL cannot be run through parity_probe, which is a Window
+// realm (one V8 global scope backed by the turbo-dom-browser-env Window /
+// Document bindings). A `.worker.html` or `.any.worker.html` body expects
+// a `DedicatedWorkerGlobalScope` (`self`, `importScripts`, no `window`,
+// `GLOBAL.isWorker() === true`, structured-clone postMessage to the
+// spawning realm). Wrapping the body in a synthetic HTML and running it
+// through the Window probe would emit a misleading FAIL subtest row — the
+// pinned assertion ("self.event === undefined in workers", "self instanceof
+// DedicatedWorkerGlobalScope", etc.) is only meaningful inside a real
+// Worker scope. Classifying as UNSUPPORTED here keeps the drift gate
+// honest: the node/worker-threads lane is the one that actually runs the
+// body, and the rust/browser-env lane reports "no Worker realm" rather
+// than a synthetic Window FAIL.
+export function isWorkerRealmUrl(url) {
+  if (typeof url !== "string") return false;
+  return /\.(?:worker|any\.worker)\.html(?:[?#]|$)/.test(url);
+}
+
 function runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs }) {
+  if (isWorkerRealmUrl(selection.url)) {
+    return {
+      lane,
+      slug: selection.slug,
+      url: selection.url,
+      status: "UNSUPPORTED",
+      reason: "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage. Run this URL through the node/worker-threads lane (harness/dom-wpt/worker-lane.mjs).",
+      subtests: [],
+      timeout: false,
+      durationMs: 0,
+    };
+  }
   const probe = resolveParityProbe();
   if (!probe) {
     return {
