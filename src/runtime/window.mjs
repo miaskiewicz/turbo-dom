@@ -29,7 +29,7 @@ import { isCssHostProxy } from './css-host-identity.mjs';
 
 import {
   Storage, makeMatchMedia,
-  IntersectionObserver, ResizeObserver,
+  makeIntersectionObserver, ResizeObserver,
   FileReader as FileReaderBase,
   makeLocation, makeHistory,
 } from './stubs.mjs';
@@ -372,7 +372,6 @@ function conformanceMessageChannelConstructor(document) {
 const SHARED_LAZY = {
   localStorage: () => new Storage(),
   sessionStorage: () => new Storage(),
-  IntersectionObserver: () => IntersectionObserver,
   ResizeObserver: () => ResizeObserver,
   // rAF: schedule via the LIVE setTimeout (so a render tier that swaps in a timer
   // queue catches the reschedule) with a non-zero frame delay, and stamp the
@@ -702,6 +701,9 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     history: () => makeHistory(windowProxy.location),
     // per-env so matchMedia can evaluate queries against THIS window's viewport
     matchMedia: () => makeMatchMedia(windowProxy),
+    // per-env so the observer reads THIS window's innerWidth / innerHeight for
+    // the viewport rootBounds when `root` is null.
+    IntersectionObserver: () => makeIntersectionObserver(windowProxy),
     // the document's custom element registry (custom-elements.mjs), built on first access
     customElements: () => makeCustomElements(document),
   };
