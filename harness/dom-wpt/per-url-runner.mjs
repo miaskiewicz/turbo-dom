@@ -150,9 +150,51 @@ function readVerifiedSource(selection) {
   return { sourcePath, relPath, bytes, html: bytes.toString("utf8") };
 }
 
+// Strip JS comments and string literals so pattern matching ignores dead-code
+// mentions (a `// uses fetch()` doc, a `"test_driver"` name string, a
+// template literal that embeds `document.write(`). The replacement preserves
+// length-approximate structure so an outer regex still sees the surrounding
+// tokens — a comment or string becomes whitespace or an empty quote pair
+// rather than being deleted outright.
+//
+// Regex order matters: block comments before line comments (a `/*` inside a
+// `//` line is part of the comment, but a `//` inside a `/* … */` is part of
+// the block). Strings go last so an escaped quote inside a comment is not
+// re-interpreted.
+export function stripJsCommentsAndStrings(js) {
+  return js
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/\/\/.*$/gm, " ")
+    .replace(/"(?:\\.|[^"\\])*"/g, '""')
+    .replace(/'(?:\\.|[^'\\])*'/g, "''")
+    .replace(/`(?:\\.|[^`\\])*`/g, "``");
+}
+
+// Concatenate every executable-JS context present in an HTML fixture: inline
+// `<script>` bodies (without a `src=` attribute) and on<event>="..." /
+// on<event>='...' attribute values. Text nodes and plain attribute values are
+// NOT executable and must stay out of the pattern-scan surface — that's what
+// made the v0.8.11 regex false-positive on comments like `// uses fetch()` in
+// a text node copy of a helper.
+export function collectExecutableJs(html) {
+  const parts = [];
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let m;
+  while ((m = scriptRe.exec(html)) !== null) {
+    if (/\bsrc\s*=/i.test(m[1])) continue;
+    parts.push(m[2]);
+  }
+  const onRe = /\bon[a-zA-Z]+\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  while ((m = onRe.exec(html)) !== null) {
+    parts.push(m[1] ?? m[2]);
+  }
+  return parts.join("\n");
+}
+
 export function detectUnsupported(html) {
+  const cleaned = stripJsCommentsAndStrings(collectExecutableJs(html));
   for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
-    if (pattern.test(html)) return reason;
+    if (pattern.test(cleaned)) return reason;
   }
   return null;
 }
@@ -258,7 +300,7 @@ export function collectSubframeMap(html, sourcePath) {
 export function detectUnsupportedWithScripts(html, sourcePath) {
   const inlineReason = detectUnsupported(html);
   if (inlineReason) return inlineReason;
-  const inlineText = inlineScriptText(html);
+  const inlineText = stripJsCommentsAndStrings(collectExecutableJs(html));
   const sourceDir = dirname(sourcePath);
   const re = /<script\b([^>]*)>/gi;
   let match;
@@ -272,6 +314,16 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
     const abs = src.startsWith("/") ? resolve(WPT_ROOT, src.slice(1)) : resolve(sourceDir, src);
     if (!abs.startsWith(WPT_ROOT)) continue;
     if (/\/resources\/testharness(?:report)?\.js$/.test(abs)) continue;
+    // testdriver.js / testdriver-vendor.js bootstrap `window.test_driver =
+    // { send_keys, click, ... }` at top level — a direct `\btest_driver\b`
+    // match that does not mean the fixture uses the automation API. The
+    // fixture itself calls `test_driver.send_keys(...)` from its inline
+    // body iff it genuinely depends on WebDriver, and the inline-body scan
+    // in `detectUnsupported` catches that honestly. Leave the bootstrap
+    // files out of the external-script surface so a plain-listener test
+    // that only loads testdriver.js for ambient feature detection stays
+    // runnable.
+    if (/\/resources\/testdriver(?:-vendor|-actions)?\.js$/.test(abs)) continue;
     let text;
     try { text = readFileSync(abs, "utf8"); } catch { continue; }
     const hit = scriptReachesForbiddenFromInline(text, inlineText);
@@ -280,20 +332,10 @@ export function detectUnsupportedWithScripts(html, sourcePath) {
   return null;
 }
 
-function inlineScriptText(html) {
-  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-  let out = "";
-  let m;
-  while ((m = re.exec(html)) !== null) {
-    if (/\bsrc\s*=/i.test(m[1])) continue;
-    out += m[2] + "\n";
-  }
-  return out;
-}
-
 function scriptReachesForbiddenFromInline(scriptText, inlineText) {
-  const fns = extractFunctions(scriptText);
-  const topLevel = stripFunctionBodies(scriptText, fns);
+  const cleanedScript = stripJsCommentsAndStrings(scriptText);
+  const fns = extractFunctions(cleanedScript);
+  const topLevel = stripFunctionBodies(cleanedScript, fns);
   for (const [pattern, reason] of UNSUPPORTED_PATTERNS) {
     if (pattern.test(topLevel)) return { reason, via: "top-level" };
     const dangerous = transitiveDangerousFunctions(fns, pattern);
