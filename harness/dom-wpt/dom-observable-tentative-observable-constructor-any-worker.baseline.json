@@ -627,9 +627,9 @@
     }
   },
   "rustLanes": {
-    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
     "rust/browser-env/Spec": {
-      "verdict": "PARTIAL",
+      "verdict": "PASS",
       "subtests": [
         "subscribe() can be called with no arguments",
         "Subscribe with just a function as the next handler",
@@ -664,9 +664,7 @@
         "Multiple subscriptions share the same producer and teardown runs only after last subscription abort",
         "New subscription after complete creates new producer",
         "Teardown runs after last unsubscribe regardless of unsubscription order",
-        "Subscriber iterates over a snapshot of its internal observers"
-      ],
-      "failingSubtests": [
+        "Subscriber iterates over a snapshot of its internal observers",
         "Observable constructor",
         "Subscriber interface is not constructible",
         "Errors pushed to the subscriber that are not handled by the subscription are reported to the global",
@@ -677,8 +675,7 @@
         "Errors pushed by initializer function after subscriber is closed by error are reported",
         "Calling subscribe should never throw an error synchronously, initializer throws error",
         "Calling subscribe should never throw an error synchronously, subscriber pushes error"
-      ],
-      "overallProbeStatus": "FAIL"
+      ]
     }
   }
 }

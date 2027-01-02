@@ -102,17 +102,14 @@
     }
   },
   "rustLanes": {
-    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
     "rust/browser-env/Spec": {
-      "verdict": "PARTIAL",
+      "verdict": "PASS",
       "subtests": [
         "Aborting the subscription should stop the emission of events",
-        "EventTarget Observables can multicast subscriptions for event handling"
-      ],
-      "failingSubtests": [
+        "EventTarget Observables can multicast subscriptions for event handling",
         "EventTarget.when() returns an Observable"
-      ],
-      "overallProbeStatus": "FAIL"
+      ]
     }
   }
 }

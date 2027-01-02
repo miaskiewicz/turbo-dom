@@ -224,9 +224,9 @@
     }
   },
   "rustLanes": {
-    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
     "rust/browser-env/Spec": {
-      "verdict": "PARTIAL",
+      "verdict": "PASS",
       "subtests": [
         "inspect(): Provides a pre-subscription subscribe callback",
         "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
@@ -239,12 +239,9 @@
         "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
         "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
         "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
-        "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs"
-      ],
-      "failingSubtests": [
+        "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
         "inspect(): ObserverCallback passed in"
-      ],
-      "overallProbeStatus": "FAIL"
+      ]
     }
   }
 }

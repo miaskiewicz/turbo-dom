@@ -662,9 +662,24 @@ const RUST_SYNC_PROBE_JS = `(() => {
   function assert_throws_dom(code, fn, msg) { try { fn(); } catch (error) { if (error && (error.name === code || error.code === code)) return; throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + (error && error.name)); } throw new Error((msg ? msg + ": " : "") + "expected throw"); }
   function assert_in_array(value, array, msg) { if (!Array.isArray(array) || !array.includes(value)) throw new Error((msg ? msg + ": " : "") + "not in array"); }
   function assert_unreached(msg) { throw new Error(msg || "reached unreachable code"); }
+  // testharness.js parity: assert_implements is truthy-coerce; the numeric
+  // comparators and promise_rejects_* mirror web-platform-tests/resources/testharness.js.
+  function assert_implements(condition, msg) { if (!condition) throw new Error((msg ? msg + ": " : "") + "feature not implemented"); }
+  function assert_greater_than(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual > expected)) throw new Error((msg ? msg + ": " : "") + "expected > " + expected + " got " + actual); }
+  function assert_less_than(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual < expected)) throw new Error((msg ? msg + ": " : "") + "expected < " + expected + " got " + actual); }
+  function assert_greater_than_equal(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual >= expected)) throw new Error((msg ? msg + ": " : "") + "expected >= " + expected + " got " + actual); }
+  function assert_less_than_equal(actual, expected, msg) { if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric"); if (!(actual <= expected)) throw new Error((msg ? msg + ": " : "") + "expected <= " + expected + " got " + actual); }
+  function promise_rejects_exactly(_t, expected, promise, msg) { return Promise.resolve(promise).then(() => { throw new Error((msg ? msg + ": " : "") + "did not reject"); }, (reason) => { if (!Object.is(reason, expected)) throw new Error((msg ? msg + ": " : "") + "wrong rejection value"); }); }
+  function promise_rejects_dom(_t, type, promiseOrCtor, promiseOrMsg, maybeMsg) { const thenable = promiseOrCtor && typeof promiseOrCtor.then === "function"; const promise = thenable ? promiseOrCtor : promiseOrMsg; const msg = thenable ? promiseOrMsg : maybeMsg; return Promise.resolve(promise).then(() => { throw new Error((msg ? msg + ": " : "") + "did not reject"); }, (err) => { const name = err && err.name, code = err && err.code; if (typeof type === "string") { if (name !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + name); } else if (typeof type === "number") { if (code !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM code " + code); } }); }
   function setup() {}
   function done() {}
-  Object.assign(globalThis, { test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals, assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached });
+  Object.assign(globalThis, {
+    test, setup, done, assert_equals, assert_true, assert_false, assert_not_equals,
+    assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array, assert_unreached,
+    assert_implements, assert_greater_than, assert_less_than,
+    assert_greater_than_equal, assert_less_than_equal,
+    promise_rejects_exactly, promise_rejects_dom,
+  });
   globalThis.self = globalThis;
   globalThis.window = globalThis;
   // XML top-level docs (xhtml/svg) carry namespaced <h:script>/<html:script>
@@ -910,11 +925,64 @@ const RUST_ASYNC_PROBE_JS = `(async () => {
     const s = Object.prototype.toString.call(obj);
     if (s !== "[object " + cls + "]") throw new Error((msg ? msg + ": " : "") + "got " + s);
   }
+  // testharness.js parity: assert_implements is a truthy-coerce; the numeric
+  // comparators and the two promise_rejects_* helpers mirror the reference
+  // definitions in web-platform-tests/resources/testharness.js. A thrown
+  // Error here flips the subtest to status 1 just like the other assert_*
+  // helpers above (Observable tests do not depend on the
+  // OptionalFeatureUnsupportedError precondition path).
+  function assert_implements(condition, msg) {
+    if (!condition) throw new Error((msg ? msg + ": " : "") + "feature not implemented");
+  }
+  function assert_greater_than(actual, expected, msg) {
+    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
+    if (!(actual > expected)) throw new Error((msg ? msg + ": " : "") + "expected > " + expected + " got " + actual);
+  }
+  function assert_less_than(actual, expected, msg) {
+    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
+    if (!(actual < expected)) throw new Error((msg ? msg + ": " : "") + "expected < " + expected + " got " + actual);
+  }
+  function assert_greater_than_equal(actual, expected, msg) {
+    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
+    if (!(actual >= expected)) throw new Error((msg ? msg + ": " : "") + "expected >= " + expected + " got " + actual);
+  }
+  function assert_less_than_equal(actual, expected, msg) {
+    if (typeof actual !== "number" || typeof expected !== "number") throw new Error((msg ? msg + ": " : "") + "non-numeric");
+    if (!(actual <= expected)) throw new Error((msg ? msg + ": " : "") + "expected <= " + expected + " got " + actual);
+  }
+  function promise_rejects_exactly(_test, expected, promise, msg) {
+    return Promise.resolve(promise).then(
+      () => { throw new Error((msg ? msg + ": " : "") + "did not reject"); },
+      (reason) => { if (!Object.is(reason, expected)) throw new Error((msg ? msg + ": " : "") + "wrong rejection value"); }
+    );
+  }
+  function promise_rejects_dom(_test, type, promiseOrCtor, promiseOrMsg, maybeMsg) {
+    // testharness.js dual signature: (t, type, promise, desc) OR (t, type, ctor, promise, desc).
+    // A thenable third arg → promise form; anything else → ctor form.
+    const thenable = promiseOrCtor && typeof promiseOrCtor.then === "function";
+    const promise = thenable ? promiseOrCtor : promiseOrMsg;
+    const msg = thenable ? promiseOrMsg : maybeMsg;
+    return Promise.resolve(promise).then(
+      () => { throw new Error((msg ? msg + ": " : "") + "did not reject"); },
+      (err) => {
+        const name = err && err.name;
+        const code = err && err.code;
+        if (typeof type === "string") {
+          if (name !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM error " + name);
+        } else if (typeof type === "number") {
+          if (code !== type) throw new Error((msg ? msg + ": " : "") + "wrong DOM code " + code);
+        }
+      }
+    );
+  }
   class AssertionError extends Error { constructor(m) { super(m); this.name = "AssertionError"; } }
   Object.assign(globalThis, {
     assert_equals, assert_true, assert_false, assert_not_equals, assert_approx_equals,
     assert_array_equals, assert_throws_js, assert_throws_dom, assert_in_array,
     assert_unreached, assert_class_string, AssertionError,
+    assert_implements, assert_greater_than, assert_less_than,
+    assert_greater_than_equal, assert_less_than_equal,
+    promise_rejects_exactly, promise_rejects_dom,
   });
   const PENDING = new Set();
   function makeT(label) {

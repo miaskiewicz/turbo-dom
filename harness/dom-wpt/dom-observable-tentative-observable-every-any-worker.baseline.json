@@ -193,9 +193,9 @@
     }
   },
   "rustLanes": {
-    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
     "rust/browser-env/Spec": {
-      "verdict": "PARTIAL",
+      "verdict": "PASS",
       "subtests": [
         "every(): Promise resolves to true if all values pass the predicate",
         "every(): Promise resolves to false if any value fails the predicate",
@@ -203,14 +203,11 @@
         "every(): Lifecycle checks when any value fails the predicate",
         "every(): Resolves with true if the observable completes without emitting a value",
         "every(): Index is passed into the predicate",
-        "every(): Lifecycle checks when all values pass the predicate"
-      ],
-      "failingSubtests": [
+        "every(): Lifecycle checks when all values pass the predicate",
         "every(): Rejects with any error emitted from the source observable",
         "every(): Rejects with any error thrown from the predicate",
         "every(): Rejects with a DOMException if the source Observable is aborted"
-      ],
-      "overallProbeStatus": "FAIL"
+      ]
     }
   }
 }
