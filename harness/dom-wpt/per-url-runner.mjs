@@ -35,6 +35,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import vm from "node:vm";
 import { createEnvironment, createXmlEnvironment, setInlineEventHandlerCompiler } from "../../src/runtime/index.mjs";
+import { assertCanonicalVerdict } from "./verdict-schema.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WPT_ROOT = resolve(HERE, "wpt-resources");
@@ -1513,13 +1514,16 @@ export async function runPerUrlSelection(selectionPath, opts = {}) {
     throw new Error(`unexpected wptRevision: ${selection.wptRevision}`);
   }
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  if (laneCfg.engine === "npm-native") {
-    return runNpmNativeLane(selection, laneCfg, lane, { timeoutMs });
-  }
-  if (laneCfg.engine === "chrome-vs-spec") {
-    return runChromeVsSpecLane(selection, selectionPath, lane);
-  }
-  return runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
+  const result = laneCfg.engine === "npm-native"
+    ? await runNpmNativeLane(selection, laneCfg, lane, { timeoutMs })
+    : laneCfg.engine === "chrome-vs-spec"
+      ? await runChromeVsSpecLane(selection, selectionPath, lane)
+      : await runRustBrowserEnvLane(selection, laneCfg, lane, { timeoutMs });
+  // Schema assertion: every per-URL runner output must carry a canonical
+  // verdict; a non-canonical status here means a new code path forgot its
+  // return contract and would otherwise bleed into baseline files.
+  assertCanonicalVerdict(result?.status, { lane, slug: selection.slug, url: selection.url });
+  return result;
 }
 
 // CLI: `node per-url-runner.mjs <selection.json> <lane>`
