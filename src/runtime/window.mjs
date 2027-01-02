@@ -97,6 +97,12 @@ class DataTransfer {
 class ClipboardEvent extends Event {
   constructor(type, init = {}) { super(type, init); this.clipboardData = init.clipboardData ?? new DataTransfer(); }
 }
+// Gamepad API is a stub surface (no live device), but `new GamepadEvent('x', init)`
+// must construct so WPT's Event-timestamp-high-resolution (and any author code
+// that feature-tests the constructor) works.
+class GamepadEvent extends Event {
+  constructor(type, init = {}) { super(type, init); this.gamepad = init.gamepad ?? null; }
+}
 
 // FormData that preserves File/Blob identity. Node's global FormData clones
 // entries into anonymous Blobs (losing the File reference + filename); tests that
@@ -849,7 +855,20 @@ const performanceNow = typeof hostPerformance?.now === 'function'
 // stays defined regardless of where setClock is called. (Date.now is the embedder's
 // to override — turbo-dom never shadows it.)
 let __clock = null;
-function now() { return __clock ? __clock() : performanceNow(); }
+// Chrome 158 coarsens performance.now() and every Event.timeStamp to 5 microseconds
+// to prevent timing-attack sidechannels. Floor-coarsen to the same 200 Hz grid on
+// every read so the clock stays monotonic and both web-observable surfaces (the
+// perf.now reads + the Event constructor's captured timestamp) see the same
+// resolution. Coarsening the raw source before either surface reads it preserves
+// the inequality `before <= event.timeStamp <= after` that WPT's
+// Event-timestamp-high-resolution + safe-resolution gates assert, and leaves the
+// monotonic advance visible to rAF frame drivers (5 µs << 16 ms frame).
+const EVENT_CLOCK_COARSENING_MS = 0.005;
+function coarsen(t) {
+  if (typeof t !== 'number' || !Number.isFinite(t)) return t;
+  return Math.floor(t / EVENT_CLOCK_COARSENING_MS) * EVENT_CLOCK_COARSENING_MS;
+}
+function now() { return coarsen(__clock ? __clock() : performanceNow()); }
 export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; setEventClock(__clock); }
 
 // base64 without depending on the Node `Buffer` global — prefer the platform
@@ -1089,6 +1108,7 @@ const STATIC_BASE = {
   Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, Touch, TouchList, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
+  GamepadEvent,
   DataTransfer,
   // Tag aliases retain their namespace-specific base prototype.
   DOMTokenList, SVGElement, SVGAElement, MathMLElement,

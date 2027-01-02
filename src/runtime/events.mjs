@@ -68,13 +68,27 @@ const eventHostNow = eventHostPerformance?.now;
 const eventHostDateNow = Date.now;
 const eventHostTime = typeof eventHostNow === 'function' ? eventHostNow.bind(eventHostPerformance) : eventHostDateNow;
 const eventFinite = Number.isFinite;
+// Chrome 158 coarsens Event.timeStamp to a 5-microsecond grid so cross-origin
+// authors cannot microprobe the wall clock through an Event (same policy that
+// coarsens performance.now). Event.timeStamp sources its clock from the bound
+// host method (captured at module load; later reassignment of globalThis
+// .performance.now must NOT affect Event — see test/event-timestamp-chrome158)
+// so we coarsen inside eventTimestamp itself instead of delegating to
+// window.mjs's now(). A configured clock (injected via setEventClock, e.g. a
+// virtual-time render tier) is assumed to already land on the coarsening grid;
+// we pass its value through unchanged.
+const EVENT_TIMESTAMP_COARSEN_MS = 0.005;
 let configuredEventClock = null;
 export function setEventClock(fn) { configuredEventClock = fn; }
 export function eventTimestamp() {
   if (configuredEventClock) {
     try { const value = configuredEventClock(); if (typeof value === 'number' && eventFinite(value)) return value; } catch {}
   }
-  try { const value = eventHostTime(); return typeof value === 'number' && eventFinite(value) ? value : 0; } catch { return 0; }
+  try {
+    const value = eventHostTime();
+    if (typeof value !== 'number' || !eventFinite(value)) return 0;
+    return Math.floor(value / EVENT_TIMESTAMP_COARSEN_MS) * EVENT_TIMESTAMP_COARSEN_MS;
+  } catch { return 0; }
 }
 
 const PHASE_NONE = 0;
