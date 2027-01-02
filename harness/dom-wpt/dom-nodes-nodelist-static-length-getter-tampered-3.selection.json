@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "batch": 1,
+  "slug": "dom-nodes-nodelist-static-length-getter-tampered-3",
+  "url": "/dom/nodes/NodeList-static-length-getter-tampered-3.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "fixtureSha256": "6bff9c65361ee641981505d01118263426d51ebe4636a4beb20db98dd4528305",
+  "scriptClosure": [
+    {
+      "rel": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    {
+      "rel": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    },
+    {
+      "rel": "dom/nodes/support/NodeList-static-length-tampered.js",
+      "sha256": "fea1fc9bde8e9b81bc1eaef9efadf41f4d10aedb75e6323b94b505becc9f0be6",
+      "gitBlob": "51167e2ddcc9f962d69a5e45c93732597414b5fb"
+    }
+  ],
+  "inlineScriptIndex": [
+    {
+      "slot": 0,
+      "name": "resources/testharness.js",
+      "external": true,
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "slot": 1,
+      "name": "resources/testharnessreport.js",
+      "external": true,
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "slot": 2,
+      "name": "dom/nodes/support/NodeList-static-length-tampered.js",
+      "external": true,
+      "sha256": "fea1fc9bde8e9b81bc1eaef9efadf41f4d10aedb75e6323b94b505becc9f0be6"
+    },
+    {
+      "slot": 3,
+      "name": "dom/nodes/NodeList-static-length-getter-tampered-3.html#inline@323",
+      "external": false,
+      "sha256": "dd54084c0bf11e327118f0944fad881a33e28b6c67b054bcdaaffb91ccce8777"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome",
+    "npm/wasm/spec",
+    "npm/wasm/chrome"
+  ]
+}

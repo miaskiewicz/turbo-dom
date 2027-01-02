@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "batch": 22,
+  "url": "/dom/nodes/moveBefore/moveBefore-style-roots.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts StyleInvalidationRoot / StyleRecalcRoot bookkeeping and ::before pseudo-element recalc across moveBefore(); npm has no style-invalidation / recalc-root tracking, browser-env has no Web Animations driven recalc, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 4/4 subtests PASS",
+      "subtests": [
+        "moveBefore() of StyleInvalidationRoot clears old parent invalidation bits",
+        "moveBefore() of StyleRecalcRoot into visible container updates recalc root",
+        "moveBefore() of StyleRecalcRoot into display:none container clears recalc root",
+        "moveBefore() with dirty pseudo-element into display:none container clears recalc root"
+      ]
+    },
+    "npm-native-chrome-158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 4/4 subtests PASS",
+      "subtests": [
+        "moveBefore() of StyleInvalidationRoot clears old parent invalidation bits",
+        "moveBefore() of StyleRecalcRoot into visible container updates recalc root",
+        "moveBefore() of StyleRecalcRoot into display:none container clears recalc root",
+        "moveBefore() with dirty pseudo-element into display:none container clears recalc root"
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts StyleInvalidationRoot / StyleRecalcRoot bookkeeping and ::before pseudo-element recalc across moveBefore(); npm has no style-invalidation / recalc-root tracking, browser-env has no Web Animations driven recalc, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts StyleInvalidationRoot / StyleRecalcRoot bookkeeping and ::before pseudo-element recalc across moveBefore(); npm has no style-invalidation / recalc-root tracking, browser-env has no Web Animations driven recalc, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 4/4 subtests PASS",
+      "subtests": [
+        "moveBefore() of StyleInvalidationRoot clears old parent invalidation bits",
+        "moveBefore() of StyleRecalcRoot into visible container updates recalc root",
+        "moveBefore() of StyleRecalcRoot into display:none container clears recalc root",
+        "moveBefore() with dirty pseudo-element into display:none container clears recalc root"
+      ]
+    },
+    "rust-chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 4/4 subtests PASS",
+      "subtests": [
+        "moveBefore() of StyleInvalidationRoot clears old parent invalidation bits",
+        "moveBefore() of StyleRecalcRoot into visible container updates recalc root",
+        "moveBefore() of StyleRecalcRoot into display:none container clears recalc root",
+        "moveBefore() with dirty pseudo-element into display:none container clears recalc root"
+      ]
+    }
+  }
+}

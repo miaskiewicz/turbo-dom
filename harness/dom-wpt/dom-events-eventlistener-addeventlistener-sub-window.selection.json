@@ -1,0 +1,54 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/events/EventListener-addEventListener.sub.window.html",
+  "slug": "dom-events-eventlistener-addeventlistener-sub-window",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "frames-navigation",
+  "mime": "text/html",
+  "xmlParserRequired": false,
+  "sourcePath": "dom/events/EventListener-addEventListener.sub.window.js",
+  "sourceGitBlob": "b44bc332859da52fad9015a06119b8dd93782c7a",
+  "sourceSha256": "014d61417dac1b8b2f4402882fc2f1717cb3916e46e277075b017836d2da24d4",
+  "hostNeeds": [
+    "wptserve sub.window.js harness: window.html frame shell generated from the .js body",
+    "cross-origin iframe served from {{hosts[alt][]}}:{{ports[https][0]}} with HTTPS",
+    "window.addEventListener('click', crossOriginWindow) accepting cross-origin Window proxy"
+  ],
+  "testAssertions": [
+    "window.addEventListener('click', crossOriginFrame.contentWindow) must not throw"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/EventListener-addEventListener.sub.window.js",
+      "resource": "wpt-resources/dom/events/EventListener-addEventListener.sub.window.js",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    },
+    {
+      "literal": "/common/blank.html",
+      "resource": "wpt-resources/common/blank.html",
+      "resourceKind": "WPT blank frame (upstream-empty blob)"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ],
+  "sourceIsGenerated": true,
+  "generatedFrom": "dom/events/EventListener-addEventListener.sub.window.js"
+}

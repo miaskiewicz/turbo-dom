@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 23,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/observable/tentative/idlharness.html",
+  "source": "dom/observable/tentative/idlharness.html",
+  "sourceGitBlob": "d79cc92a5bd78c48a8c55a92109331c75df3f263",
+  "sourceSha256": "24ba11eee4ef03217dc64b08ae4217ea33aba65115115b387726c60e9055518b",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/observable/tentative/idlharness.html",
+  "hostGroups": [
+    "observable-provider",
+    "observer-tasks"
+  ],
+  "prerequisites": [
+    "IDL harness for the Observable interface; needs WebIDLParser.js + idlharness.js and a Window/Document realm that exposes Observable/Subscriber with the tentative observable.tentative IDL slurped in."
+  ],
+  "resources": [
+    {
+      "path": "dom/observable/tentative/idlharness.html",
+      "gitBlob": "d79cc92a5bd78c48a8c55a92109331c75df3f263",
+      "sha256": "24ba11eee4ef03217dc64b08ae4217ea33aba65115115b387726c60e9055518b"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

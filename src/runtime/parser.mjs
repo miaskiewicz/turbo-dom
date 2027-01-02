@@ -83,7 +83,7 @@ function loadCssBuiltin(spec,wasm=false) {
 }
 const cssDefine = Object.defineProperty;
 function copyOptionalParserMethods(binding,facade) {
-  const names=['parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseHtmlPiDocumentUnits','parseXml'];
+  const names=['TextDecoderState','parseHtmlPiFragment','parseHtmlPiFragmentUnits','parseHtmlPiDocumentUnits','parseXml'];
   for(let index=0;index<names.length;index++) {
     const name=names[index],field=cssDescriptor(binding,name);
     if(field&&cssOwn(field,'value')&&typeof field.value==='function') cssDefine(facade,name,{__proto__:null,value:field.value,writable:true,enumerable:true,configurable:true});
@@ -149,6 +149,15 @@ export function getParser() {
   try { _parser = loadNative(); }
   catch (nativeErr) { try { _parser = loadWasm(); } catch { throw nativeErr; } }
   return _parser;
+}
+
+const exactParserTypeError = TypeError;
+// Check before loading WASM: its bootstrap reads the host text codecs.
+export function getExactUnitParser(preferCombinedNative = false) {
+  if (!parserDecoderSafe({cachedTextCodecs:_parser !== null}))
+    throw new exactParserTypeError('Unsafe UTF-16 parser intrinsics');
+  selectCombinedNative(preferCombinedNative);
+  return getParser();
 }
 
 // Internal CSS selection does not force HTML parsing or artifact initialization.

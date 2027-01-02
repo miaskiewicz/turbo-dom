@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/window-css-0812-chrome-control.mjs",
+    "sha256": "d0f41c9511b87b67353beeac764b3b7b8b0992cb8ecdb76a3cb695692b208c9e"
+  },
+  "results": [
+    {
+      "probe": "window_named_frame_0812_probe.js",
+      "sha256": "fb90d317fe358f7d39ad905161828619586ccb059ee50143af3bb07c290ba78b",
+      "result": [
+        [
+          "attached",
+          true
+        ],
+        [
+          "renamed",
+          false
+        ],
+        [
+          "frame before id",
+          false
+        ],
+        [
+          "empty name keeps id",
+          true
+        ],
+        [
+          "duplicate first",
+          true
+        ],
+        [
+          "duplicate reordered",
+          false
+        ],
+        [
+          "duplicate removed",
+          true
+        ],
+        [
+          "removed",
+          true
+        ],
+        [
+          "reinserted",
+          true
+        ],
+        [
+          "private provider",
+          true
+        ],
+        [
+          "own shadow",
+          true
+        ],
+        [
+          "own shadow removed",
+          true
+        ]
+      ]
+    },
+    {
+      "probe": "css_string_capture_0812_probe.js",
+      "sha256": "e9f936163c18853c94f0e608e66d17ee482256ecb885a91b1fb5e02099153e0e",
+      "result": [
+        {
+          "accessor": false,
+          "before": [
+            "(min-width: 1px), print",
+            "(min-width: 1px), print",
+            "(display: grid)"
+          ],
+          "after": [
+            "(min-width: 1px), print",
+            "(min-width: 1px), print",
+            "(display: grid)"
+          ],
+          "error": null,
+          "reads": 0
+        },
+        {
+          "accessor": true,
+          "before": [
+            "(min-width: 1px), print",
+            "(min-width: 1px), print",
+            "(display: grid)"
+          ],
+          "after": [
+            "(min-width: 1px), print",
+            "(min-width: 1px), print",
+            "(display: grid)"
+          ],
+          "error": null,
+          "reads": 0
+        }
+      ]
+    },
+    {
+      "probe": "window_named_frame_detail_0812_probe.js",
+      "sha256": "984d57783ff1069776e44e269235150b2ed13023a2d2227d0d7ad546d27deddd",
+      "result": [
+        [
+          "initial",
+          "__detail0812",
+          "__detail0812",
+          "first"
+        ],
+        [
+          "attribute rename",
+          "__detail0812New",
+          "__detail0812",
+          "first",
+          "undefined"
+        ],
+        [
+          "window rename",
+          "__detail0812New",
+          "__detail0812Window",
+          "undefined",
+          "undefined",
+          "first"
+        ],
+        [
+          "duplicate",
+          "first"
+        ],
+        [
+          "move",
+          false,
+          "first",
+          false,
+          "__detail0812"
+        ],
+        [
+          "removed",
+          "undefined"
+        ],
+        [
+          "reinserted",
+          false,
+          "__detail0812New",
+          true,
+          "undefined"
+        ]
+      ]
+    },
+    {
+      "probe": "window_named_frame_order_0812_probe.js",
+      "sha256": "6c9af0d8695cdabef4f7113b56d48b42b7b3bd057b413ac7d51684a237fad541",
+      "result": [
+        [
+          "moveBefore",
+          "initial",
+          true
+        ],
+        [
+          "moveBefore",
+          "moved",
+          true,
+          true,
+          false
+        ],
+        [
+          "moveBefore",
+          "first removed",
+          true
+        ],
+        [
+          "insertBefore",
+          "initial",
+          true
+        ],
+        [
+          "insertBefore",
+          "moved",
+          false,
+          true,
+          false
+        ],
+        [
+          "insertBefore",
+          "first removed",
+          true
+        ]
+      ]
+    }
+  ]
+}

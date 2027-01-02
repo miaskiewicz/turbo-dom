@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "batch": 30,
+  "url": "/dom/events/non-cancelable-when-passive/passive-wheel-event-listener-on-body.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Wheel driving of wheel on body; needs WPT testdriver + testdriver-actions + sibling resources/scrolling.js to synthesize a wheel input and observe cancelability. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Wheel driving of wheel on body; needs WPT testdriver + testdriver-actions + sibling resources/scrolling.js to synthesize a wheel input and observe cancelability. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Wheel driving of wheel on body; needs WPT testdriver + testdriver-actions + sibling resources/scrolling.js to synthesize a wheel input and observe cancelability. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Wheel driving of wheel on body; needs WPT testdriver + testdriver-actions + sibling resources/scrolling.js to synthesize a wheel input and observe cancelability. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Wheel driving of wheel on body; needs WPT testdriver + testdriver-actions + sibling resources/scrolling.js to synthesize a wheel input and observe cancelability. Deferred per PLAN (noFeatureImplementation=true, noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "passive wheel event listener on body",
+          "status": 1
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "passive wheel event listener on body",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

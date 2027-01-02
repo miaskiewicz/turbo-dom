@@ -1,0 +1,44 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.chrome.v1",
+  "url": "/dom/nodes/ProcessingInstruction-in-doctype.xhtml",
+  "slug": "dom-nodes-processinginstruction-in-doctype-xhtml",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "recordedAt": "2026-12-31T00:53:56.243Z",
+  "server": {
+    "origin": "http://127.0.0.1:52972",
+    "root": "/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/exciting-shaw-ff3540/harness/dom-wpt/wpt-resources"
+  },
+  "status": "CAPTURED",
+  "result": {
+    "harness_status": {
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    "tests": [
+      {
+        "name": "XML: Processing instruction in doctype internal subset",
+        "status": 1,
+        "message": "assert_equals: expected DocumentType node but got ProcessingInstruction node with target \"x\" and data \"y\"",
+        "stack": "    at Test.<anonymous> (http://127.0.0.1:52972/dom/nodes/ProcessingInstruction-in-doctype.xhtml:10:9)\n    at Test.step (http://127.0.0.1:52972/resources/testharness.js:2869:25)\n    at test (http://127.0.0.1:52972/resources/testharness.js:633:30)\n    at http://127.0.0.1:52972/dom/nodes/ProcessingInstruction-in-doctype.xhtml:9:7"
+      }
+    ]
+  },
+  "consoleLog": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "pageErrors": []
+}

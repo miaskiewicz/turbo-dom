@@ -1,0 +1,60 @@
+{
+  "url": "/dom/observable/tentative/crashtests/observable-gc.any.html",
+  "slug": "dom-observable-tentative-crashtests-observable-gc-any",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "jsFlags": "--expose-gc"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "toArray(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "forEach(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "first(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "last(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "some(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "every(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "find(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "reduce(): does not crash on observable being GCed",
+        "status": "Pass",
+        "message": "Asserts runNo asserts ran"
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-33-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-33.chrome158.json"
+}

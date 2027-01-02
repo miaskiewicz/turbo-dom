@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "url": "/dom/events/EventListener-handleEvent.html",
+  "source": "dom/events/EventListener-handleEvent.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:51.955Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 3,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 3
+      },
+      "elapsedMs": 153,
+      "failingTests": []
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 3,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 3
+      },
+      "elapsedMs": 22,
+      "failingTests": []
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 3,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 3
+      },
+      "elapsedMs": 28,
+      "failingTests": []
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 3,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 3
+      },
+      "elapsedMs": 31,
+      "failingTests": []
+    },
+    "rust-browser-env-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 6/6 subtests PASS",
+      "subtests": [
+        "calls `handleEvent` method of `EventListener`",
+        "performs `Get` every time event is dispatched",
+        "doesn't call `handleEvent` method on callable `EventListener`",
+        "rethrows errors when getting `handleEvent`",
+        "throws if `handleEvent` is falsy and not callable",
+        "throws if `handleEvent` is thruthy and not callable"
+      ]
+    },
+    "rust-browser-env-chrome": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 4/6 subtests PASS. 2/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "calls `handleEvent` method of `EventListener`",
+          "status": 0
+        },
+        {
+          "name": "performs `Get` every time event is dispatched",
+          "status": 0
+        },
+        {
+          "name": "doesn't call `handleEvent` method on callable `EventListener`",
+          "status": 0
+        },
+        {
+          "name": "rethrows errors when getting `handleEvent`",
+          "status": 0
+        },
+        {
+          "name": "throws if `handleEvent` is falsy and not callable",
+          "status": 1
+        },
+        {
+          "name": "throws if `handleEvent` is thruthy and not callable",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

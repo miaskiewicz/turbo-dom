@@ -1,0 +1,14 @@
+{
+  "slug": "dom-nodes-movebefore-pointer-events",
+  "url": "/dom/nodes/moveBefore/pointer-events.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "918086b2483e08fc1511697055230444b07aa42e75302259698b0000aafd2775",
+  "sourceGitBlob": "a5d34fe40051d934a0b2792b8b7a3c9132cdf5c5",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/pointer-events.html": "a5d34fe40051d934a0b2792b8b7a3c9132cdf5c5",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+  },
+  "batch": 26,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-26.chrome158.json"
+}

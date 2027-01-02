@@ -1,0 +1,47 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/abort/abort-signal-timeout.html",
+  "slug": "dom-abort-abort-signal-timeout",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "frames-navigation",
+  "mime": "text/html",
+  "xmlParserRequired": false,
+  "sourcePath": "dom/abort/abort-signal-timeout.html",
+  "sourceGitBlob": "2a9c13d61434b43c5c47e426c3f6df94fbb67370",
+  "sourceSha256": "d8fc57dfae79069ff5a5476f2201bf5298d6ede6b9f44769c09a959b39a655e2",
+  "hostNeeds": [
+    "iframe#iframe with its own browsing context + contentWindow realm",
+    "cross-realm AbortSignal.timeout() scheduling that survives frame detach"
+  ],
+  "testAssertions": [
+    "iframe.contentWindow.AbortSignal.timeout(5) does not fire after iframe.remove()",
+    "signal.aborted === false 10ms after detach"
+  ],
+  "resources": [
+    {
+      "literal": "dom/abort/abort-signal-timeout.html",
+      "resource": "wpt-resources/dom/abort/abort-signal-timeout.html",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

@@ -8,9 +8,9 @@ WebGL call batches. It does no I/O: the caller supplies image bytes.
 
 ## Release and upgrade notes
 
-The 0.8.11 family includes later canvas/touch integration and npm parity work.
+The 0.8.12 family continues the 0.8.11 canvas/touch integration and npm parity work.
 Those bindings do not expand this crate's standalone contract. The
-[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+[release notes](../../docs/RELEASE-v0.8.12.md) separate final source changes,
 known deferred issues and source-bound validation receipts.
 
 
@@ -39,7 +39,7 @@ pass for 0.8.11. The [guarded `1b6451543` DOM measurement](../../docs/evidence/d
 does not validate raster pixels, codecs or consumer rendering. Exact-source
 rendering/platform and consumer checks remain pending.
 
-See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.12.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
@@ -276,7 +276,7 @@ vertical geometry below about 20px is not modelled, so 12–16px text differs mo
   `--features jxl`); each is a blocking gate in turbo-dom's `coverage` job.
   Earlier rates cannot establish a final pass after the confirmed mapper false pass.
   Corrected final runs remain pending; the earlier AVIF coverage run timed out
-  without a coverage result. See the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status).
+  without a coverage result. See the [coverage closeout status](../../docs/RELEASE-v0.8.12.md#coverage-closeout-status).
   Branches that could not run were restructured or removed as provably dead: a `FontFace`'s
 bytes always re-parse (`glyph::outline_face`), the bundled faces always resolve
 (`measure_text`, canvas text), a clip layer or shadow scratch within its bounds always

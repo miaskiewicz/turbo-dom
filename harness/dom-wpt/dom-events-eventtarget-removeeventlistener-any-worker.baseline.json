@@ -1,0 +1,81 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.baseline.v1",
+  "url": "/dom/events/EventTarget-removeEventListener.any.worker.html",
+  "slug": "dom-events-eventtarget-removeeventlistener-any-worker",
+  "wave": 4,
+  "batch": 41,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "FAIL -> PASS": "improvement \u2014 update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression \u2014 fail the gate"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Worker-lane shim executes the pinned source body in a Node worker_threads Worker. The pinned body asserts on `globalThis.removeEventListener('x', null, flag)`; Node 26 worker_threads does not expose `removeEventListener` as a bare globalThis function (the WorkerGlobalScope family is not fully mirrored on globalThis), so the first assert_equals throws and the shim records the single-row FAIL.",
+      "shim": {
+        "status": "OK",
+        "reason": "drained",
+        "subtestCount": 1
+      },
+      "subtests": [
+        {
+          "name": "removing a null event listener should succeed",
+          "status": "FAIL",
+          "message": "globalThis.removeEventListener is not a function"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs wraps the pinned .any.js source as a synthetic HTML with the body in one inline <script>, installs GLOBAL.isWindow/isWorker/isShadowRealm (window-realm honest, since parity_probe has no Worker shell), postMessage/importScripts no-ops, plus the RUST_ASYNC_PROBE_JS fake-time setTimeout pump; the test body is Worker-realm-agnostic (self === globalThis), so running it in the main realm is observationally equivalent to the .any.worker.html shell for every assertion the body makes."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs wraps the pinned .any.js source as a synthetic HTML with the body in one inline <script>, installs GLOBAL.isWindow/isWorker/isShadowRealm (window-realm honest, since parity_probe has no Worker shell), postMessage/importScripts no-ops, plus the RUST_ASYNC_PROBE_JS fake-time setTimeout pump; the test body is Worker-realm-agnostic (self === globalThis), so running it in the main realm is observationally equivalent to the .any.worker.html shell for every assertion the body makes."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "removing a null event listener should succeed"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "removing a null event listener should succeed"
+      ]
+    }
+  }
+}

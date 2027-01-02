@@ -1,0 +1,18 @@
+{
+  "slug": "dom-events-scrolling-scrollend-event-fired-to-window",
+  "url": "/dom/events/scrolling/scrollend-event-fired-to-window.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "06fd56b4f340e79cbdf394ae5365595a82a09d24b5a4e13d32999b4e5cf29501",
+  "sourceGitBlob": "d2fd6f4d3158a5efa40b9621a057ee0bc26f71ab",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/events/scrolling/scrollend-event-fired-to-window.html": "d2fd6f4d3158a5efa40b9621a057ee0bc26f71ab",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+    "harness/dom-wpt/wpt-resources/resources/testdriver.js": "e91d5066b6aa25f3b49ca84672090d3b60e9abe9",
+    "harness/dom-wpt/wpt-resources/resources/testdriver-actions.js": "616a90b36b1b2783205a69473179aad29a1d9919",
+    "harness/dom-wpt/wpt-resources/resources/testdriver-vendor.js": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "harness/dom-wpt/wpt-resources/dom/events/scrolling/scroll_support.js": "1aeb558f507f83fea8dc9b3addd68cf1c1edfac7"
+  },
+  "batch": 32,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-32.chrome158.json"
+}

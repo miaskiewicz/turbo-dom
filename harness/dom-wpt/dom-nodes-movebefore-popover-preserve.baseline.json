@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "batch": 22,
+  "url": "/dom/nodes/moveBefore/popover-preserve.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "when reparenting an open popover, it shouldn't be closed automatically",
+          "status": 1
+        }
+      ]
+    },
+    "npm-native-chrome-158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "when reparenting an open popover, it shouldn't be closed automatically",
+          "status": 1
+        }
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts popover open/close state and top-layer membership survive moveBefore(); npm has no popover API or top-layer, browser-env has no top-layer / popover state, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "when reparenting an open popover, it shouldn't be closed automatically"
+      ]
+    },
+    "rust-chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "when reparenting an open popover, it shouldn't be closed automatically"
+      ]
+    }
+  }
+}

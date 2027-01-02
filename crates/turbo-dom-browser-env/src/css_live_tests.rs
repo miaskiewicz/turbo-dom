@@ -2566,3 +2566,23 @@ fn keyframes_inside_nonmatching_container_still_define_names() {
         r#"(() => {const a=document.getElementById('x').getAnimations()[0];const f=a.effect.getKeyframes().at(-1);return JSON.stringify([f.opacity??null,f.width??null]);})()"#);
     assert_eq!(value, serde_json::json!(["0", null]));
 }
+
+#[test]
+fn private_sheet_export_0812_ignores_guest_string() {
+    let actual = run(
+        "<style>@media screen, print { #x { width: 10px } } @supports (display: grid) { #x { height: 5px } }</style><div id=x></div>",
+        r#"JSON.stringify((()=>{
+          const sheet=document.styleSheets[0],saved=Object.getOwnPropertyDescriptor(globalThis,'String');
+          const before=__cssTestHost.exportSheet(sheet);let reads=0,after;
+          try{
+            Object.defineProperty(globalThis,'String',{configurable:true,get(){reads++;throw Error('guest String getter');}});
+            after=__cssTestHost.exportSheet(sheet);
+          }finally{Object.defineProperty(globalThis,'String',saved);}
+          return [reads,JSON.stringify(before)===JSON.stringify(after),after.rules[0].prelude,after.rules[1].prelude];
+        })())"#,
+    );
+    assert_eq!(
+        actual,
+        serde_json::json!([0, true, "@media screen, print", "@supports (display: grid)"])
+    );
+}

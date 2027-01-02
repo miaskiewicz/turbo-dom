@@ -91,6 +91,8 @@ pub use script_state::{
     PreparedScript, ScriptState,
 };
 
+#[path = "image_bitmap_transfer.rs"]
+mod image_bitmap_transfer;
 #[path = "message_channel.rs"]
 mod message_channel;
 #[path = "mutation_observers.rs"]
@@ -186,6 +188,18 @@ pub use form_data_host::install_form_data_host;
 #[path = "blob_file_host.rs"]
 mod blob_file_host;
 pub use blob_file_host::install_blob_file_form_data_host;
+#[path = "blob_registry_host.rs"]
+mod blob_registry_host;
+pub use blob_registry_host::{
+    blob_registry_len, blob_registry_total_bytes, clear_blob_registry, lookup_blob, register_blob,
+    revoke_blob, BlobView,
+};
+#[path = "image_network_host.rs"]
+mod image_network_host;
+pub use image_network_host::{
+    clear_network_image_loader, has_network_image_loader, install_network_image_loader,
+    run_image_load,
+};
 
 #[path = "document_basics.rs"]
 mod document_basics;
@@ -232,6 +246,8 @@ mod element_relations;
 mod file_inputs;
 #[path = "focus_group.rs"]
 mod focus_group;
+#[path = "focus_selector.rs"]
+mod focus_selector;
 pub use editing::{
     editing_user_input, editing_user_input_outcome, keyboard_delete_content, EditingInputOutcome,
     KeyboardDeleteOutcome,
@@ -254,8 +270,12 @@ mod html_popover;
 #[cfg(feature = "host-internals")]
 #[path = "hyperlink_activation.rs"]
 pub(super) mod hyperlink_activation;
+#[path = "image_gif_anim.rs"]
+pub(crate) mod image_gif_anim;
 #[path = "image_png.rs"]
-mod image_png;
+pub mod image_png;
+#[path = "image_webp_anim.rs"]
+pub mod image_webp_anim;
 #[path = "mutation_result.rs"]
 pub(super) mod mutation_result;
 use mutation_result::NamedMutationResult;
@@ -636,6 +656,8 @@ struct DomState {
     event_handlers: event_handlers::State,
     document_base: document_base::State,
     popover: html_popover::State,
+    /// How focus last moved in this document, for `:focus-visible`.
+    focus_modality: focus_selector::Modality,
     pointer: pointer_events::State,
     activation: user_activation_gates::State,
     view_transitions: view_transitions::State,
@@ -925,7 +947,7 @@ fn take_dom() -> SavedDom {
         dom: DOM.with(|d| d.borrow_mut().take()),
         styles: STYLE.with(|d| std::mem::take(&mut *d.borrow_mut())),
         listeners: LISTENERS.with(|d| std::mem::take(&mut *d.borrow_mut())),
-        active: ACTIVE.with(|d| d.borrow_mut().take()),
+        active: replace_active(None),
     }
 }
 
@@ -933,7 +955,7 @@ fn put_dom(saved: SavedDom) {
     DOM.with(|d| *d.borrow_mut() = saved.dom);
     STYLE.with(|d| *d.borrow_mut() = saved.styles);
     LISTENERS.with(|d| *d.borrow_mut() = saved.listeners);
-    ACTIVE.with(|d| *d.borrow_mut() = saved.active);
+    replace_active(saved.active);
 }
 
 struct DomScope(u64);
@@ -976,19 +998,35 @@ impl Drop for DomScope {
     }
 }
 
+// Live HTML pages use the parser scripting flag, independently of script execution.
+const LIVE_HTML_PARSE_OPTIONS: turbo_dom_parser::rtdom::ParseOptions =
+    turbo_dom_parser::rtdom::ParseOptions { scripting: true };
+
+fn live_html_tree(html: &str) -> Tree {
+    Tree::parse_with_processing_instructions_and_options(html, LIVE_HTML_PARSE_OPTIONS)
+}
+
+fn live_html_units_tree(units: &[u16]) -> Tree {
+    Tree::parse_utf16_with_processing_instructions_and_options(units, LIVE_HTML_PARSE_OPTIONS)
+}
+
+fn live_positioned_html_tree(units: &[u16]) -> Tree {
+    Tree::parse_utf16_with_source_positions_and_processing_instructions_and_options(
+        units,
+        LIVE_HTML_PARSE_OPTIONS,
+    )
+}
+
 /// Install an independent native document in the current V8 context. The caller's
 /// document stays live, and callbacks route by their receiver's creation context.
 pub fn install_independent_html(scope: &mut v8::PinScope, html: &str) {
-    install_independent_tree(scope, Tree::parse_with_processing_instructions(html));
+    install_independent_tree(scope, live_html_tree(html));
 }
 pub fn install_independent_html_units(scope: &mut v8::PinScope, units: &[u16]) {
-    install_independent_tree(scope, Tree::parse_utf16_with_processing_instructions(units));
+    install_independent_tree(scope, live_html_units_tree(units));
 }
 pub fn install_independent_utf16_source_positions(scope: &mut v8::PinScope, units: &[u16]) {
-    install_independent_tree(
-        scope,
-        Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
-    );
+    install_independent_tree(scope, live_positioned_html_tree(units));
 }
 thread_local! { static XML_WINDOW_INSTALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 struct XmlWindowInstallGuard(bool);
@@ -1156,7 +1194,7 @@ fn parse_replacement_document<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     units: &[u16],
 ) -> (v8::Local<'s, v8::Object>, Vec<v8::Local<'s, v8::Object>>) {
-    let tree = Tree::parse_utf16_with_processing_instructions(units);
+    let tree = live_html_units_tree(units);
     let order = script_state::parse_order(&tree);
     let document = parse_html_tree_with(scope, tree, true, None);
     let _owner = DomScope::for_object(scope, document);
@@ -1246,6 +1284,7 @@ fn parse_html_tree_with<'s>(
             event_handlers: Default::default(),
             document_base,
             popover: Default::default(),
+            focus_modality: Default::default(),
             pointer: Default::default(),
             activation: Default::default(),
             view_transitions: Default::default(),
@@ -1776,6 +1815,15 @@ thread_local! {
     static TERMINATION_STATE_AFTER_CANCEL: std::cell::Cell<Option<(bool, bool)>> =
         const { std::cell::Cell::new(None) };
     static TERMINATION_RECONCILED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+thread_local! {
+    /// Set by `el_dispatch_event` when a listener terminated the dispatch. The outer
+    /// activation-completion path (synthetic `input` / `change`) reads it as a backstop
+    /// for the case where V8 158 has not yet made the `TerminateExecution` request
+    /// visible through `is_execution_terminating()` by the time `dispatch_synthetic`
+    /// returns (turbo-dom#680).
+    static DISPATCH_TERMINATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Test-only deterministic watchdog: at the checkpoint a test armed, terminate execution and
@@ -4404,7 +4452,7 @@ pub(super) struct SelectorWork {
     pub(super) grammar_parses: std::cell::Cell<usize>,
     pub(super) rewrites: std::cell::Cell<usize>,
     /// State-dependent selector transforms run (popover, dialog, interest, form, view
-    /// transition): each parses the selector.
+    /// transition, fragment target, focus): each parses the selector.
     pub(super) transforms: std::cell::Cell<usize>,
     /// Object-coercion helper entries; primitive selector arguments bypass this work.
     pub(super) coercion_helpers: std::cell::Cell<usize>,
@@ -4470,7 +4518,7 @@ thread_local! {
 }
 
 /// Which state-dependent selector transforms can change (or reject) `selector`: bit 0
-/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target. A property of the text,
+/// popover, 1 dialog, 2 interest, 3 form state, 4 view transition, 5 fragment target, 6 focus. A property of the text,
 /// kept per selector (the map is dropped past 4096 entries).
 fn transform_mask(selector: &str) -> u8 {
     if let Some(mask) = TRANSFORM_MASKS.with(|masks| masks.borrow().get(selector).copied()) {
@@ -4481,7 +4529,8 @@ fn transform_mask(selector: &str) -> u8 {
         | u8::from(interest_invokers::applies(selector)) << 2
         | u8::from(form_pseudo::applies(selector)) << 3
         | u8::from(view_transitions::applies(selector)) << 4
-        | u8::from(fragment_target::applies(selector)) << 5;
+        | u8::from(fragment_target::applies(selector)) << 5
+        | u8::from(focus_selector::applies(selector)) << 6;
     TRANSFORM_MASKS.with(|masks| {
         let mut masks = masks.borrow_mut();
         if masks.len() >= 4096 {
@@ -4580,7 +4629,7 @@ fn rewrite_pseudo_selector_stages(
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
     let mut rewritten = false;
-    for bit in 0..6u8 {
+    for bit in 0..7u8 {
         if !rewritten && mask & (1 << bit) == 0 {
             continue;
         }
@@ -4592,7 +4641,8 @@ fn rewrite_pseudo_selector_stages(
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
             4 => view_transitions::selector(scope, node, &transformed)?,
-            _ => fragment_target::selector(node, &transformed)?,
+            5 => fragment_target::selector(node, &transformed)?,
+            _ => focus_selector::selector(scope, node, &transformed)?,
         };
         receipt.check()?;
         if next != transformed {
@@ -5244,6 +5294,25 @@ thread_local! {
     static ACTIVE: RefCell<Option<Handle>> = const { RefCell::new(None) };
     static FOCUS_SEQUENCE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+/// Every change of the focused element goes through here (or [`replace_active`]): `:focus`,
+/// `:focus-visible` and `:focus-within` read it, so the live-state epoch moves and cached
+/// computed styles drop.
+fn set_active(next: Option<Handle>) -> Option<Handle> {
+    let previous = replace_active(next);
+    if next.is_some() && previous != next {
+        focus_selector::focus_gained();
+    }
+    previous
+}
+/// A change of the active element that is not focus moving: a realm switch parking or restoring
+/// it, an install or a reset clearing it. No focus modality is involved.
+fn replace_active(next: Option<Handle>) -> Option<Handle> {
+    let previous = ACTIVE.with(|active| active.replace(next));
+    if previous != next {
+        bump_style_state();
+    }
+    previous
+}
 fn focus_changed() -> u64 {
     FOCUS_SEQUENCE.with(|sequence| {
         let next = sequence.get().wrapping_add(1);
@@ -5350,7 +5419,7 @@ fn focus_removal_start<'s>(
     let active = focus_removal_target(root, include_root)?;
     // Pin the wrapper through both events even if the first listener detaches/collects it.
     let node = wrap(scope, active);
-    ACTIVE.with(|value| *value.borrow_mut() = None);
+    set_active(None);
     if new_sequence {
         focus_changed();
     }
@@ -5386,7 +5455,7 @@ fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>)
         if !visited.insert(dom_id_of(scope, document)) {
             return;
         }
-        current = ACTIVE.with(|value| value.replace(None)).and_then(|handle| {
+        current = set_active(None).and_then(|handle| {
             let node = wrap(scope, handle);
             document_stream::focus_child_document(scope, node)
         });
@@ -5419,7 +5488,7 @@ fn focus_child_blur<'s>(
             continue;
         }
         let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
-        ACTIVE.with(|value| *value.borrow_mut() = None);
+        set_active(None);
         if let Some(node) = active {
             focus_event(scope, node, "blur", None);
             focus_event(scope, node, "focusout", None);
@@ -5428,7 +5497,7 @@ fn focus_child_blur<'s>(
             for (document, frame) in ancestors {
                 let _owner = DomScope::for_object(scope, document);
                 if ACTIVE.with(|value| *value.borrow()) == handle_of(scope, frame) {
-                    ACTIVE.with(|value| *value.borrow_mut() = None);
+                    set_active(None);
                 }
             }
         }
@@ -5463,7 +5532,7 @@ fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
             return false;
         };
         let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
-        let previous = ACTIVE.with(|value| value.replace(None));
+        let previous = set_active(None);
         if let Some(previous) = previous.filter(|&node| node != handle) {
             let node = wrap(scope, previous);
             if !focus_child_blur(scope, node) {
@@ -5489,7 +5558,7 @@ fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
         else {
             return false;
         };
-        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        set_active(Some(handle));
         document = wrap(
             scope,
             with_tree(|tree| tree.root()).expect("installed parent"),
@@ -5514,6 +5583,14 @@ fn disconnect_node<'s>(
     }
     #[cfg(feature = "host-internals")]
     frame_removal::before_removal(scope, node, include_root);
+}
+
+fn focus_continuation_sequence(sequence: u64) -> u64 {
+    if ACTIVE.with(|active| active.borrow().is_none()) {
+        FOCUS_SEQUENCE.with(std::cell::Cell::get)
+    } else {
+        sequence
+    }
 }
 
 fn el_focus<'s>(
@@ -5542,17 +5619,20 @@ fn el_focus<'s>(
     let previous_frame = previous
         .is_some_and(|previous| document_stream::focus_child_document(scope, previous).is_some());
     if !previous_frame {
-        ACTIVE.with(|a| *a.borrow_mut() = None);
+        set_active(None);
     }
-    let sequence = focus_changed();
+    let mut sequence = focus_changed();
     let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
     if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
-        ACTIVE.with(|a| *a.borrow_mut() = None);
+        set_active(None);
     }
     if let Some(p) = previous {
         focus_event(scope, p, "blur", Some(node));
+        // A nested focus that was cleared no longer owns the focus change.
+        sequence = focus_continuation_sequence(sequence);
         let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
         focus_event(scope, p, "focusout", related);
+        sequence = focus_continuation_sequence(sequence);
     }
     if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
         return;
@@ -5577,7 +5657,7 @@ fn el_focus<'s>(
         else {
             return;
         };
-        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        set_active(Some(handle));
         focus_event(scope, node, "focus", previous);
         if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
             focus_event(scope, node, "focusin", previous);
@@ -5597,7 +5677,7 @@ fn el_blur<'s>(
     if ACTIVE.with(|a| *a.borrow()) != Some(h) {
         return;
     }
-    ACTIVE.with(|a| *a.borrow_mut() = None);
+    set_active(None);
     focus_changed();
     focus_event(scope, args.this(), "blur", None);
     focus_event(scope, args.this(), "focusout", None);
@@ -5617,7 +5697,7 @@ fn get_active_element(
     let active = ACTIVE.with(|a| *a.borrow());
     let active = active.filter(|&h| with_tree(|t| is_connected(t, h)).unwrap_or(false));
     if active.is_none() {
-        ACTIVE.with(|a| *a.borrow_mut() = None);
+        set_active(None);
     }
     // Focus inside shadow trees is retargeted to the document-level host.
     let active = active.and_then(|h| with_tree(|t| shadow_html::retarget(t, h, t.root())));
@@ -6258,9 +6338,16 @@ fn el_has_child_nodes(
 #[path = "fast_read_lifecycle.rs"]
 mod fast_read_lifecycle;
 
+#[path = "token_contains.rs"]
+mod token_contains;
+
+#[cfg(all(test, feature = "host-internals"))]
+#[path = "token_contains_tests.rs"]
+mod token_contains_tests;
+
 // V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
 // boundary as ownership_callback: DOM reads can deliver queued reactions.
-// Only the five non-reentrant read bodies below may use this helper: no guest
+// Only the registered non-reentrant read bodies may use this helper: no guest
 // callbacks or native mutations. Pending work still uses the full boundary.
 fn fast_dom_value<T: Copy>(
     receiver: v8::Local<v8::Object>,
@@ -7896,8 +7983,9 @@ fn finish_click_activation(
         if !should_fire {
             return;
         }
+        DISPATCH_TERMINATED.with(|flag| flag.set(false));
         dispatch_synthetic(scope, current, "input", true, false);
-        if scope.is_execution_terminating() {
+        if scope.is_execution_terminating() || DISPATCH_TERMINATED.with(std::cell::Cell::get) {
             return;
         }
         // An input listener may adopt the node before change is dispatched.
@@ -7967,6 +8055,9 @@ fn el_dispatch_event<'s>(
     event_handlers::refresh(scope, target, &format!("on{ty}"));
     let bubbles = get_bool_prop(scope, record, "bubbles");
     let trusted = args.data().is_true();
+    if trusted {
+        focus_selector::before_dispatch(scope, record, &ty);
+    }
     let yes = v8::Boolean::new(scope, true);
     let no = v8::Boolean::new(scope, false);
     let trusted = v8::Boolean::new(scope, trusted);
@@ -8185,7 +8276,17 @@ fn el_dispatch_event<'s>(
         set_prop(scope, record, key, no.into());
     }
     if terminated.get() {
-        // A terminated dispatch runs no default action; the termination propagates.
+        // A terminated dispatch runs no default action. The isolate's
+        // IsExecutionTerminating flag can appear to drop between the terminated
+        // listener and now: V8 158 surfaces the TerminateExecution lazily via
+        // the next JS entry, and subsequent Object::Get / Object::Set traffic
+        // on the event record can clear the scheduled termination exception
+        // before the caller sees it. Re-request termination and record the
+        // terminated dispatch on the thread so every outer hook that reads it
+        // (synthetic input/change, popover hide, …) stops without racing V8's
+        // surfacing (turbo-dom#680).
+        scope.terminate_execution();
+        DISPATCH_TERMINATED.with(|flag| flag.set(true));
         return;
     }
 
@@ -8204,6 +8305,9 @@ fn el_dispatch_event<'s>(
         interest_invokers::observe(scope, event_obj, target, &ty);
         if not_prevented && ty == "keydown" {
             focus_group::keydown(scope, event_obj, target);
+        }
+        if not_prevented && ty == "mousedown" {
+            focus_selector::pointer_pressed();
         }
     }
 
@@ -9755,6 +9859,25 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl
 }
 
+fn counter_initial_font_size(scope: &mut v8::PinScope) -> f64 {
+    use turbo_dom_parser::rtdom::computed_preferences::{
+        default_computed_font_preferences, FontDefaultsPlatform,
+    };
+    let context = scope.get_current_context();
+    context.get_slot::<ComputedFontDefaults>().map_or_else(
+        || default_computed_font_preferences(FontDefaultsPlatform::Other).size_px,
+        |defaults| defaults.preferences.size_px,
+    )
+}
+
+#[cfg(test)]
+#[path = "counter_math_0812_tests.rs"]
+mod counter_math_0812_tests;
+
+#[cfg(test)]
+#[path = "fixed_static_origin_wpt_tests.rs"]
+mod fixed_static_origin_wpt_tests;
+
 fn parse_css_native(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -9861,7 +9984,10 @@ fn parse_css_string_mode(
         "counter-descriptor" => {
             // Source is `name\0value`, with the name supplied by trusted JS.
             if let Some((name, value)) = source.split_once('\0') {
-                if let Some(text) = cssom_parser::parse_counter_descriptor(name, value) {
+                let initial_font_size = counter_initial_font_size(scope);
+                if let Some(text) =
+                    cssom_parser::parse_counter_descriptor_with_font(name, value, initial_font_size)
+                {
                     if let Some(text) = v8::String::new(scope, &text) {
                         rv.set(text.into());
                     }
@@ -11360,6 +11486,7 @@ pub fn register_css_parser(scope: &mut v8::PinScope) {
     if let Some(namespace) = engine_namespace(scope) {
         let own_box = v8::Boolean::new(scope, cfg!(feature = "host-internals"));
         set_prop(scope, namespace, "cachedOwnBoxEnabled", own_box.into());
+        token_contains::register(scope, namespace);
     }
     bind_method(scope, global, "__parseCssNative", parse_css_native);
     css_shorthand::register(scope, global);
@@ -12492,7 +12619,7 @@ mod worker_scope;
 
 pub fn install_with_html(scope: &mut v8::PinScope, html: &str) {
     // A loaded page parses `<?target data?>` like Chrome (turbo-dom#135).
-    install_with_tree(scope, Tree::parse_with_processing_instructions(html));
+    install_with_tree(scope, live_html_tree(html));
 }
 
 thread_local! {
@@ -12594,10 +12721,7 @@ pub fn install_with_html_source_positions(scope: &mut v8::PinScope, html: &str) 
     install_with_utf16_source_positions(scope, &units);
 }
 pub fn install_with_utf16_source_positions(scope: &mut v8::PinScope, units: &[u16]) {
-    install_with_tree(
-        scope,
-        Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
-    );
+    install_with_tree(scope, live_positioned_html_tree(units));
 }
 fn install_with_tree(scope: &mut v8::PinScope, tree: Tree) {
     // turbo-dom#385: a context the embedder tagged with `mark_worker_context` skips the
@@ -12877,7 +13001,7 @@ impl SnapshotWindow {
 /// as after any install. The thread's current DOM becomes this window's, as with any
 /// install. `None` when no blob could be built.
 pub fn install_from_snapshot(html: &str) -> Option<SnapshotWindow> {
-    install_tree_from_snapshot(Tree::parse_with_processing_instructions(html))
+    install_tree_from_snapshot(live_html_tree(html))
 }
 
 fn install_tree_from_snapshot(tree: Tree) -> Option<SnapshotWindow> {
@@ -13007,6 +13131,7 @@ fn window_dom_state(
         event_handlers: Default::default(),
         document_base,
         popover: Default::default(),
+        focus_modality: Default::default(),
         pointer: Default::default(),
         activation: Default::default(),
         view_transitions: Default::default(),
@@ -13124,7 +13249,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     }
     STYLE.with(|s| s.borrow_mut().clear());
     LISTENERS.with(|s| s.borrow_mut().clear());
-    ACTIVE.with(|s| *s.borrow_mut() = None);
+    replace_active(None);
     clear_selector_memo();
     let el_template = {
         let t = build_el_template(scope);
@@ -13277,6 +13402,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         frame_identity::generation,
     );
     bind_method(scope, global, "__frameRecordNative", frame_identity::record);
+    bind_method(scope, global, "__frameNameNative", frame_identity::set_name);
     bind_method(
         scope,
         global,
@@ -13826,6 +13952,7 @@ pub fn reset() {
     let _ = LISTENERS.try_with(|s| s.borrow_mut().clear());
     event_listeners::reset_node_subscriptions();
     let _ = ACTIVE.try_with(|a| *a.borrow_mut() = None);
+    let _ = STYLE_STATE_EPOCH.try_with(|epoch| epoch.set(epoch.get() + 1));
     clear_selector_memo();
     if log_enabled() {
         dump_missing();
@@ -16658,6 +16785,10 @@ mod perf_gates_tests;
 #[cfg(test)]
 #[path = "document_stream_tests.rs"]
 mod document_stream_tests;
+
+#[cfg(all(test, feature = "host-internals"))]
+#[path = "scripting_parse_tests.rs"]
+mod scripting_parse_tests;
 #[cfg(test)]
 #[path = "selector_clone_oracle_tests.rs"]
 mod selector_clone_oracle_tests;

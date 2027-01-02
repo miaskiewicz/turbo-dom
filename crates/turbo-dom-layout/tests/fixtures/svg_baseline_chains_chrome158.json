@@ -1,0 +1,248 @@
+{
+  "about": "Chrome 158 `baseline-shift` / `dominant-baseline` chain-resolution controls for turbo-dom#667. Each tspan entry carries Chrome's own computed values plus the JS-computed chain resolution turbo-dom-layout's `svg_baseline_shift` accessor must reproduce.",
+  "browser": "158.0.8127.88",
+  "generatedBy": "scripts/svg-baseline-chains-chrome-control.mjs",
+  "capturedAt": "2026-12-30",
+  "cases": [
+    {
+      "name": "single-tspan-sub",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"sub\">hi</tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "sub",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": -10
+        }
+      ]
+    },
+    {
+      "name": "single-tspan-super",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"super\">hi</tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "super",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 10
+        }
+      ]
+    },
+    {
+      "name": "single-tspan-length-px",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"5px\">hi</tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "5px",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 5
+        }
+      ]
+    },
+    {
+      "name": "single-tspan-percentage",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"50%\">hi</tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "50%",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 10
+        }
+      ]
+    },
+    {
+      "name": "nested-tspan-super-then-sub",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"super\"><tspan data-id=\"b\" baseline-shift=\"sub\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "super",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 10
+        },
+        {
+          "id": "b",
+          "baselineShift": "sub",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 0
+        }
+      ]
+    },
+    {
+      "name": "nested-tspan-sub-then-super",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"sub\"><tspan data-id=\"b\" baseline-shift=\"super\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "sub",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": -10
+        },
+        {
+          "id": "b",
+          "baselineShift": "super",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 0
+        }
+      ]
+    },
+    {
+      "name": "dominant-baseline-inherit-across-tspans",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" dominant-baseline=\"hanging\"><tspan data-id=\"b\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "0px",
+          "dominantBaseline": "hanging",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "hanging",
+          "resolvedShiftPx": 0
+        },
+        {
+          "id": "b",
+          "baselineShift": "0px",
+          "dominantBaseline": "hanging",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "hanging",
+          "resolvedShiftPx": 0
+        }
+      ]
+    },
+    {
+      "name": "dominant-baseline-middle-inherit",
+      "svg": "<text data-id=\"t\" font-size=\"20\" dominant-baseline=\"middle\"><tspan data-id=\"a\"><tspan data-id=\"b\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "0px",
+          "dominantBaseline": "middle",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "middle",
+          "resolvedShiftPx": 0
+        },
+        {
+          "id": "b",
+          "baselineShift": "0px",
+          "dominantBaseline": "middle",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "middle",
+          "resolvedShiftPx": 0
+        }
+      ]
+    },
+    {
+      "name": "dominant-baseline-override-deepest",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" dominant-baseline=\"ideographic\"><tspan data-id=\"b\" dominant-baseline=\"mathematical\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "0px",
+          "dominantBaseline": "ideographic",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "ideographic",
+          "resolvedShiftPx": 0
+        },
+        {
+          "id": "b",
+          "baselineShift": "0px",
+          "dominantBaseline": "mathematical",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "mathematical",
+          "resolvedShiftPx": 0
+        }
+      ]
+    },
+    {
+      "name": "mixed-length-and-keyword",
+      "svg": "<text data-id=\"t\" font-size=\"24\"><tspan data-id=\"a\" baseline-shift=\"4px\"><tspan data-id=\"b\" baseline-shift=\"super\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "4px",
+          "dominantBaseline": "auto",
+          "fontSize": 24,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 4
+        },
+        {
+          "id": "b",
+          "baselineShift": "super",
+          "dominantBaseline": "auto",
+          "fontSize": 24,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 16
+        }
+      ]
+    },
+    {
+      "name": "three-level-chain",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" baseline-shift=\"2px\" dominant-baseline=\"central\"><tspan data-id=\"b\" baseline-shift=\"25%\"><tspan data-id=\"c\" baseline-shift=\"super\">x</tspan></tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "2px",
+          "dominantBaseline": "central",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "central",
+          "resolvedShiftPx": 2
+        },
+        {
+          "id": "b",
+          "baselineShift": "25%",
+          "dominantBaseline": "central",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "central",
+          "resolvedShiftPx": 7
+        },
+        {
+          "id": "c",
+          "baselineShift": "super",
+          "dominantBaseline": "central",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "central",
+          "resolvedShiftPx": 17
+        }
+      ]
+    },
+    {
+      "name": "text-top-and-bottom",
+      "svg": "<text data-id=\"t\" font-size=\"20\"><tspan data-id=\"a\" dominant-baseline=\"text-top\" baseline-shift=\"sub\"><tspan data-id=\"b\" dominant-baseline=\"text-bottom\" baseline-shift=\"10px\">hi</tspan></tspan></text>",
+      "entries": [
+        {
+          "id": "a",
+          "baselineShift": "sub",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": -10
+        },
+        {
+          "id": "b",
+          "baselineShift": "10px",
+          "dominantBaseline": "auto",
+          "fontSize": 20,
+          "resolvedDominantBaseline": "alphabetic",
+          "resolvedShiftPx": 0
+        }
+      ]
+    }
+  ]
+}

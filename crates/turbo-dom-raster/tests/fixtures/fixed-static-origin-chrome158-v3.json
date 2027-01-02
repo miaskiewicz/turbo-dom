@@ -1,0 +1,411 @@
+{
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "source": "crates/turbo-dom-raster/tests/fixtures/fixed-static-origin-inputs-v2.json",
+  "sourceSha256": "e447bd94f53c21ee047062e14e52eac08060f86f050eac30a5499365ff21f70e",
+  "collectorSha256": "b23880919d9decd569ee1c4d5208d0099c5964822e7fe10835ddfb98783270dc",
+  "viewport": [
+    400,
+    220
+  ],
+  "cases": [
+    {
+      "id": "translated",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "red": [
+        55,
+        57,
+        74,
+        66,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "e56f2983246e9c75e0ebc6d85b8467278ca4f47ff741eab071160f55dd7d943c"
+    },
+    {
+      "id": "scaled",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:scale(2);transform-origin:0 0\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        50,
+        44,
+        40,
+        20
+      ],
+      "red": [
+        50,
+        44,
+        89,
+        63,
+        800
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "162b6ca7ccbcd1ed1565d2e6bf34911a2fb8bf398ba9ff8debd96a3b71832885"
+    },
+    {
+      "id": "identity",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(0px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        45,
+        37,
+        20,
+        10
+      ],
+      "red": [
+        45,
+        37,
+        64,
+        46,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "ba676f16e5db383bb0c03117773251b76b6fb4a186585947d4d7dfbfc97b239d"
+    },
+    {
+      "id": "no-transform",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ],
+      "red": [
+        5,
+        7,
+        24,
+        16,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "ad3964ae656e63623b6f7a3410d92691f284ac9d43d7f5cba340ca7fc08d2eed"
+    },
+    {
+      "id": "border-padding",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);border:3px solid green;padding:4px\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        58,
+        60,
+        20,
+        10
+      ],
+      "red": [
+        58,
+        60,
+        77,
+        69,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "5424189dbf0841d25ea79dda12cb55382765077b23b2a9ac0ad62ff50cd916b3"
+    },
+    {
+      "id": "clip",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px);width:12px;height:12px;overflow:hidden\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "red": [
+        55,
+        57,
+        61,
+        61,
+        35
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "f76400997faead815a6dc6be9dd57e1fd74cfe3263931e77873d71c16b6a9a05"
+    },
+    {
+      "id": "nested-owner",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div style=\"position:absolute;left:20px;top:15px;width:200px;height:150px;transform:translate(3px,4px)\"><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        78,
+        76,
+        20,
+        10
+      ],
+      "red": [
+        78,
+        76,
+        97,
+        85,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "eb55ce7e9a69238feee65ff5fca05727de36c21f81075b8100ae423b1e4c799b"
+    },
+    {
+      "id": "absolute-control",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:absolute;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "red": [
+        55,
+        57,
+        74,
+        66,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "e56f2983246e9c75e0ebc6d85b8467278ca4f47ff741eab071160f55dd7d943c"
+    },
+    {
+      "id": "mutated-origin",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position: absolute; left: 70px; top: 45px; width: 100px; height: 80px; transform: translate(10px, 20px);\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        85,
+        72,
+        20,
+        10
+      ],
+      "red": [
+        85,
+        72,
+        104,
+        81,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "2f340ddd31430f74c4cc46ee9c9f11145b72419cf1c96b4a1ca0f17934eaa990"
+    },
+    {
+      "id": "removed-transform",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position: absolute; left: 40px; top: 30px; width: 100px; height: 80px; transform: none;\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        5,
+        7,
+        20,
+        10
+      ],
+      "red": [
+        5,
+        7,
+        24,
+        16,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "ad3964ae656e63623b6f7a3410d92691f284ac9d43d7f5cba340ca7fc08d2eed"
+    },
+    {
+      "id": "added-transform",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position: absolute; left: 40px; top: 30px; width: 100px; height: 80px; transform: translate(10px, 20px);\"><div id=\"child\" style=\"position:fixed;left:5px;top:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "red": [
+        55,
+        57,
+        74,
+        66,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "e56f2983246e9c75e0ebc6d85b8467278ca4f47ff741eab071160f55dd7d943c"
+    },
+    {
+      "id": "exact-issue693",
+      "html": "<html><head><style>body{margin:0;background:white;font:16px/18px Arial}#parent{position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)}#child{position:fixed;left:5px;top:7px;width:20px;height:10px;background:red}</style></head><body><div id=\"parent\"><div id=\"child\"></div></div><div>text</div></body></html>",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ],
+      "red": [
+        55,
+        57,
+        74,
+        66,
+        200
+      ],
+      "blue": [
+        400,
+        220,
+        -1,
+        -1,
+        0
+      ],
+      "pngSha256": "bb9ec04d3e8d9c811d8b644229bb5d432f600c9c530b32a6dc7a5adfe59c999e"
+    },
+    {
+      "id": "bottom-declared",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;right:5px;bottom:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        125,
+        113,
+        20,
+        10
+      ],
+      "red": [
+        125,
+        113,
+        144,
+        122,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "df840b4afbcb11dc55d355a000b3d98156e2e786a149937d7c1350d12a50d52e"
+    },
+    {
+      "id": "bottom-percent",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:50%;transform:translate(10px,20px)\"><div id=\"child\" style=\"position:fixed;right:5px;bottom:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        125,
+        143,
+        20,
+        10
+      ],
+      "red": [
+        125,
+        143,
+        144,
+        152,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "fd41f45c1b8ed54e31ef613c02dbaa71b6a98d48f6f2f997e93cc246a8deff52"
+    },
+    {
+      "id": "bottom-auto",
+      "html": "<!DOCTYPE html><html><head><style>body{margin:0;background:white}</style></head><body><div id=\"parent\" style=\"position:absolute;left:40px;top:30px;width:100px;height:auto;transform:translate(10px,20px)\"><div style=\"height:80px\"></div><div id=\"child\" style=\"position:fixed;right:5px;bottom:7px;width:20px;height:10px;background:red\"></div></div><div style=\"position:absolute;left:250px;top:150px;width:5px;height:5px;background:blue\"></div></body></html>",
+      "rect": [
+        125,
+        113,
+        20,
+        10
+      ],
+      "red": [
+        125,
+        113,
+        144,
+        122,
+        200
+      ],
+      "blue": [
+        250,
+        150,
+        254,
+        154,
+        25
+      ],
+      "pngSha256": "df840b4afbcb11dc55d355a000b3d98156e2e786a149937d7c1350d12a50d52e"
+    }
+  ],
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wpt": [
+    {
+      "name": "transform-containing-block-dynamic-1a.html",
+      "sha256": "393fb47b7e91c672ab18783bf470f60f48ae05cca4df41dfa096c3765b8389a7",
+      "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\">\n<title>CSS transforms: Creating containing block for fixed positioned elements</title>\n<link rel=\"author\" title=\"L. David Baron\" href=\"https://dbaron.org/\">\n<link rel=\"author\" title=\"Mozilla\" href=\"http://www.mozilla.org/\">\n<link rel=\"help\" href=\"https://drafts.csswg.org/css-transforms-1/#transform-rendering\">\n<link rel=\"help\" href=\"https://drafts.csswg.org/css-transforms-1/#transform-property\">\n<link rel=\"match\" href=\"containing-block-dynamic-1-ref.html\">\n<meta name=\"assert\" content=\"For elements whose layout is governed by the CSS box model, any value other than none for the transform results in the creation of both a stacking context and a containing block. The object acts as a containing block for fixed positioned descendants.\">\n<meta name=\"assert\" content=\"The object acts as a containing block for fixed positioned descendants.\">\n<meta name=\"flags\" content=\"dom\">\n<style>\n  html, body { margin: 0; padding: 0 }\n  #changetransform {\n    position: absolute;\n    top: 100px;\n    left: 100px;\n  }\n\n  #abscovered {\n    position: absolute;\n    top: 50px;\n    left: 50px;\n    background: red;\n    height: 100px;\n    width: 100px;\n  }\n\n  #fixedmoves {\n    position: fixed;\n    top: 150px;\n    left: 150px;\n    background: green;\n    height: 100px;\n    width: 100px;\n  }\n</style>\n</head><body>\n  <div id=\"changetransform\" style=\"\">\n    <div id=\"abscovered\"></div>\n    <div id=\"fixedmoves\"></div>\n  </div>\n  <script>\n    var changetransform = document.getElementById(\"changetransform\");\n    var fixedmoves = document.getElementById(\"fixedmoves\");\n    var causeFlush = fixedmoves.offsetTop;\n    changetransform.style.transform = \"\";\n  </script>\n\n</body></html>",
+      "reference": "containing-block-dynamic-1-ref.html",
+      "referenceSha256": "e71e877f5cc56e46ac202d6277154396b71fd703e944f728f1367741e442e003",
+      "referenceHtml": "<!DOCTYPE html>\n<meta charset=\"utf-8\">\n<title>CSS transforms: Creating containing block for fixed positioned elements</title>\n<link rel=\"author\" title=\"L. David Baron\" href=\"https://dbaron.org/\">\n<link rel=\"author\" title=\"Mozilla\" href=\"http://www.mozilla.org/\">\n<style>\n  html, body { margin: 0; padding: 0 }\n  #fixedmoves {\n    position: absolute;\n    top: 150px;\n    left: 150px;\n    background: green;\n    height: 100px;\n    width: 100px;\n  }\n</style>\n<body>\n  <div id=\"fixedmoves\"></div>\n</body>\n",
+      "pngSha256": "7577b86d0b9decbd8c81f28889b4f9b8353fcfa5f7c549f87ecc749bc1a2771c",
+      "pixelMatch": true
+    },
+    {
+      "name": "transform-containing-block-dynamic-1b.html",
+      "sha256": "67cbaf72402ddb7c34c7d5a2fa9c2c2711c292149d1865b96c1cf08cf32c213c",
+      "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\">\n<title>CSS transforms: Creating containing block for fixed positioned elements</title>\n<link rel=\"author\" title=\"L. David Baron\" href=\"https://dbaron.org/\">\n<link rel=\"author\" title=\"Mozilla\" href=\"http://www.mozilla.org/\">\n<link rel=\"help\" href=\"https://drafts.csswg.org/css-transforms-1/#transform-rendering\">\n<link rel=\"help\" href=\"https://drafts.csswg.org/css-transforms-1/#transform-property\">\n<link rel=\"match\" href=\"containing-block-dynamic-1-ref.html\">\n<meta name=\"assert\" content=\"For elements whose layout is governed by the CSS box model, any value other than none for the transform results in the creation of both a stacking context and a containing block. The object acts as a containing block for fixed positioned descendants.\">\n<meta name=\"assert\" content=\"The object acts as a containing block for fixed positioned descendants.\">\n<meta name=\"flags\" content=\"dom\">\n<style>\n  html, body { margin: 0; padding: 0 }\n  #changetransform {\n    position: absolute;\n    top: 100px;\n    left: 100px;\n  }\n\n  #abscovered {\n    position: absolute;\n    top: 50px;\n    left: 50px;\n    background: red;\n    height: 100px;\n    width: 100px;\n  }\n\n  #fixedmoves {\n    position: fixed;\n    top: 50px;\n    left: 50px;\n    background: green;\n    height: 100px;\n    width: 100px;\n  }\n</style>\n</head><body>\n  <div id=\"changetransform\" style=\"transform: translateX(0px);\">\n    <div id=\"abscovered\"></div>\n    <div id=\"fixedmoves\"></div>\n  </div>\n  <script>\n    var changetransform = document.getElementById(\"changetransform\");\n    var fixedmoves = document.getElementById(\"fixedmoves\");\n    var causeFlush = fixedmoves.offsetTop;\n    changetransform.style.transform = \"translateX(0px)\";\n  </script>\n\n</body></html>",
+      "reference": "containing-block-dynamic-1-ref.html",
+      "referenceSha256": "e71e877f5cc56e46ac202d6277154396b71fd703e944f728f1367741e442e003",
+      "referenceHtml": "<!DOCTYPE html>\n<meta charset=\"utf-8\">\n<title>CSS transforms: Creating containing block for fixed positioned elements</title>\n<link rel=\"author\" title=\"L. David Baron\" href=\"https://dbaron.org/\">\n<link rel=\"author\" title=\"Mozilla\" href=\"http://www.mozilla.org/\">\n<style>\n  html, body { margin: 0; padding: 0 }\n  #fixedmoves {\n    position: absolute;\n    top: 150px;\n    left: 150px;\n    background: green;\n    height: 100px;\n    width: 100px;\n  }\n</style>\n<body>\n  <div id=\"fixedmoves\"></div>\n</body>\n",
+      "pngSha256": "7577b86d0b9decbd8c81f28889b4f9b8353fcfa5f7c549f87ecc749bc1a2771c",
+      "pixelMatch": true
+    }
+  ]
+}

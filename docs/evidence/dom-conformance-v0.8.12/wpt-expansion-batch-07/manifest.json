@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "batch": 7,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "planPath": ".evidence/release-0.8.12/handoff-wpt-expansion-plan/PLAN.json",
+  "planStatus": "SOURCE-ONLY FUTURE EXPANSION PLAN; not final release handoff until parent merges current3",
+  "chrome158OracleCaptured": false,
+  "npmLaneRunsCaptured": 0,
+  "rustLaneRunsCaptured": 0,
+  "urls": [
+    "/dom/nodes/Element-firstElementChild-entity.svg",
+    "/dom/nodes/Element-firstElementChild-svg.svg",
+    "/dom/nodes/Element-lastElementChild-svg.svg",
+    "/dom/nodes/Element-nextElementSibling-svg.svg",
+    "/dom/nodes/Element-previousElementSibling-svg.svg",
+    "/dom/nodes/Element-siblingElement-null-svg.svg",
+    "/dom/nodes/MutationObserver-xml-parser.xhtml",
+    "/dom/nodes/ProcessingInstruction-escapes-1.xhtml"
+  ],
+  "evidenceFolder": ".evidence/release-0.8.12/wpt-expansion/batch-07",
+  "evidenceIsGitignored": true,
+  "gateRunsAttached": true,
+  "productionEditsPerformed": false,
+  "layoutLibUnchanged": true,
+  "newDomExpansionCredit": 0
+}

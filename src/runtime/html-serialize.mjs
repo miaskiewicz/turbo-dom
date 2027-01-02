@@ -1,4 +1,4 @@
-import {readPrivateElementAttributes,readPrivateElementNamespace} from './dom.mjs';
+import {readPrivateElementAttributes,readPrivateElementNamespace,readPrivateDocumentTypeIdentity} from './dom.mjs';
 // HTML serialization for innerHTML / outerHTML (WHATWG-ish fragment serializer).
 
 // HTML "serializes as void" (Chrome 156 includes the legacy basefont / bgsound / frame / keygen).
@@ -158,32 +158,41 @@ function serializeText(node,out,xml) {
   const parent = node.parentNode, parentTag = parent && parent.__prefix === undefined && parent.localName;
   out.push(!xml && RAW_TEXT.has(parentTag) ? node.data : escapeText(node.data, xml));
 }
-function serializeNode(node, out, xml, namespaces) {
-  switch (node.nodeType) {
-    case 1: // element
-      serializeElement(node, out, xml, namespaces);
-      break;
-    case 4:
-      if (xml) { out.push(`<![CDATA[${node.data}]]>`); break; }
-      // HTML serializes CDATA as text.
-    case 3: { // text
-      // raw text keys on the parent's prefix-free local name (Chrome 156: <h:script> escapes)
-      serializeText(node,out,xml);
-      break;
-    }
-    case 7: // processing instruction
-      out.push(`<?${node.target} ${node.data}?>`);
-      break;
-    case 8: // comment
-      out.push(`<!--${node.data}-->`);
-      break;
-    case 10: // doctype
-      out.push(`<!DOCTYPE ${node.name}>`);
-      break;
-    case 11: // fragment
-      serializeChildren(node, out, xml, namespaces);
-      break;
+const doctypeIndexOf = String.prototype.indexOf, doctypeApply = Reflect.apply;
+function serializeDoctypeId(value, standard) {
+  // DOM-DEVIATION:xml-doctype-id-quotes: Chrome158 retains raw double quotes.
+  const quote = standard && doctypeApply(doctypeIndexOf, value, ['"']) >= 0 ? "'" : '"';
+  return quote + value + quote;
+}
+function serializeXmlDoctype(identity) {
+  let value = '<!DOCTYPE ' + identity.name;
+  if (identity.publicId !== '') value += ' PUBLIC ' + serializeDoctypeId(identity.publicId, identity.standardQuotes);
+  if (identity.systemId !== '') {
+    if (identity.publicId === '') value += ' SYSTEM';
+    value += ' ' + serializeDoctypeId(identity.systemId, identity.standardQuotes);
   }
+  return value + '>';
+}
+function serializeLeaf(node, out, xml) {
+  switch (node.nodeType) {
+    case 4:
+      if (xml) { out.push(`<![CDATA[${node.data}]]>`); return; }
+      // HTML serializes CDATA as text; fall through.
+    case 3: serializeText(node, out, xml); return;
+    case 7: out.push(`<?${node.target} ${node.data}?>`); return;
+    case 8: out.push(`<!--${node.data}-->`); return;
+    case 10: out.push(`<!DOCTYPE ${node.name}>`); return;
+  }
+}
+function serializeNode(node, out, xml, namespaces) {
+  if (xml) {
+    const identity = readPrivateDocumentTypeIdentity(node);
+    if (identity !== null) { out.push(serializeXmlDoctype(identity)); return; }
+  }
+  const t = node.nodeType;
+  if (t === 1) { serializeElement(node, out, xml, namespaces); return; }
+  if (t === 11) { serializeChildren(node, out, xml, namespaces); return; }
+  serializeLeaf(node, out, xml);
 }
 
 function serializeChildren(node, out, xml, namespaces) {

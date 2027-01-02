@@ -1,0 +1,1153 @@
+{
+  "browser": "158.0.8127.88",
+  "fontSha256": "9caef765d2e891c10dd73658894f01e660fe0c1c83e0bda7d6edf561d8f623d4",
+  "cases": [
+    {
+      "name": "translate-x-only",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        7,
+        0
+      ],
+      "clientRect": [
+        25,
+        20,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "translate-x-y",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        7,
+        5
+      ],
+      "clientRect": [
+        25,
+        25,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "scale-uniform",
+      "admissible": false,
+      "numChars": 4,
+      "computedTextLength": 55.578125,
+      "bbox": [
+        10,
+        12,
+        55.578125,
+        22.5
+      ],
+      "ctm": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "clientRect": [
+        28,
+        32,
+        111.15625,
+        45
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.4453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.4453125,
+          "extentHeight": 22.5
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.7890625,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.3515625,
+          "extentHeight": 22.5
+        },
+        {
+          "startX": 37.7890625,
+          "startY": 30,
+          "endX": 51.1328125,
+          "endY": 30,
+          "extentX": 37.7890625,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22.5
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.578125,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22.5
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.7890625,
+            12,
+            27.7890625,
+            22.5
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "scale-non-uniform",
+      "admissible": false,
+      "numChars": 4,
+      "computedTextLength": 55.57440948486328,
+      "bbox": [
+        10,
+        12.349547386169434,
+        55.57440948486328,
+        21.965007781982422
+      ],
+      "ctm": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      "clientRect": [
+        28,
+        45.048641204833984,
+        111.14881896972656,
+        65.89501953125
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.445178985595703,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12.349547386169434,
+          "extentWidth": 14.445178985595703,
+          "extentHeight": 21.965007781982422
+        },
+        {
+          "startX": 24.439050674438477,
+          "startY": 30,
+          "endX": 37.78720474243164,
+          "endY": 30,
+          "extentX": 24.439050674438477,
+          "extentY": 12.349547386169434,
+          "extentWidth": 13.348154067993164,
+          "extentHeight": 21.965007781982422
+        },
+        {
+          "startX": 37.78720474243164,
+          "startY": 30,
+          "endX": 51.12923049926758,
+          "endY": 30,
+          "extentX": 37.78720474243164,
+          "extentY": 12.349547386169434,
+          "extentWidth": 13.342025756835938,
+          "extentHeight": 21.965007781982422
+        },
+        {
+          "startX": 51.123104095458984,
+          "startY": 30,
+          "endX": 65.57440948486328,
+          "endY": 30,
+          "extentX": 51.123104095458984,
+          "extentY": 12.349547386169434,
+          "extentWidth": 14.45130729675293,
+          "extentHeight": 21.965007781982422
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.78720474243164,
+            12.349547386169434,
+            27.78720474243164,
+            21.965007781982422
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "scale-identity",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "clientRect": [
+        18,
+        20,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "rotate-90",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        0,
+        1,
+        -1,
+        0,
+        0,
+        0
+      ],
+      "clientRect": [
+        -26,
+        18,
+        22,
+        55.59375
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "matrix-pure-rotation",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        0,
+        1,
+        -1,
+        0,
+        25,
+        40
+      ],
+      "clientRect": [
+        -1,
+        58,
+        22,
+        55.59375
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "rotate-45",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        0.7071067811865476,
+        0.7071067811865476,
+        -0.7071067811865476,
+        0.7071067811865476,
+        0,
+        0
+      ],
+      "clientRect": [
+        -8.970561981201172,
+        23.55634880065918,
+        54.8670654296875,
+        54.8670654296875
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "rotate-45-origin",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        0.7071067811865476,
+        0.7071067811865476,
+        -0.7071067811865476,
+        0.7071067811865476,
+        50,
+        -20.710678118654755
+      ],
+      "clientRect": [
+        41.02943801879883,
+        2.8456711769104004,
+        54.867069244384766,
+        54.8670654296875
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "matrix-identity-translate",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.59375,
+      "bbox": [
+        10,
+        12,
+        55.59375,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        10,
+        20
+      ],
+      "clientRect": [
+        28,
+        40,
+        55.59375,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.796875,
+          "startY": 30,
+          "endX": 51.140625,
+          "endY": 30,
+          "extentX": 37.796875,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.59375,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.796875,
+            12,
+            27.796875,
+            22
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "matrix-scale-translate",
+      "admissible": false,
+      "numChars": 4,
+      "computedTextLength": 55.578125,
+      "bbox": [
+        10,
+        12,
+        55.578125,
+        22.5
+      ],
+      "ctm": [
+        2,
+        0,
+        0,
+        2,
+        3,
+        4
+      ],
+      "clientRect": [
+        31,
+        36,
+        111.15625,
+        45
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.4453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.4453125,
+          "extentHeight": 22.5
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.7890625,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.3515625,
+          "extentHeight": 22.5
+        },
+        {
+          "startX": 37.7890625,
+          "startY": 30,
+          "endX": 51.1328125,
+          "endY": 30,
+          "extentX": 37.7890625,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22.5
+        },
+        {
+          "startX": 51.125,
+          "startY": 30,
+          "endX": 65.578125,
+          "endY": 30,
+          "extentX": 51.125,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22.5
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            37.7890625,
+            12,
+            27.7890625,
+            22.5
+          ],
+          "numChars": 2
+        }
+      ]
+    },
+    {
+      "name": "plain-text-translate",
+      "admissible": true,
+      "numChars": 4,
+      "computedTextLength": 55.578125,
+      "bbox": [
+        10,
+        12,
+        55.578125,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        12,
+        3
+      ],
+      "clientRect": [
+        30,
+        23,
+        55.578125,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.78125,
+          "startY": 30,
+          "endX": 51.125,
+          "endY": 30,
+          "extentX": 37.78125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.109375,
+          "startY": 30,
+          "endX": 65.578125,
+          "endY": 30,
+          "extentX": 51.109375,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": []
+    },
+    {
+      "name": "tspan-transform-rejected",
+      "admissible": false,
+      "numChars": 2,
+      "computedTextLength": 27.796875,
+      "bbox": [
+        10,
+        12,
+        27.796875,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "clientRect": [
+        18,
+        20,
+        27.796875,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.453125,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.453125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": [
+        {
+          "id": "s1",
+          "bbox": [
+            24.453125,
+            12,
+            13.34375,
+            22
+          ],
+          "numChars": 1
+        }
+      ]
+    },
+    {
+      "name": "skew-x-rejected",
+      "admissible": false,
+      "numChars": 4,
+      "computedTextLength": 55.56367492675781,
+      "bbox": [
+        10,
+        12.409417152404785,
+        55.56366729736328,
+        22.219682693481445
+      ],
+      "ctm": [
+        1,
+        0,
+        0.5773502691896256,
+        1,
+        0,
+        0
+      ],
+      "clientRect": [
+        25.164579391479492,
+        20.40941619873047,
+        68.39220428466797,
+        22.219684600830078
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 29.999998092651367,
+          "endX": 24.451473236083984,
+          "endY": 29.999998092651367,
+          "extentX": 10,
+          "extentY": 12.409417152404785,
+          "extentWidth": 14.451473236083984,
+          "extentHeight": 22.219682693481445
+        },
+        {
+          "startX": 24.437007904052734,
+          "startY": 29.999998092651367,
+          "endX": 37.78907012939453,
+          "endY": 29.999998092651367,
+          "extentX": 24.437007904052734,
+          "extentY": 12.409417152404785,
+          "extentWidth": 13.352062225341797,
+          "extentHeight": 22.219682693481445
+        },
+        {
+          "startX": 37.77460479736328,
+          "startY": 29.999998092651367,
+          "endX": 51.12666702270508,
+          "endY": 29.999998092651367,
+          "extentX": 37.77460479736328,
+          "extentY": 12.409417152404785,
+          "extentWidth": 13.352062225341797,
+          "extentHeight": 22.219682693481445
+        },
+        {
+          "startX": 51.11220169067383,
+          "startY": 29.999998092651367,
+          "endX": 65.56367492675781,
+          "endY": 29.999998092651367,
+          "extentX": 51.11220169067383,
+          "extentY": 12.409417152404785,
+          "extentWidth": 14.451473236083984,
+          "extentHeight": 22.219682693481445
+        }
+      ],
+      "tspans": []
+    },
+    {
+      "name": "translate-3d-rejected",
+      "admissible": false,
+      "numChars": 4,
+      "computedTextLength": 55.578125,
+      "bbox": [
+        10,
+        12,
+        55.578125,
+        22
+      ],
+      "ctm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "clientRect": [
+        18,
+        20,
+        55.578125,
+        22
+      ],
+      "chars": [
+        {
+          "startX": 10,
+          "startY": 30,
+          "endX": 24.453125,
+          "endY": 30,
+          "extentX": 10,
+          "extentY": 12,
+          "extentWidth": 14.453125,
+          "extentHeight": 22
+        },
+        {
+          "startX": 24.4375,
+          "startY": 30,
+          "endX": 37.796875,
+          "endY": 30,
+          "extentX": 24.4375,
+          "extentY": 12,
+          "extentWidth": 13.359375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 37.78125,
+          "startY": 30,
+          "endX": 51.125,
+          "endY": 30,
+          "extentX": 37.78125,
+          "extentY": 12,
+          "extentWidth": 13.34375,
+          "extentHeight": 22
+        },
+        {
+          "startX": 51.109375,
+          "startY": 30,
+          "endX": 65.578125,
+          "endY": 30,
+          "extentX": 51.109375,
+          "extentY": 12,
+          "extentWidth": 14.46875,
+          "extentHeight": 22
+        }
+      ],
+      "tspans": []
+    }
+  ]
+}

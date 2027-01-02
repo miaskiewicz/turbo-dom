@@ -1,0 +1,69 @@
+{
+  "url": "/dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html",
+  "slug": "dom-traversal-treewalker-acceptnode-filter-cross-realm",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "NodeFilter is cross-realm plain object without 'acceptNode' property",
+        "status": "Pass",
+        "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:19:5)"
+      },
+      {
+        "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:19:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "NodeFilter is cross-realm plain object with non-callable 'acceptNode' property",
+        "status": "Pass",
+        "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:27:5)"
+      },
+      {
+        "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:27:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "NodeFilter is cross-realm plain object with revoked Proxy as 'acceptNode' property",
+        "status": "Pass",
+        "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:38:5)"
+      },
+      {
+        "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:38:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "NodeFilter is cross-realm non-callable revoked Proxy",
+        "status": "Pass",
+        "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:46:5)"
+      },
+      {
+        "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:46:5)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "NodeFilter is cross-realm callable revoked Proxy",
+        "status": "Pass",
+        "message": "Asserts runPassassert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:54:5)"
+      },
+      {
+        "name": "assert_throws_js(function \"function TypeError() { [native code] }\", function \"() => { walker.firstChild(); }\")\n    at Test.<anonymous> ( /dom/traversal/TreeWalker-acceptNode-filter-cross-realm.html:54:5)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-16-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-16.chrome158.json"
+}

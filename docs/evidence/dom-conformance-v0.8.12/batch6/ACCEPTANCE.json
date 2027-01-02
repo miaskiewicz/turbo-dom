@@ -1,0 +1,16 @@
+{
+  "feature": "79920b8e88140c920c3c0feb38d5db060413370d",
+  "releaseMerge": "affcfc686edaf65fa441e1cf51fa5a433f62b6fd",
+  "npm": {
+    "passed": 2803,
+    "failed": 0,
+    "existingSkips": 7,
+    "existingTodos": 2,
+    "linePercent": 100,
+    "functionPercent": 100,
+    "branchPercentDisplayed": 97.5,
+    "hookExit": 0
+  },
+  "gateLogSha256": "1734a6431424a8ee236d9b644c2c7aeb394db2c70ae7959c325a501cf43d1864",
+  "sourceScope": "Production source identical to accepted feature; docs-only acceptance follow-up. No source exclusion or gate change."
+}

@@ -1,0 +1,224 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "npm",
+  "mode": "chrome",
+  "resources": {
+    "html/semantics/forms/the-input-element/checkbox-click-events.html": "661f7c26e3ad5ebafe8a62606fd39dcfe0dd80ace99d405c1ae02e5ac1ca7939",
+    "html/semantics/forms/the-input-element/radio-click-events.html": "b5d98807ba09cef5999e41c3a6a1e3f718ee705ba9dc78451e204339316e7bd3",
+    "html/semantics/forms/the-input-element/checkbox.html": "45f2de76cf7c1af885f300fb898307476437e01dc9e488015cfebc9d34335da2",
+    "html/semantics/forms/the-input-element/radio-input-cancel.html": "76f3d3d8c581238fc014e39c50493b3acbaf1f6ae7c080dc6d8c45a654094bab",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "runner": {
+    "path": "harness/dom-wpt/input-activation-run.mjs",
+    "sha256": "7247ebf8b86185df17ce687761f0ad5ca46f452a4cffc9f7df4e6dafc24cfb3c"
+  },
+  "expectedFailures": [],
+  "counts": {
+    "pass": 16,
+    "expectedFailures": 0,
+    "unsupported": 0,
+    "unexpectedFailures": 0,
+    "unexpectedPasses": 0,
+    "harnessErrors": 0
+  },
+  "reports": [
+    {
+      "file": "html/semantics/forms/the-input-element/checkbox-click-events.html",
+      "engine": "npm",
+      "mode": "chrome",
+      "host": {
+        "profile": "chrome-158",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "chrome",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "clicking and preventDefaulting a checkbox causes the checkbox to be checked during the click handler but reverted",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "a checkbox input emits click, input, change events in order after synthetic click",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "a checkbox input emits click, input, change events in order after dispatching click event",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "checkbox input respects cancel behavior on synthetic clicks",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/semantics/forms/the-input-element/radio-click-events.html",
+      "engine": "npm",
+      "mode": "chrome",
+      "host": {
+        "profile": "chrome-158",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "chrome",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "radio input emits click, input, change events in order after synthetic click",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "radio input emits click, input, change events in order after dispatching click event",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "checked radio input emits only click event on click ",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "radio input synthetic click respects cancelling behaviour",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/semantics/forms/the-input-element/checkbox.html",
+      "engine": "npm",
+      "mode": "chrome",
+      "host": {
+        "profile": "chrome-158",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "chrome",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "click on mutable checkbox fires a click event, then an input event, then a change event",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "click on non-mutable checkbox doesn't fire the input or change event",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "pre-activation steps on unchecked checkbox",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "pre-activation steps on checked checkbox",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "canceled activation steps on unchecked checkbox",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "canceled activation steps on unchecked checkbox (indeterminate=true in onclick)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/semantics/forms/the-input-element/radio-input-cancel.html",
+      "engine": "npm",
+      "mode": "chrome",
+      "host": {
+        "profile": "chrome-158",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "chrome",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "radio input cancel behavior reverts state",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "radio input cancel behavior reverts previous selected radio input state",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  ]
+}

@@ -101,22 +101,31 @@ pub fn collect_style_css_tree(view: &TreeView, roots: &[Handle]) -> String {
 
 fn collect_style_tree_into(view: &TreeView, nodes: &[Handle], css: &mut String) {
     for &h in nodes.iter().filter(|&&h| is_element(view, h)) {
-        let children = view.children(h);
-        if is_plain(view, h, "style") {
+        let children = view.tree().children(h);
+        if is_plain(view, h, "style")
+            && matches!(
+                view.tree().namespace_uri(h),
+                Some("http://www.w3.org/1999/xhtml" | "http://www.w3.org/2000/svg")
+            )
+        {
             push_text_children(view, &children, css);
         }
         collect_style_tree_into(view, &children, css);
     }
 }
 
-/// Append each text node among `children` plus a newline (a `<style>` body).
+/// Append stylesheet character nodes, then one sheet separator.
 fn push_text_children(view: &TreeView, children: &[Handle], css: &mut String) {
     for &child in children {
-        if view.tree().node_type(child) == NodeType::Text {
+        if matches!(
+            view.tree().node_type(child),
+            NodeType::Text | NodeType::CDataSection
+        ) {
             css.push_str(&view.text(child));
-            css.push('\n');
         }
     }
+    // Separate sheets, never character nodes inside one stylesheet token.
+    css.push('\n');
 }
 
 /// A kept element node.
@@ -1000,6 +1009,92 @@ mod tests {
         assert_eq!(view.text(view.children(p)[0]), "a {{ x }} b");
         // `collect_style_css_tree` finds a body `<style>`.
         assert!(body_css("<body><style>.a{color:red}</style></body>").contains(".a{color:red}"));
+    }
+
+    #[test]
+    fn xml_stylesheet_text_cdata_order_and_comments_preserve_tokens() {
+        fn width(nodes: &[crate::StyledNode], target: turbo_dom::Handle) -> Option<&str> {
+            for node in nodes {
+                if let Some(element) = node.as_element() {
+                    if element.source == Some(target) {
+                        return element.style.get("width");
+                    }
+                    if let Some(found) = width(&element.children, target) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+        let source = r#"<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><style>di<![CDATA[v{width:7px}]]><!--ignored-css-->span{height:9px}</style></head><body><div id="x"/></body></html>"#;
+        let parsed = turbo_dom::rtdom::xml_documents::parse(source);
+        assert!(parsed.well_formed);
+        let tree = parsed.tree;
+        assert_eq!(tree.compat_mode(), "CSS1Compat");
+        let doctype = tree
+            .handles()
+            .find(|&node| tree.doctype_name(node) == Some("html"))
+            .unwrap();
+        assert_eq!(
+            tree.doctype_public_id(doctype),
+            Some("-//W3C//DTD XHTML 1.0 Strict//EN")
+        );
+        assert_eq!(
+            tree.doctype_system_id(doctype),
+            Some("http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd")
+        );
+        let style = tree.query_selector("style").unwrap();
+        let view = TreeView::new(&tree);
+        assert!(tree
+            .children(style)
+            .iter()
+            .any(|&node| tree.node_type_id(node) == 4));
+        assert_eq!(
+            collect_style_css_tree(&view, &view.children(tree.root())),
+            "div{width:7px}span{height:9px}\n"
+        );
+        let styled = super::style_html_tree(&tree, "", 800.0, &super::HtmlOptions::default());
+        let target = tree.get_element_by_id("x").unwrap();
+        assert_eq!(width(&styled, target), Some("7px"));
+    }
+
+    #[test]
+    fn xml_stylesheet_namespaces_accept_xhtml_svg_and_reject_foreign() {
+        let source = r#"<html xmlns="http://www.w3.org/1999/xhtml"><head><style><![CDATA[.html{width:7px}]]></style><style xmlns="urn:not-css"><![CDATA[.foreign{width:99px}]]></style><style xmlns=""><![CDATA[.none{width:88px}]]></style><svg xmlns="http://www.w3.org/2000/svg"><style><![CDATA[.svg{width:9px}]]></style></svg></head><body/></html>"#;
+        let parsed = turbo_dom::rtdom::xml_documents::parse(source);
+        assert!(parsed.well_formed);
+        let view = TreeView::new(&parsed.tree);
+        assert_eq!(
+            collect_style_css_tree(&view, &view.children(parsed.tree.root())),
+            ".html{width:7px}\n.svg{width:9px}\n"
+        );
+    }
+
+    #[test]
+    fn html_stylesheet_split_text_keeps_sheet_separators_and_ignores_comments() {
+        let mut tree = parse_html_tree("<!doctype html><head><style id=a></style><style id=b>span{height:9px}</style></head><body></body>");
+        let style = tree.get_element_by_id("a").unwrap();
+        for (comment, text) in [
+            (false, "di"),
+            (true, "ignored-css"),
+            (false, "v{width:7px}"),
+        ] {
+            let node = if comment {
+                tree.create_comment(text)
+            } else {
+                tree.create_text_node(text)
+            };
+            tree.append_child(style, node);
+        }
+        let view = TreeView::new(&tree);
+        assert_eq!(
+            collect_style_css_tree(&view, &view.children(tree.root())),
+            "div{width:7px}\nspan{height:9px}\n"
+        );
+        assert_eq!(
+            collect_style_css_tree(&view.strip_non_visual(true), &view.children(tree.root())),
+            ""
+        );
     }
 
     #[test]

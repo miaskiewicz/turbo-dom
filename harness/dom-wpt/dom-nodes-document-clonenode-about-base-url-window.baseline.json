@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-clonenode-about-base-url-window.baseline",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-cloneNode-about-base-url.window.html",
+  "source": "dom/nodes/Document-cloneNode-about-base-url.window.js",
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no about:blank base URL inheritance to a child iframe; no cloneNode across a secondary Document realm."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no about:blank base URL inheritance to a child iframe; no cloneNode across a secondary Document realm."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no about:blank base URL inheritance to a child iframe; no cloneNode across a secondary Document realm."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no about:blank base URL inheritance to a child iframe; no cloneNode across a secondary Document realm."
+    },
+    "rust/browser-env/spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 4/5 subtests PASS. 1/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "An about:blank document inherits the initiator base URL",
+          "status": 0
+        },
+        {
+          "name": "Deep clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Shallow clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document after detaching the source",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document with a <base>",
+          "status": 1
+        }
+      ]
+    },
+    "rust/browser-env/chrome-158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 4/5 subtests PASS. 1/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "An about:blank document inherits the initiator base URL",
+          "status": 0
+        },
+        {
+          "name": "Deep clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Shallow clone of an about:blank document",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document after detaching the source",
+          "status": 0
+        },
+        {
+          "name": "Clone of an about:blank document with a <base>",
+          "status": 1
+        }
+      ]
+    }
+  },
+  "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",
+  "chrome158OracleRef": "dom-nodes-document-clonenode-about-base-url-window.chrome.json"
+}

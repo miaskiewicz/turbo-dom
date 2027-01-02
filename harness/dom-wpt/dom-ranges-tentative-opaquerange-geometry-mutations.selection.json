@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 23,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/ranges/tentative/OpaqueRange-geometry-mutations.html",
+  "source": "dom/ranges/tentative/OpaqueRange-geometry-mutations.html",
+  "sourceGitBlob": "6e1a6d0b217f62205fb3c14a2291be078f0d00a6",
+  "sourceSha256": "37364730012fae9b088e9ca40d1bb7539c12f26ef82e0a420da64a4b1f9f0ff5",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/ranges/tentative/OpaqueRange-geometry-mutations.html",
+  "hostGroups": [
+    "layout-style",
+    "observer-tasks"
+  ],
+  "prerequisites": [
+    "Tests OpaqueRange geometry stability across .value/selection mutations on <input>/<textarea>; needs the OpaqueRange geometry API plus real inline layout invalidation on text-field value changes."
+  ],
+  "resources": [
+    {
+      "path": "dom/ranges/tentative/OpaqueRange-geometry-mutations.html",
+      "gitBlob": "6e1a6d0b217f62205fb3c14a2291be078f0d00a6",
+      "sha256": "37364730012fae9b088e9ca40d1bb7539c12f26ef82e0a420da64a4b1f9f0ff5"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

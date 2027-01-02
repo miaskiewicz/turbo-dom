@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/editable-designmode-chrome-control.mjs",
+    "sha256": "e56233eab6d57924bb0d21bacb9f8b650deb670a2a45ec62baa83f6e1b1d4b1a"
+  },
+  "controls": [
+    {
+      "id": "designmode-false-descendant",
+      "test": {
+        "kind": "direct",
+        "id": "designmode-false-descendant"
+      },
+      "standardExpected": {
+        "isContentEditable": false
+      },
+      "chromeObserved": {
+        "isContentEditable": true
+      }
+    }
+  ]
+}

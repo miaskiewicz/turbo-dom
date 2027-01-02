@@ -1,0 +1,574 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT Worker-lane wave 4 batch 37: 8 observable-* dedicated-worker URLs. Harness + per-row status scraped from testharness-rendered #summary + table#results against a real dedicated worker loading each pinned .any.js source.",
+  "urls": [
+    "/dom/observable/tentative/observable-filter.any.worker.html",
+    "/dom/observable/tentative/observable-finally.any.worker.html",
+    "/dom/observable/tentative/observable-find.any.worker.html",
+    "/dom/observable/tentative/observable-first.any.worker.html",
+    "/dom/observable/tentative/observable-flatMap.any.worker.html",
+    "/dom/observable/tentative/observable-forEach.any.worker.html",
+    "/dom/observable/tentative/observable-from.any.worker.html",
+    "/dom/observable/tentative/observable-inspect.any.worker.html"
+  ],
+  "observations": {
+    "/dom/observable/tentative/observable-filter.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "filter(): Returned Observable filters out results based on predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Errors thrown in filter predicate are emitted to Observer error() handler",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Passes complete() through from source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Passes error() through from source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Upon source completion, source Observable teardown sequence happens after downstream filter complete() is called",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "filter(): Index is passed correctly to predicate",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-finally.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "finally(): Mirrors all values and completions from source",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Mirrors all values and errors from the source",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Callback handler fires BEFORE the source observable completes",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Callback handler fires BEFORE the source observable errors",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Handlers run in composition order",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Errors thrown in the finally handler (during Subscriber#error()) are reported to the global immediately",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Errors thrown in the finally handler (during Subscriber#complete()) are reported to the global immediately",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Callback is run if consumer aborts the subscription",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Callback is run before next inner subscription in flatMap()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "finally(): Callback is run before next inner subscription in switchMap()",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-find.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "find(): Promise resolves with the first value that passes the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Promise resolves with undefined if no value passes the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Promise rejects with the error emitted from the source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Promise rejects with any error thrown from the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Passes the index of the value to the predicate",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "find(): Rejects with AbortError when the signal is aborted",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-first.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "first(): Promise resolves with the first value from the source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Promise rejects with the error emitted from the source Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Promise rejects with RangeError when source Observable completes without emitting any values",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Aborting a signal rejects the Promise with an AbortError DOMException",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "first(): Lifecycle",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-flatMap.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "flatMap(): Flattens simple source Observable properly",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "flatMap(): Returned Observable passes through source Observable errors",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable emits an error",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "flatMap(): Outer Subscription synchronously becomes inactive when an 'inner' Observable throws an error",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "flatMap(): result Observable does not complete until source and inner Observables all complete",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "flatMap(): result Observable does not complete after source Observable completes while there are still queued inner Observables to process Observables all complete",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "flatMap(): source and inner active Observables are both unsubscribed from once the outer subscription signal is aborted",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-forEach.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "forEach(): Visitor callback called synchronously for each value",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Errors thrown by Observable reject the returned promise",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Errors pushed by Observable reject the returned promise",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "forEach visitor callback rejection microtask ordering",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "forEach() promise resolves with undefined",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/observable/tentative/observable-from.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "from(): Observable.from() is a function",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Failed conversions",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Given an observable, it returns that exact observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Given an array",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Iterable converts to Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] side-effects (one observable)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] not callable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] not callable AFTER SUBSCRIBE throws",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] returns null AFTER SUBSCRIBE throws",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] is not cached",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] side-effects (many observables)",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): [Symbol.iterator] next() throws error",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Converts Promise to Observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Converts rejected Promise to Observable. No `unhandledrejection` event when error is handled by subscription",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Rejections not handled by subscription are reported to the global, and still not sent as an unhandledrejection event",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Observable that implements @@iterator protocol gets converted as an Observable, not iterator",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Promise that implements @@iterator protocol gets converted as an iterable, not Promise",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Promise whose [Symbol.iterator] returns null converts as Promise",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Rethrows the error when Converting an object whose @@iterator method *getter* throws an error",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Async iterable protocol null, converts as iterator",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Asynchronous iterable conversion",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Asynchronous iterable multiple in-flight subscriptions",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Sync iterable multiple in-flight subscriptions",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Asynchronous generator conversion: can only be used once",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Promise-wrapping semantics of IteratorResult interface",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Errors thrown in Symbol.asyncIterator() are propagated synchronously",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Errors thrown in async iterator's next() GETTER are propagated in a microtask",
+          "status": "Fail",
+          "message": "assert_array_equals: lengths differ, expected array [] length 0, got [object \"Error: next error\"] length 1    at Test.<anonymous> (http://127.0.0.1:58604/dom/observable/tentative/observable-from.any.js:888:3)\n    at Test.step (http://127.0.0.1:58604/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58604/resources/testharness.js:738:36\n    at new Promise (<anonymous>)\n    at http://127.0.0.1:58604/resources/testharness.js:737:20"
+        },
+        {
+          "name": "from(): Errors thrown in async iterator's next() are propagated in a microtask",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Aborting sync iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Aborting async iterable midway through iteration both stops iteration and invokes `IteratorRecord#return()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Sync iterable: `Iterator#return()` must return an Object, or an error is thrown",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Async iterable: `Iterator#return()` must return an Object, or a Promise rejects asynchronously",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Asynchronous iterable conversion, with synchronous iterable fallback",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Generator finally block runs when subscription is aborted",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Generator finally block run when Observable completes",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Generator finally block run when Observable errors",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Async generator finally block run when subscription is aborted",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Async generator finally block runs when Observable completes",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Async generator finally block run when Observable errors",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Sync iterable: error thrown from IteratorRecord#return() can be synchronously caught",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Async iterable: error thrown from IteratorRecord#return() is wrapped in rejected Promise",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Subscribing to an iterable Observable with an aborted signal does not call next()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): When iterable conversion aborts the subscription, next() is never called",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Aborting an async iterable subscription stops subsequent next() calls, but old next() Promise reactions are web-observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "from(): Abort after complete does NOT call IteratorRecord#return()",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Invalid async iterator protocol error is surfaced before Subscriber#signal is consulted",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "Invalid iterator protocol error is surfaced before Subscriber#signal is consulted",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "No error is reported when aborting a subscription to a sync iterator that has no `return()` implementation",
+          "status": "Pass",
+          "message": ""
+        }
+      ],
+      "pageErrors": [
+        "Failed to execute 'from' on 'Observable': Expected return() to resolve to an Object.",
+        "return() error",
+        "Failed to execute 'from' on 'Observable': Expected return() to resolve to an Object."
+      ]
+    },
+    "/dom/observable/tentative/observable-inspect.any.worker.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "inspect(): Provides a pre-subscription subscribe callback",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): ObserverCallback passed in",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+          "status": "Pass",
+          "message": ""
+        },
+        {
+          "name": "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    }
+  }
+}

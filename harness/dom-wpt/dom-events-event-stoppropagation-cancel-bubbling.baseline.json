@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html",
+  "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:51.480Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 5,
+        "fail": 1,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 6
+      },
+      "elapsedMs": 156,
+      "failingTests": [
+        {
+          "name": "stopPropagation in a capture message handler on Window cancels bubble message handlers for postMessage()",
+          "status": "FAIL",
+          "messagePrefix": "window.postMessage is not a function"
+        }
+      ]
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 2,
+        "fail": 4,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 6
+      },
+      "elapsedMs": 25,
+      "failingTests": [
+        {
+          "name": "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+          "status": "FAIL",
+          "messagePrefix": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+        },
+        {
+          "name": "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+          "status": "FAIL",
+          "messagePrefix": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+        },
+        {
+          "name": "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+          "status": "FAIL",
+          "messagePrefix": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+        },
+        {
+          "name": "stopPropagation in a capture message handler on Window cancels bubble message handlers for postMessage()",
+          "status": "FAIL",
+          "messagePrefix": "window.postMessage is not a function"
+        }
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 5,
+        "fail": 1,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 6
+      },
+      "elapsedMs": 49,
+      "failingTests": [
+        {
+          "name": "stopPropagation in a capture message handler on Window cancels bubble message handlers for postMessage()",
+          "status": "FAIL",
+          "messagePrefix": "window.postMessage is not a function"
+        }
+      ]
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 2,
+        "fail": 4,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 6
+      },
+      "elapsedMs": 52,
+      "failingTests": [
+        {
+          "name": "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+          "status": "FAIL",
+          "messagePrefix": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+        },
+        {
+          "name": "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+          "status": "FAIL",
+          "messagePrefix": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+        },
+        {
+          "name": "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+          "status": "FAIL",
+          "messagePrefix": "assert_unreached: stopPropagation in the capture handler should have canceled this bubble handler. Reached unreachable code"
+        },
+        {
+          "name": "stopPropagation in a capture message handler on Window cancels bubble message handlers for postMessage()",
+          "status": "FAIL",
+          "messagePrefix": "window.postMessage is not a function"
+        }
+      ]
+    },
+    "rust-browser-env-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 5/5 subtests PASS",
+      "subtests": [
+        "stopPropagation in a capture handler on Element cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+        "stopPropagation in a capture handler on Document cancels bubble handlers on the same target"
+      ]
+    },
+    "rust-browser-env-chrome": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/5 subtests PASS. 3/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "stopPropagation in a capture handler on Element cancels bubble handlers on the same target",
+          "status": 0
+        },
+        {
+          "name": "stopPropagation in a capture handler on EventTarget cancels bubble handlers on the same target",
+          "status": 1
+        },
+        {
+          "name": "stopPropagation in a capture handler on Window cancels bubble handlers on the same target",
+          "status": 1
+        },
+        {
+          "name": "stopPropagation in a capture handler on MessagePort cancels bubble handlers on the same target",
+          "status": 1
+        },
+        {
+          "name": "stopPropagation in a capture handler on Document cancels bubble handlers on the same target",
+          "status": 0
+        }
+      ]
+    }
+  }
+}

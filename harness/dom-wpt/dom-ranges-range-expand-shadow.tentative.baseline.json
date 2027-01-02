@@ -1,0 +1,382 @@
+{
+  "schema": 1,
+  "url": "/dom/ranges/Range-expand-shadow.tentative.html",
+  "source": "dom/ranges/Range-expand-shadow.tentative.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:47.710Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 13,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 13
+      },
+      "elapsedMs": 333,
+      "failingTests": [
+        {
+          "name": "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('sentence') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('block') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('document') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") when document has display:none does not crash",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        }
+      ]
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 13,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 13
+      },
+      "elapsedMs": 86,
+      "failingTests": [
+        {
+          "name": "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('sentence') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('block') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('document') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") when document has display:none does not crash",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        }
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 13,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 13
+      },
+      "elapsedMs": 33,
+      "failingTests": [
+        {
+          "name": "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('sentence') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('block') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('document') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") when document has display:none does not crash",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        }
+      ]
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 13,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 13
+      },
+      "elapsedMs": 136,
+      "failingTests": [
+        {
+          "name": "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('sentence') after shadow host does not enter shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand('word') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('sentence') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('block') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand('document') starting inside shadow root does not escape to document",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        },
+        {
+          "name": "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'getElementById')"
+        },
+        {
+          "name": "Range.expand(\"word\") when document has display:none does not crash",
+          "status": "FAIL",
+          "messagePrefix": "range.expand is not a function"
+        }
+      ]
+    },
+    "rust-browser-env-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 13/13 subtests PASS",
+      "subtests": [
+        "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+        "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+        "Range.expand('word') after shadow host does not enter shadow tree",
+        "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+        "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+        "Range.expand('sentence') after shadow host does not enter shadow tree",
+        "Range.expand('word') starting inside shadow root does not escape to document",
+        "Range.expand('sentence') starting inside shadow root does not escape to document",
+        "Range.expand('block') starting inside shadow root does not escape to document",
+        "Range.expand('document') starting inside shadow root does not escape to document",
+        "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+        "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+        "Range.expand(\"word\") when document has display:none does not crash"
+      ]
+    },
+    "rust-browser-env-chrome": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 13/13 subtests PASS",
+      "subtests": [
+        "Range.expand('word') before shadow host with preceding text does not enter shadow tree",
+        "Range.expand('word') from empty flex box before shadow host does not enter shadow tree",
+        "Range.expand('word') after shadow host does not enter shadow tree",
+        "Range.expand('sentence') before shadow host with preceding text does not enter shadow tree",
+        "Range.expand('sentence') from empty flex box before shadow host does not enter shadow tree",
+        "Range.expand('sentence') after shadow host does not enter shadow tree",
+        "Range.expand('word') starting inside shadow root does not escape to document",
+        "Range.expand('sentence') starting inside shadow root does not escape to document",
+        "Range.expand('block') starting inside shadow root does not escape to document",
+        "Range.expand('document') starting inside shadow root does not escape to document",
+        "Range.expand(\"word\") before <video controls> does not leak user-agent shadow tree nodes",
+        "Range.expand(\"word\") inside a shadow root does not enter a nested closed shadow root",
+        "Range.expand(\"word\") when document has display:none does not crash"
+      ]
+    }
+  }
+}

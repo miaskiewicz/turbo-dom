@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "batch": 29,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-document.html",
+  "source": "dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-document.html",
+  "sourceGitBlob": "71262280b6fec6fcdd63d4809455ce372cbcbbc3",
+  "sourceSha256": "45ff18ce76510c2e8e0aeac08294510b05187537b1245528811c23b7bd5a701f",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-document.html",
+  "hostGroups": [
+    "event-dispatch",
+    "input-events",
+    "passive-listeners"
+  ],
+  "prerequisites": [
+    "wpt serve wrapping the URL so `/resources/testdriver.js` and `testdriver-vendor.js` can synthesise trusted `mousewheel` input on a `document` surface and the harness can read `event.cancelable` on the dispatched event.",
+    "Chrome under test implementing the `non-cancelable-when-passive` behaviour from UI Events / Touch Events spec (chromestatus 5745543795965952)."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-document.html",
+      "gitBlob": "71262280b6fec6fcdd63d4809455ce372cbcbbc3",
+      "sha256": "45ff18ce76510c2e8e0aeac08294510b05187537b1245528811c23b7bd5a701f"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "path": "resources/testdriver.js",
+      "gitBlob": "e91d5066b6aa25f3b49ca84672090d3b60e9abe9",
+      "sha256": "8a6983c9f29945528f6fe18819f6d9acf4d0b5ece6c49302b08d1c0b51fe899a"
+    },
+    {
+      "path": "resources/testdriver-actions.js",
+      "gitBlob": "616a90b36b1b2783205a69473179aad29a1d9919",
+      "sha256": "e2db9153f3850983f423383d004042845b87d2a3a4d388b3f4846c915f571027"
+    },
+    {
+      "path": "resources/testdriver-vendor.js",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "dom/events/non-cancelable-when-passive/resources/scrolling.js",
+      "gitBlob": "88e10f5efdceab71dac9cecabdc12bc82ad8a7fa",
+      "sha256": "c07eac5924ce4dbe77dcd662e7569f8494bbb46e1ce3daa1bd721d9fc66362d5"
+    }
+  ]
+}

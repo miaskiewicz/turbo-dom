@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/text-decoder-input-0812-chrome-control.mjs",
+    "sha256": "983a8f7d9c971c30e419066de193bf5a2f84bca5b1226b9a5fb3c3c2bea44eab"
+  },
+  "probeSha256": "c3d51d844a527d57b4ddb9b1e526a62e808ab20e9da3917e4247e7b203c5285d",
+  "chromeObserved": [
+    {
+      "name": "undefined",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "null",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "plain object",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "proxy view",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "array buffer",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "view offset",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "data view",
+      "value": "AB",
+      "reads": 1
+    },
+    {
+      "name": "detached buffer",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detached typed",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detached data",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "detach in stream getter",
+      "value": "",
+      "reads": 1
+    },
+    {
+      "name": "grow buffer in stream getter",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "shrink tracking view in stream getter",
+      "error": "TypeError",
+      "reads": 0
+    },
+    {
+      "name": "out of bounds data view",
+      "error": "TypeError",
+      "reads": 0
+    }
+  ],
+  "standardOracleNote": "Input conversion control. Both conformance profiles use these same argument/BufferSource rules."
+}

@@ -9,6 +9,19 @@ struct Entry {
     object: v8::Weak<v8::Object>,
     window: Option<v8::Weak<v8::Object>>,
     generation: u64,
+    target_name: Option<Vec<u16>>,
+    name_order: u64,
+}
+
+impl Entry {
+    fn retained(&self) -> bool {
+        !self.object.is_empty()
+            || self
+                .window
+                .as_ref()
+                .is_some_and(|window| !window.is_empty())
+            || self.target_name.is_some()
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -23,6 +36,7 @@ pub(super) struct Parent {
 pub(super) struct State {
     frames: HashMap<Handle, Entry>,
     unsupported: bool,
+    next_name_order: u64,
 }
 
 impl State {
@@ -46,12 +60,7 @@ impl State {
             return None;
         }
         if let Some(entry) = self.frames.get_mut(&handle) {
-            if entry.object.is_empty()
-                && entry
-                    .window
-                    .as_ref()
-                    .is_some_and(|window| !window.is_empty())
-            {
+            if entry.object.is_empty() && entry.retained() {
                 entry.object = v8::Weak::new(scope, object);
             }
             if entry.object.to_local(scope) == Some(object) {
@@ -59,13 +68,7 @@ impl State {
             }
         }
         if self.frames.len() >= limit {
-            self.frames.retain(|_, entry| {
-                !entry.object.is_empty()
-                    || entry
-                        .window
-                        .as_ref()
-                        .is_some_and(|window| !window.is_empty())
-            });
+            self.frames.retain(|_, entry| entry.retained());
             if self.frames.len() >= limit {
                 return None;
             }
@@ -76,6 +79,8 @@ impl State {
                 object: v8::Weak::new(scope, object),
                 window: None,
                 generation: 0,
+                target_name: None,
+                name_order: 0,
             },
         );
         Some(0)
@@ -89,13 +94,7 @@ impl State {
         if self.frames.is_empty() || self.unsupported {
             return;
         }
-        self.frames.retain(|_, entry| {
-            !entry.object.is_empty()
-                || entry
-                    .window
-                    .as_ref()
-                    .is_some_and(|window| !window.is_empty())
-        });
+        self.frames.retain(|_, entry| entry.retained());
         if self.frames.is_empty() || self.unsupported {
             return;
         }
@@ -130,12 +129,84 @@ impl State {
                         return;
                     }
                     entry.generation += 1;
+                    entry.target_name = None;
                     break;
                 }
                 cursor = tree.parent(node).or_else(|| tree.shadow_host(node));
             }
         }
     }
+}
+
+impl State {
+    pub(super) fn target_name(&self, handle: Handle) -> Option<&[u16]> {
+        self.frames.get(&handle)?.target_name.as_deref()
+    }
+
+    pub(super) fn name_order(&self, handle: Handle) -> u64 {
+        self.frames
+            .get(&handle)
+            .filter(|entry| entry.target_name.is_some())
+            .map_or(u64::MAX, |entry| entry.name_order)
+    }
+
+    fn activate_name(&mut self, handle: Handle, name: Vec<u16>) -> Option<()> {
+        let entry = self.frames.get_mut(&handle)?;
+        if entry.target_name.is_none() {
+            self.next_name_order = self.next_name_order.checked_add(1)?;
+            entry.name_order = self.next_name_order;
+            entry.target_name = Some(name);
+        }
+        Some(())
+    }
+}
+
+// A child Window changes its navigable's name, not the iframe attribute.
+pub(super) fn set_name<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(frame) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let _owner = DomScope::for_object(scope, frame);
+    let Some(handle) = handle_of(scope, frame) else {
+        return;
+    };
+    if args.length() == 1 {
+        let name = DOM.with(|state| {
+            state.borrow().as_ref().and_then(|state| {
+                state
+                    .frame_identity
+                    .target_name(handle)
+                    .map(<[u16]>::to_vec)
+            })
+        });
+        if let Some(name) = name {
+            rv.set(unit_string(scope, &name).into());
+        }
+        return;
+    }
+    let Some(name) = dom_units(scope, args.get(1)) else {
+        return;
+    };
+    let Some(generation) = args.get(2).number_value(scope) else {
+        return;
+    };
+    DOM.with(|state| {
+        let mut state = state.borrow_mut();
+        let Some(state) = state.as_mut() else {
+            return;
+        };
+        let Some(entry) = state.frame_identity.frames.get_mut(&handle) else {
+            return;
+        };
+        if entry.generation as f64 == generation && entry.target_name.is_some() {
+            entry.target_name = Some(name);
+            state.window_names.invalidate();
+        }
+    });
 }
 
 pub(super) fn removing(node: Handle) {
@@ -191,10 +262,18 @@ pub(super) fn generation<'s>(
         return;
     }
     let generation = DOM.with(|state| {
-        state
-            .borrow_mut()
-            .as_mut()
-            .and_then(|state| state.frame_identity.register(scope, handle, node))
+        state.borrow_mut().as_mut().and_then(|state| {
+            let generation = state.frame_identity.register(scope, handle, node)?;
+            if state.frame_identity.target_name(handle).is_none() {
+                let name = state
+                    .tree
+                    .get_attribute_ns_utf16(handle, None, "name")
+                    .unwrap_or_default();
+                state.frame_identity.activate_name(handle, name)?;
+                state.window_names.invalidate();
+            }
+            Some(generation)
+        })
     });
     match generation {
         Some(value) => {
@@ -525,7 +604,8 @@ mod tests {
         let answer=crate::browser_env::run_engine_script(scope,r#"
           document.body.append(restoredFrameForTest);
           const child=restoredFrameForTest.contentWindow;
-          return child!==retainedChildForTest&&child.frameElement===restoredFrameForTest&&retainedChildForTest.document.defaultView===null&&retainedChildForTest.frameElement===null;
+          retainedChildForTest.name='retired-only-0812';
+          return child!==retainedChildForTest&&child.frameElement===restoredFrameForTest&&retainedChildForTest.document.defaultView===null&&retainedChildForTest.frameElement===null&&globalThis['retired-only-0812']===undefined;
         "#).unwrap();
         assert!(answer.is_true());
         reset();
@@ -559,6 +639,42 @@ mod tests {
         state.removing(&tree, holder);
         assert!(state.unsupported);
         assert_eq!(state.register(scope, one, a), None);
+    }
+
+    #[test]
+    fn target_name_0812_is_private_and_bounded_by_context_lifetime() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let tree = Tree::parse("<body><iframe id=one></iframe><iframe id=two></iframe>");
+        let one = tree.get_element_by_id("one").unwrap();
+        let two = tree.get_element_by_id("two").unwrap();
+        let first = v8::Object::new(scope);
+        let second = v8::Object::new(scope);
+        let mut state = State::default();
+        assert_eq!(state.target_name(one), None);
+        assert_eq!(state.name_order(one), u64::MAX);
+        assert_eq!(state.activate_name(one, vec![65]), None);
+        assert_eq!(state.register(scope, one, first), Some(0));
+        assert_eq!(state.name_order(one), u64::MAX);
+        assert_eq!(state.activate_name(one, vec![0xd800]), Some(()));
+        assert_eq!(state.target_name(one), Some([0xd800].as_slice()));
+        assert_eq!(state.activate_name(one, vec![66]), Some(()));
+        assert_eq!(state.target_name(one), Some([0xd800].as_slice()));
+        state.frames.get_mut(&one).unwrap().object = v8::Weak::empty(scope);
+        assert_eq!(state.register(scope, one, first), Some(0));
+        assert_eq!(state.target_name(one), Some([0xd800].as_slice()));
+        assert_eq!(state.register(scope, two, second), Some(0));
+        assert_eq!(state.activate_name(two, vec![]), Some(()));
+        assert!(state.name_order(one) < state.name_order(two));
+        state.removing(&tree, one);
+        assert_eq!(state.target_name(one), None);
+        assert_eq!(state.name_order(one), u64::MAX);
+        state.next_name_order = u64::MAX;
+        assert_eq!(state.activate_name(one, vec![67]), None);
+        assert_eq!(state.target_name(one), None);
     }
 }
 

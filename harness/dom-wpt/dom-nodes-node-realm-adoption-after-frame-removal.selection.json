@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "batch": 14,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/node-realm-adoption-after-frame-removal.html",
+  "source": "dom/nodes/node-realm-adoption-after-frame-removal.html",
+  "sourceGitBlob": "7e220c85544ef8a7c55362d7fb82a2ab0ccd3d1f",
+  "sourceSha256": "3ad1ce55cbad3c6493ebed3cfbfc49ec4944ceb5f40b2f544549a9498d172a4e",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/node-realm-adoption-after-frame-removal.html",
+  "hostGroups": [
+    "frames-navigation",
+    "observer-tasks",
+    "realm-owner"
+  ],
+  "prerequisites": [
+    "Actual native/JS Promise and DOM observer microtask/task order, owner teardown and original timeout behavior.",
+    "Real Window/document creation, original URL/base/origin and cross-realm iframe contentWindow; no prebuilt document substitution or synthetic navigation result."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/node-realm-adoption-after-frame-removal.html",
+      "gitBlob": "7e220c85544ef8a7c55362d7fb82a2ab0ccd3d1f",
+      "sha256": "3ad1ce55cbad3c6493ebed3cfbfc49ec4944ceb5f40b2f544549a9498d172a4e"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

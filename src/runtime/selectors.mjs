@@ -1,6 +1,6 @@
 import { constraintState } from './form-validity.mjs';
 import {matchAttributeValue} from './attribute-match-value.mjs';
-import {readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot,selectorSupportsSensitiveFlag,selectorTargetElement} from './dom.mjs';
+import {readHostFocus,readPrivateElementPlainAttribute,matchesPrivateElementAttributeValue,selectorForeignAttributeNameInsensitive,selectorDocumentIsHtml,selectorQueryShadowRoot,selectorSupportsSensitiveFlag,selectorTargetElement} from './dom.mjs';
 import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigator.mjs';
 // CSS selector engine for the JS runtime. Correctness-first, right-to-left matching,
 // kept in lockstep with the Rust engine (crates/turbo-dom/src/rtdom/query.rs +
@@ -14,7 +14,7 @@ import { readCssFactsNavigator, CssFactsUnavailable } from './css-facts-navigato
 // prefixes); CSS identifiers with escapes and non-ASCII code points; pseudo-classes
 // (structural, :nth-*(An+B [of S]), :is/:where/:not/:has, form state, :link, :lang(),
 // :dir(), :defined, :root, :scope, :empty, :state(), plus the static-resting-state ones
-// that are valid and never match: :hover, :focus, …); pseudo-elements (valid, never match
+// that are valid and never match: :hover, :active, …; :focus/:focus-within use live state); pseudo-elements (valid, never match
 // an element). Every selector Chrome rejects throws a SyntaxError (empty items, dangling
 // combinators, a type selector after another simple selector, unknown pseudos, invalid
 // An+B, nested :has(), a simple selector after a pseudo-element, …).
@@ -1243,8 +1243,14 @@ const PSEUDO_TREE = {
   'only-of-type': (el) => position(el, true)[1] === 1,
   'scope': (el) => currentScope === null ? isRootElement(el) : el === currentScope,
 };
+function publicFocusPseudo(el, name) {
+  if (name !== 'focus' && name !== 'focus-within') return null;
+  const document = selectorOwner(el);
+  const target = document ? readHostFocus(document) || null : null;
+  return name === 'focus' ? cssFocusMatches(el, target) : cssFocusWithin(el, target);
+}
 function matchPseudo(el, p) {
-  const css = currentCssContext && cssLivePseudo(el, p.name);
+  const css = currentCssContext ? cssLivePseudo(el, p.name) : publicFocusPseudo(el, p.name);
   if (css !== null && css !== undefined) return css;
   const tree = PSEUDO_TREE[p.name];
   if (tree) return tree(el);

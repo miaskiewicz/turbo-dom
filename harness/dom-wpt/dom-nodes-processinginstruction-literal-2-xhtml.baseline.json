@@ -1,0 +1,46 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.baseline.v1",
+  "url": "/dom/nodes/ProcessingInstruction-literal-2.xhtml",
+  "slug": "dom-nodes-processinginstruction-literal-2-xhtml",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
+    },
+    "npm/native/chrome-158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "XHTML lane requires wasm parseXml build + XHTML runtime entry point; neither is present in this delivery"
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "XHTML lane requires wasm parseXml build + XHTML runtime entry point; neither is present in this delivery"
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs driving parity_probe (turbo-dom-browser-env V8 15.8.62.31 host) through --wpt-html; 1/1 subtests PASS"
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs driving parity_probe (turbo-dom-browser-env V8 15.8.62.31 host) through --wpt-html; 1/1 subtests PASS"
+    },
+    "chrome-158-oracle": {
+      "status": "DEFERRED",
+      "reason": "Chrome 158 capture timed out before testharness completion callback fired (10s probe timeout); the test may have completed synchronously before the completion hook attached"
+    }
+  }
+}

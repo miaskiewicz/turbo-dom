@@ -1,0 +1,64 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "selection/stringifier.tentative.html": {
+      "sha256": "e3225162b569f65c843cd69fb4f3f687b4a7dafdfe3a45df1005ed441e06477b",
+      "gitBlob": "f4cae7eb5d4bd2cce73db1dc1b1da6ce5f753cef"
+    },
+    "html/semantics/forms/the-input-element/range-2.html": {
+      "sha256": "d6558a656501f93be864f6dfbf7e12ff7139b332f8a891f29a619c7453bbc760",
+      "gitBlob": "3277dfc07fdc4f77b84bb9262910d90e836b8ca1"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    },
+    "selection/toString-ff-bug-001.html": {
+      "sha256": "18870717abb3b2c473c270013c44dd0a2df2cde81b4ce5dd21a07fb4bad52fc1",
+      "gitBlob": "985be73b5ca2baba2e8f85d12b806805dbf556ff"
+    }
+  },
+  "subtests": {
+    "selection/stringifier.tentative.html": 1,
+    "html/semantics/forms/the-input-element/range-2.html": 5,
+    "selection/toString-ff-bug-001.html": 1
+  },
+  "names": {
+    "selection/stringifier.tentative.html": [
+      "Selection: stringifier"
+    ],
+    "html/semantics/forms/the-input-element/range-2.html": [
+      "range input value set to ''",
+      "range input value set to an integer",
+      "range input value equals 50",
+      "range input value equals 100",
+      "range input value equals 2"
+    ],
+    "selection/toString-ff-bug-001.html": [
+      "Can serialize a range which starts at the end of an element"
+    ]
+  },
+  "expectedFailures": {
+    "chrome": {
+      "selection/stringifier.tentative.html": {
+        "Selection: stringifier": {
+          "status": 1,
+          "message": "assert_equals: expected \"foo bar\" but got \"foo bar\\n\\n\""
+        }
+      }
+    },
+    "browserEnv": {
+      "selection/stringifier.tentative.html": {
+        "Selection: stringifier": {
+          "status": 1,
+          "message": "assert_equals: expected \"foo bar\" but got \"foo bar\\n\\n\""
+        }
+      }
+    }
+  },
+  "expectedFailureReason": "The upstream tentative stringifier test has no settled algorithm. Pinned Chrome158 and native both return the same two paragraph newlines. Keep exact failure signatures in both native modes; npm passes its original assertion. No normative profile fact or DOM-only pass is inferred."
+}

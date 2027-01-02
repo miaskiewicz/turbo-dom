@@ -1,0 +1,161 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "npm",
+  "mode": "spec",
+  "resources": {
+    "selection/stringifier.tentative.html": "e3225162b569f65c843cd69fb4f3f687b4a7dafdfe3a45df1005ed441e06477b",
+    "html/semantics/forms/the-input-element/range-2.html": "d6558a656501f93be864f6dfbf7e12ff7139b332f8a891f29a619c7453bbc760",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+    "selection/toString-ff-bug-001.html": "18870717abb3b2c473c270013c44dd0a2df2cde81b4ce5dd21a07fb4bad52fc1"
+  },
+  "runner": {
+    "path": "harness/dom-wpt/selection-range-run.mjs",
+    "sha256": "bfb038f1374c8468f96e8b5e741652ccec01fb086a13516b572db8f7b1080844"
+  },
+  "expectedFailures": {
+    "chrome": {
+      "selection/stringifier.tentative.html": {
+        "Selection: stringifier": {
+          "status": 1,
+          "message": "assert_equals: expected \"foo bar\" but got \"foo bar\\n\\n\""
+        }
+      }
+    },
+    "browserEnv": {
+      "selection/stringifier.tentative.html": {
+        "Selection: stringifier": {
+          "status": 1,
+          "message": "assert_equals: expected \"foo bar\" but got \"foo bar\\n\\n\""
+        }
+      }
+    }
+  },
+  "counts": {
+    "pass": 7,
+    "expectedFailures": 0,
+    "unsupported": 0,
+    "unexpectedFailures": 0,
+    "unexpectedPasses": 0,
+    "harnessErrors": 0
+  },
+  "reports": [
+    {
+      "file": "selection/stringifier.tentative.html",
+      "engine": "npm",
+      "mode": "spec",
+      "host": {
+        "profile": "spec",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "spec",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "Selection: stringifier",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/semantics/forms/the-input-element/range-2.html",
+      "engine": "npm",
+      "mode": "spec",
+      "host": {
+        "profile": "spec",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "spec",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "range input value set to ''",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value set to an integer",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value equals 50",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value equals 100",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value equals 2",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "selection/toString-ff-bug-001.html",
+      "engine": "npm",
+      "mode": "spec",
+      "host": {
+        "profile": "spec",
+        "parser": "wasm",
+        "nativeParser": false,
+        "mode": "spec",
+        "frameModel": "vm-same-origin-blank-frame",
+        "genuineChildRealm": true,
+        "windowIsNodeGlobal": false,
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "Can serialize a range which starts at the end of an element",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  ]
+}

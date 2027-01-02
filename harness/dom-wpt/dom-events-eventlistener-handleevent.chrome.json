@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/EventListener-handleEvent.html",
+  "source": "dom/events/EventListener-handleEvent.html",
+  "sourceSha256": "6e70daac4ad17084d097fcddfe3a2e3c0246eebe6541b3ed44accfcf39d8d12d",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "playwrightCoreVersion": "1.64.1-flashwright.12",
+  "capturedAt": "2026-12-31T01:20:57.767Z",
+  "harnessCompletion": {
+    "status": "OK",
+    "message": ""
+  },
+  "summary": {
+    "pass": 4,
+    "fail": 2,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition": 0,
+    "total": 6
+  },
+  "results": [
+    {
+      "name": "calls `handleEvent` method of `EventListener`",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "performs `Get` every time event is dispatched",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "doesn't call `handleEvent` method on callable `EventListener`",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "rethrows errors when getting `handleEvent`",
+      "status": "PASS",
+      "message": ""
+    },
+    {
+      "name": "throws if `handleEvent` is falsy and not callable",
+      "status": "FAIL",
+      "message": "assert_true: Timed out waiting for error expected true got false"
+    },
+    {
+      "name": "throws if `handleEvent` is thruthy and not callable",
+      "status": "FAIL",
+      "message": "assert_true: Timed out waiting for error expected true got false"
+    }
+  ]
+}

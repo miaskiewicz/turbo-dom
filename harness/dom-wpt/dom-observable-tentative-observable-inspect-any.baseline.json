@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "batch": 25,
+  "url": "/dom/observable/tentative/observable-inspect.any.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 12/13 subtests PASS. 1/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "inspect(): Provides a pre-subscription subscribe callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+          "status": 0
+        },
+        {
+          "name": "inspect(): ObserverCallback passed in",
+          "status": 1
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+          "status": 0
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 12/13 subtests PASS. 1/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "inspect(): Provides a pre-subscription subscribe callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+          "status": 0
+        },
+        {
+          "name": "inspect(): ObserverCallback passed in",
+          "status": 1
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+          "status": 0
+        }
+      ]
+    }
+  }
+}

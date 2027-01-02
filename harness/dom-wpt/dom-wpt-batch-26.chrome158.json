@@ -1,0 +1,158 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 26 (8 URLs: three handler-count ? variants, one change-event.window wrapper, four moveBefore URLs — active-style-update, pointer-events, role-updates-after-move, selection-preserve). Harness + per-row status scraped from testharness-rendered #summary + table#results. Every URL references `test_driver` for WebDriver input; the probe's static server does not ship a testdriver bridge so Chrome's honest observation is recorded as-is.",
+  "urls": [
+    "/dom/events/handler-count.html?document",
+    "/dom/events/handler-count.html?element",
+    "/dom/events/handler-count.html?window",
+    "/dom/nodes/insertion-removing-steps/change-event.window.html",
+    "/dom/nodes/moveBefore/active-style-update.html",
+    "/dom/nodes/moveBefore/pointer-events.html",
+    "/dom/nodes/moveBefore/role-updates-after-move.html",
+    "/dom/nodes/moveBefore/selection-preserve.html"
+  ],
+  "observations": {
+    "/dom/events/handler-count.html?document": {
+      "harnessStatus": "Error",
+      "tests": [
+        {
+          "name": "Test addEventListener/removeEventListener on the document.",
+          "status": "Timeout",
+          "message": "Test timed outAsserts runNo asserts ran"
+        },
+        {
+          "name": "Test setting onanimationstart handler on the document.",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        }
+      ],
+      "pageErrors": [
+        "test_driver is not defined"
+      ]
+    },
+    "/dom/events/handler-count.html?element": {
+      "harnessStatus": "Error",
+      "tests": [
+        {
+          "name": "Test addEventListener/removeEventListener on the element.",
+          "status": "Timeout",
+          "message": "Test timed outAsserts runNo asserts ran"
+        },
+        {
+          "name": "Test setting onanimationstart handler on the element.",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        }
+      ],
+      "pageErrors": [
+        "test_driver is not defined"
+      ]
+    },
+    "/dom/events/handler-count.html?window": {
+      "harnessStatus": "Error",
+      "tests": [
+        {
+          "name": "Test addEventListener/removeEventListener on the window.",
+          "status": "Timeout",
+          "message": "Test timed outAsserts runNo asserts ran"
+        },
+        {
+          "name": "Test setting onanimationstart handler on the window.",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        }
+      ],
+      "pageErrors": [
+        "test_driver is not defined"
+      ]
+    },
+    "/dom/nodes/insertion-removing-steps/change-event.window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "<input> element does not fire change event upon DOM removal",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "<textarea> element does not fire change event upon DOM removal",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/nodes/moveBefore/active-style-update.html": {
+      "harnessStatus": "Error",
+      "tests": [
+        {
+          "name": "Releasing the pointer after moving the pressed element clears :active everywhere",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/nodes/moveBefore/pointer-events.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "Pointer capture should not be released when moving",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/nodes/moveBefore/role-updates-after-move.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "header elements role should become sectionheader when moved into a section",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/nodes/moveBefore/selection-preserve.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "moveBefore should not reset selection with preceding text",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "moveBefore resets selection that enters a subtree, when the whole selection is moved",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "moveBefore anchor node moved up to expand selection and absorb nodes",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "moveBefore move intersecting nodes out of a selection",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "moveBefore focus node moved up to shrink selection and exclude nodes; focus node gets reset",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        },
+        {
+          "name": "moveBefore selection is not preserved, especially when underlying range gets inverted",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    }
+  }
+}

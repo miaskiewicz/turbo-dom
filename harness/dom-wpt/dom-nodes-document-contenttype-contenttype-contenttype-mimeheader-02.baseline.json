@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "batch": 12,
+  "url": "/dom/nodes/Document-contentType/contentType/contenttype_mimeheader_02.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads iframe via WPT Python handler contenttype_setter.py; requires wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "Custom document.contentType === 'text/html' when explicitly set to this value and an attempt is made to override this value in an HTML meta header"
+      ]
+    },
+    "rust-chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "Custom document.contentType === 'text/html' when explicitly set to this value and an attempt is made to override this value in an HTML meta header"
+      ]
+    }
+  }
+}

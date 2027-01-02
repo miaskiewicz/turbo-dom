@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/token-contains-0812-chrome-control.mjs",
+    "sha256": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3"
+  },
+  "results": [
+    {
+      "probe": "token_contains_0812_probe.js",
+      "sha256": "1e4ed360a6c476a381fc708f13e427af93bd7b9beb99576ef6183c2d1886ef01",
+      "result": [
+        {
+          "name": "method shape",
+          "value": [
+            "contains",
+            1,
+            false,
+            "function contains() { [native code] }"
+          ]
+        },
+        {
+          "name": "lookup [\"\",\"\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"one two\",\"one\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"one two\",\"two\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"one two\",\"three\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"one two\",\"one two\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"one two\",\"\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"one two\",\" \"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"one\\ttwo\\nthree\\ffour\\rfive\",\"five\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"one\\u000btwo\",\"two\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"one\\u000btwo\",\"one\\u000btwo\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"é £ ÿ\",\"é\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"é £ ÿ\",\"ÿ\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"emoji😀\",\"emoji😀\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"\\ud800\",\"\\ud800\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"\\ud800\",\"�\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"\\udc00\",\"\\udc00\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"one one\",\"one\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"ONE\",\"one\"]",
+          "value": false
+        },
+        {
+          "name": "lookup [\"ONE\",\"ONE\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]",
+          "value": true
+        },
+        {
+          "name": "lookup [\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"]",
+          "value": false
+        },
+        {
+          "name": "coercion reads current tokens",
+          "value": [
+            true,
+            "new"
+          ]
+        },
+        {
+          "name": "coercion can remove token",
+          "value": [
+            false,
+            ""
+          ]
+        },
+        {
+          "name": "coercion can adopt owner",
+          "value": [
+            true,
+            true,
+            "new"
+          ]
+        },
+        {
+          "name": "symbol token",
+          "error": "TypeError"
+        },
+        {
+          "name": "missing token",
+          "error": "TypeError"
+        },
+        {
+          "name": "undefined token",
+          "value": true
+        },
+        {
+          "name": "numeric token",
+          "value": true
+        },
+        {
+          "name": "null token",
+          "value": true
+        },
+        {
+          "name": "brand before coercion",
+          "value": [
+            0,
+            "TypeError"
+          ]
+        },
+        {
+          "name": "forged list brand",
+          "error": "TypeError"
+        },
+        {
+          "name": "not constructible",
+          "error": "TypeError"
+        },
+        {
+          "name": "unused argument not coerced",
+          "value": true
+        },
+        {
+          "name": "unrelated namespace class",
+          "value": [
+            true,
+            false
+          ]
+        },
+        {
+          "name": "borrowed part",
+          "value": [
+            true,
+            false
+          ]
+        },
+        {
+          "name": "borrowed sandbox",
+          "value": [
+            true,
+            false
+          ]
+        },
+        {
+          "name": "borrowed relList",
+          "value": [
+            true,
+            false
+          ]
+        }
+      ]
+    }
+  ]
+}

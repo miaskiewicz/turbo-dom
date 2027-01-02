@@ -44,6 +44,8 @@ macro_rules! ext {
 
 pub mod browser_env;
 pub mod css_snapshot;
+pub mod frame_census_host;
+pub mod image_srcset;
 #[cfg(feature = "native-entry-profile")]
 pub mod native_entry_profile;
 pub mod timezone;
@@ -54,10 +56,12 @@ pub use turbo_dom_parser::rtdom::css_values;
 /// [`browser_env::install_worker_global_scope`] for the full surface and
 /// [`browser_env::mark_worker_context`] for the per-context opt-out slot.
 pub use browser_env::{
-    dispatch_worker_message, engine_task_scope, install_chrome158_surface,
-    install_worker_global_scope, mark_worker_context, set_dom_conformance, set_worker_close_hook,
-    set_worker_import_scripts_hook, set_worker_post_message_hook, DomConformance,
-    WindowAlreadyInstalled,
+    blob_registry_len, blob_registry_total_bytes, clear_blob_registry, clear_network_image_loader,
+    dispatch_worker_message, engine_task_scope, has_network_image_loader,
+    install_chrome158_surface, install_network_image_loader, install_worker_global_scope,
+    lookup_blob, mark_worker_context, register_blob, revoke_blob, run_image_load,
+    set_dom_conformance, set_worker_close_hook, set_worker_import_scripts_hook,
+    set_worker_post_message_hook, BlobView, DomConformance, WindowAlreadyInstalled,
 };
 
 #[cfg(feature = "host-internals")]
@@ -65,3 +69,16 @@ pub use browser_env::{
 pub use browser_env::host_internals;
 #[cfg(feature = "test-support")]
 pub use browser_env::test_support;
+/// Chrome-parity byte-exact PNG decode helper. Re-exposes the internal
+/// `__imagePngNative` bridge on `globalThis` for Chrome 158 fixtures that
+/// need the decoder's straight-alpha output without a canvas premul
+/// round-trip (tests/png_rgba16_partial_alpha_chrome.rs). Test-only.
+#[cfg(feature = "test-support")]
+pub use browser_env::image_png::install_test_native as install_image_png_test_native;
+
+/// Animated WebP container decode (turbo-dom#673, animated WebP slice).
+/// Re-exports `image_webp_anim::{decode_animated_webp, AnimatedWebpFrames,
+/// WebpFrame, WebpBlend, WebpDispose, WebpError}` so embedders (turbo-test,
+/// turbo-surf) can read per-frame RGBA + container metadata without walking
+/// into `browser_env`'s module tree.
+pub use browser_env::image_webp_anim;

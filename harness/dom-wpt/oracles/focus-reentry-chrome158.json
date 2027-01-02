@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/focus-reentry-chrome-control.mjs",
+    "sha256": "2540ecd2cd185e51e2018d7d67a86271111223dcd4fa1250f23e476dc3353e82"
+  },
+  "caseOrder": [
+    "blur-retained",
+    "blur-cleared",
+    "focusout-retained",
+    "focusout-cleared"
+  ],
+  "results": [
+    {
+      "active": "c",
+      "rows": [
+        [
+          "blur",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focus",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusin",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusout",
+          "b",
+          null,
+          true
+        ]
+      ]
+    },
+    {
+      "active": "a",
+      "rows": [
+        [
+          "blur",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focus",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusin",
+          "c",
+          null,
+          true
+        ],
+        [
+          "blur",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusout",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusout",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focus",
+          "a",
+          "b",
+          true
+        ],
+        [
+          "focusin",
+          "a",
+          "b",
+          true
+        ]
+      ]
+    },
+    {
+      "active": "c",
+      "rows": [
+        [
+          "blur",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focusout",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focus",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusin",
+          "c",
+          null,
+          true
+        ]
+      ]
+    },
+    {
+      "active": "a",
+      "rows": [
+        [
+          "blur",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focusout",
+          "b",
+          "a",
+          true
+        ],
+        [
+          "focus",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusin",
+          "c",
+          null,
+          true
+        ],
+        [
+          "blur",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focusout",
+          "c",
+          null,
+          true
+        ],
+        [
+          "focus",
+          "a",
+          "b",
+          true
+        ],
+        [
+          "focusin",
+          "a",
+          "b",
+          true
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeBinary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "chromeVersion": "158.0.8127.88",
+  "playwrightVersion": "1.64.1-flashwright.12",
+  "url": "/dom/nodes/moveBefore/moveBefore-id-map.html",
+  "subtests": [
+    {
+      "name": "moveBefore() correctly updates id map when moving into shadow root",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "moveBefore() correctly updates window map when moving id-mapped element into shadow root",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "moveBefore() correctly updates id map when moving between shadow roots",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "moveBefore() correctly updates id map when swapping elements with duplicate ids",
+      "status": 0,
+      "message": null,
+      "stack": null
+    }
+  ],
+  "overall": {
+    "status": 0,
+    "message": null
+  },
+  "consoleErrors": []
+}

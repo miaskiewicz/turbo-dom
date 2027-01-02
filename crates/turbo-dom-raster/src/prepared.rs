@@ -26,7 +26,7 @@ pub struct PreparedScreenshot {
     masks: Vec<crate::ScreenshotMask>,
     shadow_layers: crate::shadow_layers::ShadowLayers,
     polygon_styles: crate::shadow_layers::PolygonStyles,
-    unsupported_vector_clips: bool,
+    paint_admission: crate::shadow_layers::PaintAdmission,
 }
 
 pub(crate) fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
@@ -79,7 +79,11 @@ impl PreparedScreenshot {
                 .map_or_else(Default::default, |metadata| {
                     metadata.polygon_styles().clone()
                 }),
-            unsupported_vector_clips: scene.snapshot.has_unavailable_vector_clips(),
+            // Scene construction rejects unavailable 3D paint before this handoff.
+            paint_admission: crate::shadow_layers::PaintAdmission {
+                unavailable_vector_clips: scene.snapshot.has_unavailable_vector_clips(),
+                unavailable_3d_transform: scene.snapshot.has_unavailable_3d_transform_paint(),
+            },
             width,
             height,
             background,
@@ -111,7 +115,7 @@ impl PreparedScreenshot {
 
     /// Full paint and copy with operation-local work counters. No layout occurs.
     pub fn rgba_with_work(&self) -> Result<crate::SceneWork<crate::DecodedScreenshot>, String> {
-        self.ensure_polygon_clips_available()?;
+        self.ensure_paint_available()?;
         let work = std::cell::Cell::new(crate::SceneWorkStats::default());
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
@@ -162,7 +166,7 @@ impl PreparedScreenshot {
         &self,
         rect: crate::ScreenshotRect,
     ) -> Result<Option<crate::ScreenshotRegion>, String> {
-        self.ensure_polygon_clips_available()?;
+        self.ensure_paint_available()?;
         let canvas = self.pixel_size()?;
         let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
             return Ok(None);
@@ -187,7 +191,7 @@ impl PreparedScreenshot {
         &self,
         rect: crate::ScreenshotRect,
     ) -> Result<Option<crate::PaintedRegion>, String> {
-        self.ensure_polygon_clips_available()?;
+        self.ensure_paint_available()?;
         if self
             .polygon_styles
             .values()
@@ -248,7 +252,7 @@ impl PreparedScreenshot {
     }
 
     fn pixmap(&self) -> Result<tiny_skia::Pixmap, String> {
-        self.ensure_polygon_clips_available()?;
+        self.ensure_paint_available()?;
         let context = crate::shadow_layers::PaintContext {
             images: &self.decoded,
             layers: &self.shadow_layers,
@@ -282,8 +286,8 @@ impl PreparedScreenshot {
             html,
         );
         let tree = parse_document(html, external_css, viewport, &mut decoded, options);
-        let (mut galley, shadow_layers, polygon_styles, unsupported_vector_clips) = options
-            .with_fonts(|fonts| {
+        let (mut galley, shadow_layers, polygon_styles, paint_admission) =
+            options.with_fonts(|fonts| {
                 lay_out_with_shadow_layers(&tree, external_css, viewport, &decoded, fonts, options)
             });
         let background = screenshot_canvas_background(&galley, options.omit_background);
@@ -297,7 +301,7 @@ impl PreparedScreenshot {
             galley,
             shadow_layers,
             polygon_styles,
-            unsupported_vector_clips,
+            paint_admission,
             decoded,
             width: viewport.width,
             height,
@@ -307,8 +311,11 @@ impl PreparedScreenshot {
         }
     }
 
-    fn ensure_polygon_clips_available(&self) -> Result<(), String> {
-        if self.unsupported_vector_clips {
+    fn ensure_paint_available(&self) -> Result<(), String> {
+        if self.paint_admission.unavailable_3d_transform {
+            return Err("3D transform group paint unavailable".into());
+        }
+        if self.paint_admission.unavailable_vector_clips {
             return Err("vector clip representation unavailable".into());
         }
         if self
@@ -372,7 +379,7 @@ impl PreparedScreenshot {
 
     /// Paint the retained layout to PNG without re-reading any preparation input.
     pub fn png(&self) -> Result<Vec<u8>, String> {
-        self.ensure_polygon_clips_available()?;
+        self.ensure_paint_available()?;
         if self.shadow_layers.is_empty() && self.polygon_styles.is_empty() {
             if !self.masks.is_empty() {
                 return paint_png::paint_scaled_with_masks(
@@ -422,7 +429,7 @@ impl PreparedScreenshot {
 
     /// Paint the same retained layout to a standalone SVG.
     pub fn svg(&self) -> Result<String, String> {
-        self.ensure_polygon_clips_available()?;
+        self.ensure_paint_available()?;
         if self
             .polygon_styles
             .values()
@@ -830,7 +837,7 @@ mod arc_admission_contracts {
                 &ImageAssets::new(),
                 &ScreenshotOptions::default(),
             );
-            let admission = prepared.ensure_polygon_clips_available();
+            let admission = prepared.ensure_paint_available();
             if allowed {
                 assert!(admission.is_ok(), "origin {x},{y}: {admission:?}");
                 assert!(prepared.rgba().is_ok());
@@ -853,7 +860,7 @@ mod arc_admission_contracts {
             &ImageAssets::new(),
             &ScreenshotOptions::default(),
         );
-        assert!(prepared.ensure_polygon_clips_available().is_ok());
+        assert!(prepared.ensure_paint_available().is_ok());
         let leaf = Fragment::new(
             turbo_dom_layout::NodeId(999),
             0.0,
@@ -871,7 +878,7 @@ mod arc_admission_contracts {
         );
         prepared.galley.children = vec![leaf.clone(); 100_001];
         assert_eq!(
-            prepared.ensure_polygon_clips_available().unwrap_err(),
+            prepared.ensure_paint_available().unwrap_err(),
             "arc clip transform budget exceeded"
         );
         prepared.galley.children.clear();
@@ -883,7 +890,7 @@ mod arc_admission_contracts {
             });
         }
         assert_eq!(
-            prepared.ensure_polygon_clips_available().unwrap_err(),
+            prepared.ensure_paint_available().unwrap_err(),
             "arc clip transform unavailable"
         );
     }
@@ -933,3 +940,7 @@ mod retained_arc_boundary_units {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "prepared_public_clip_gap_tests.rs"]
+mod prepared_public_clip_gap_tests;

@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 2,
+  "variants": [
+    {
+      "url": "/dom/events/event-handler-attribute-replace-preserves-passive.html",
+      "source": "dom/events/event-handler-attribute-replace-preserves-passive.html",
+      "kind": "html"
+    }
+  ],
+  "selectionSha256": "13220bb1c3e2313cdb30b06522013658c9b5e4b6272302d3f9cf5eb5b8e1da95"
+}

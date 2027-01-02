@@ -1,6 +1,27 @@
 //! Native insertion validation and Chrome155 variadic conversion effects.
 use super::*;
 
+/// HTML [[CryptographicNonce]] — a non-move insertion of an HTMLElement into
+/// a document (or shadow-including document) clears its `nonce` content
+/// attribute (the stored slot stays in `DOM.nonces`). moveBefore keeps the
+/// attribute because its separate `perform_move` path never calls
+/// `insert_prepared`. Walk the inserted subtree so a fragment insertion
+/// clears every connected element, not only the roots.
+fn clear_nonce_subtree(tree: &mut Tree, root: Handle) {
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        if tree.node_type_id(node) == 1 && tree.namespace_id(node) == 0 {
+            let needs_clear = tree
+                .get_attribute(node, "nonce")
+                .is_some_and(|value| !value.is_empty());
+            if needs_clear {
+                tree.set_attribute(node, "nonce", "");
+            }
+        }
+        stack.extend(tree.children(node).into_iter().rev());
+    }
+}
+
 #[derive(Clone, Copy)]
 struct InsertionMethod<'a> {
     name: &'a str,
@@ -815,6 +836,12 @@ fn insert_prepared(
         with_tree_mut(|tree| {
             for &node in &plan.nodes {
                 tree.insert_before(parent, node, plan.reference);
+            }
+            // HTML [[CryptographicNonce]]: a non-move insertion of an HTMLElement
+            // clears the `nonce` content attribute (perform_move takes a separate
+            // path and does not call insert_prepared, so moveBefore keeps it).
+            for &node in &plan.nodes {
+                clear_nonce_subtree(tree, node);
             }
         });
     });

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "batch": 22,
+  "url": "/dom/nodes/moveBefore/moveBefore-source-in-picture.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Asserts moveBefore of a <source> into a <picture> inside an iframe does not re-trigger owner-document style/layout during the move; npm has no <picture> source selection or iframe content document, browser-env has no WPT-server-backed iframe loader, Chrome 158 capture deferred per PLAN.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <source> and <img> with <picture> defers source selection until post-move"
+      ]
+    },
+    "rust-chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 1/1 subtests PASS",
+      "subtests": [
+        "moveBefore() of <source> and <img> with <picture> defers source selection until post-move"
+      ]
+    }
+  }
+}

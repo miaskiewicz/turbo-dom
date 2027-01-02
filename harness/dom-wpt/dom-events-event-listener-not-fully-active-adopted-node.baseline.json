@@ -1,0 +1,87 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-event-listener-not-fully-active-adopted-node",
+  "url": "/dom/events/event-listener-not-fully-active-adopted-node.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:45:35.058732Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL / UNSUPPORTED_PENDING_WPTSERVE are plan-mandated outcomes until positive host controls / wptserve bindings land."
+  },
+  "sourceSha256": "90cc8ea5fca278b9e8912038193e8e8f62e26bdd57bf5f61bea75318b81288c8",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Creation realm vs owner document distinction collapsed (single global); fully-active state not tracked on iframe removal."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "note": "browser-env has iframe documents but the fully-active rule for event-listener inner-invoke is not retained as a positive host control for this URL.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/5 subtests PASS. 2/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Node created in an iframe's realm and adopted into this document, iframe removed",
+          "status": 0
+        },
+        {
+          "name": "Node created in this realm and adopted into an iframe's document, iframe removed",
+          "status": 1
+        },
+        {
+          "name": "Adopting the target into a fully active iframe's document during dispatch",
+          "status": 0
+        },
+        {
+          "name": "Adopting the target into a removed iframe's document during dispatch",
+          "status": 1
+        },
+        {
+          "name": "Event from a node created in a removed iframe's realm still reaches listeners in this document",
+          "status": 0
+        }
+      ]
+    },
+    "rust-chrome-158": {
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/5 subtests PASS. 2/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Node created in an iframe's realm and adopted into this document, iframe removed",
+          "status": 0
+        },
+        {
+          "name": "Node created in this realm and adopted into an iframe's document, iframe removed",
+          "status": 1
+        },
+        {
+          "name": "Adopting the target into a fully active iframe's document during dispatch",
+          "status": 0
+        },
+        {
+          "name": "Adopting the target into a removed iframe's document during dispatch",
+          "status": 1
+        },
+        {
+          "name": "Event from a node created in a removed iframe's realm still reaches listeners in this document",
+          "status": 0
+        }
+      ]
+    }
+  }
+}

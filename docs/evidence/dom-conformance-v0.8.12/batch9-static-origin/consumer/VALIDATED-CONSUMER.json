@@ -1,0 +1,132 @@
+{
+  "at": "2026-12-26T03:41:38.329442+00:00",
+  "producerIssue": 693,
+  "surfSource": "44b7bb5ae280170d9cbd7224e8cac707d8235986",
+  "candidateFeatureCommit": "c326da81e0f2ede1c93d4a07be38d2e19f654b9c",
+  "candidateOverrideOnly": [
+    "turbo-dom-layout",
+    "turbo-dom-raster"
+  ],
+  "publishedSourceAndLockRestored": {
+    "releaseSource": "44b7bb5ae280170d9cbd7224e8cac707d8235986",
+    "byteExactPublishedLockRestored": true,
+    "lockSha256": "fe22fa5fe7423b6d38d7ac25bd81ddfc62e2c610c0d29b5144c7c3e14a17bb77",
+    "entirePublishedGraphMatchesBaseline": true,
+    "publishedCoreName": "turbo-dom",
+    "candidatePinCommitted": false,
+    "wrapperExit": 1,
+    "wrapperExitReason": "Final verification queried nonexistent package name turbo-dom-core; corrected independent check confirms all four actual packages and full baseline graph restored. Both actual build exits were0."
+  },
+  "actualBuildResults": [
+    {
+      "phase": "baseline",
+      "command": [
+        "/opt/homebrew/opt/rustup/bin/cargo",
+        "+1.98.0",
+        "build",
+        "--manifest-path",
+        "rust/Cargo.toml",
+        "-p",
+        "turbo-surf-napi",
+        "--offline",
+        "-j",
+        "2",
+        "--message-format=json",
+        "--locked"
+      ],
+      "exit": 0,
+      "seconds": 49.14900995900098,
+      "source": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/target/debug/libturbo_surf_napi.dylib",
+      "sourceSha256": "279e33949c6b85a3d92de2afe90ad0b2183f0997c44a06a69b3cc5962922ed6f",
+      "saved": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/baseline.dylib",
+      "savedSha256": "279e33949c6b85a3d92de2afe90ad0b2183f0997c44a06a69b3cc5962922ed6f",
+      "addon": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/baseline.node",
+      "unsignedAddonSha256": "279e33949c6b85a3d92de2afe90ad0b2183f0997c44a06a69b3cc5962922ed6f",
+      "signedAddonSha256": "4fd950d260542a2948f999d92f3b549d1487f7fd6c7c1b6126541e2a0f1429b6"
+    },
+    {
+      "phase": "candidate",
+      "command": [
+        "/opt/homebrew/opt/rustup/bin/cargo",
+        "+1.98.0",
+        "build",
+        "--manifest-path",
+        "rust/Cargo.toml",
+        "-p",
+        "turbo-surf-napi",
+        "--offline",
+        "-j",
+        "2",
+        "--message-format=json",
+        "--config",
+        "/Users/grzegorz/github-flux/turbo-surf/.evidence/dom-693-consumer-20261226/candidate-patch.toml"
+      ],
+      "exit": 0,
+      "seconds": 20.047708292004245,
+      "source": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/target/debug/libturbo_surf_napi.dylib",
+      "sourceSha256": "d0f2cf31162a4b8412264802001ddb71028343ceafad2961d7cb6836b5f6d5bc",
+      "saved": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/candidate.dylib",
+      "savedSha256": "d0f2cf31162a4b8412264802001ddb71028343ceafad2961d7cb6836b5f6d5bc",
+      "addon": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/candidate.node",
+      "unsignedAddonSha256": "d0f2cf31162a4b8412264802001ddb71028343ceafad2961d7cb6836b5f6d5bc",
+      "signedAddonSha256": "4d569b3e11451823d3c36e61c6e771b82d88ef1a447a6f2a0af18f15506fab92"
+    }
+  ],
+  "actualPixelRuns": [
+    {
+      "phase": "baseline",
+      "command": [
+        "node",
+        "/Users/grzegorz/github-flux/turbo-surf/.evidence/dom-693-consumer-20261226/driver.mjs",
+        "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf",
+        "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/baseline.node",
+        "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/baseline-pixels-r1",
+        "baseline"
+      ],
+      "exit": 0,
+      "seconds": 5.5614417499964475,
+      "driverSha256": "5c6059ad78d44660162fbc083ff72410b6499acf8de20b840d0dca4f995e9f79",
+      "addonSha256": "4fd950d260542a2948f999d92f3b549d1487f7fd6c7c1b6126541e2a0f1429b6",
+      "report": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/baseline-pixels-r1/REPORT.json"
+    },
+    {
+      "phase": "candidate",
+      "command": [
+        "node",
+        "/Users/grzegorz/github-flux/turbo-surf/.evidence/dom-693-consumer-20261226/driver.mjs",
+        "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf",
+        "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/candidate.node",
+        "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/candidate-pixels-r1",
+        "candidate"
+      ],
+      "exit": 0,
+      "seconds": 4.965892083004292,
+      "driverSha256": "5c6059ad78d44660162fbc083ff72410b6499acf8de20b840d0dca4f995e9f79",
+      "addonSha256": "4d569b3e11451823d3c36e61c6e771b82d88ef1a447a6f2a0af18f15506fab92",
+      "report": "/Users/grzegorz/.codex/worktrees/surf-small-features-20261217/turbo-surf/.evidence/dom-693-consumer-20261226/pair-r1/candidate-pixels-r1/REPORT.json"
+    }
+  ],
+  "baseline": {
+    "captures": 18,
+    "exactIssueFailures": 9,
+    "negativeControlPasses": 9,
+    "apiErrors": [],
+    "reportSha256": "72ad215c5adcf5d0674a129a4f167260b05989b90c169d40d26e94f38d9ee5e4"
+  },
+  "candidate": {
+    "captures": 18,
+    "allPass": true,
+    "apiErrors": [],
+    "reportSha256": "cdc1c4425e1b30ddf9febf206e550ef08809a18d92a3f1032ca16deadedf2196"
+  },
+  "scope": [
+    "Original, saved Chrome serialization and actual Surf live serialization; both public static NAPI APIs plus actual shim ScreenshotScene path.",
+    "Every red/blue pixel checked against independently saved Chrome158 masks. No-transform control checks full RGBA. Text/font full-image equality is not claimed.",
+    "Separate signed baseline/candidate addons loaded in separate externally bounded Node processes. No browser/network/timing or Surf release pin/issue closure claim."
+  ],
+  "sourceProof": {
+    "producerReceiptSha256": "dee09abc92c0822ec627f1f15171fa3942d23821140ed1fc6cb7b2807a67625a",
+    "graphCheckSha256": "bfc0b3439dc6bb1fb25f9e3691592eb42821dd8cc61454d1b58086ba1e2a6e3c",
+    "driverSha256": "5c6059ad78d44660162fbc083ff72410b6499acf8de20b840d0dca4f995e9f79"
+  }
+}

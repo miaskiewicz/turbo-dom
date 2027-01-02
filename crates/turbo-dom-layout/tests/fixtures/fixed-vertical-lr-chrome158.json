@@ -1,0 +1,105 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "71dd3a71578c5dc3a242ba58bd8c19b9d9b6043789fd566e69b19872a384b6db",
+  "cases": [
+    {
+      "id": "translate-vertical-lr",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-lr",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "scale-vertical-lr",
+      "owner": "transform:scale(2);writing-mode:vertical-lr",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        50,
+        44,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "rotate-right-angle-vertical-lr",
+      "owner": "transform:rotate(90deg);writing-mode:vertical-lr",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        23,
+        35,
+        10,
+        20
+      ]
+    },
+    {
+      "id": "matrix-identity-vertical-lr",
+      "owner": "transform:matrix(1,0,0,1,0,0);writing-mode:vertical-lr",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        45,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "vertical-rl-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-rl",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "sideways-lr-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:sideways-lr",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "mixed-writing-mode-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-lr",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px;writing-mode:horizontal-tb",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "direction-rtl-rejected",
+      "owner": "transform:translate(1px,2px);writing-mode:vertical-lr;direction:rtl",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46,
+        39,
+        20,
+        10
+      ]
+    }
+  ]
+}

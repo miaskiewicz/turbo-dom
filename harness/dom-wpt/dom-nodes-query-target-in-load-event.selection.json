@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 14,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/query-target-in-load-event.html",
+  "source": "dom/nodes/query-target-in-load-event.html",
+  "sourceGitBlob": "2835286f96dc78f4d94a49f88347c10e85410d7e",
+  "sourceSha256": "4efee27da6d3bf9efba558082c1865468884748f4b80caaa08b90d9cc6816f38",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/query-target-in-load-event.html",
+  "hostGroups": [
+    "observer-tasks",
+    "frames-navigation"
+  ],
+  "prerequisites": [
+    "Actual native/JS Promise and DOM observer microtask/task order, owner teardown and original timeout behavior.",
+    "Real Window/document creation, original URL/base/origin and frame navigation/load/retirement; no prebuilt document substitution or synthetic navigation result."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/query-target-in-load-event.html",
+      "gitBlob": "2835286f96dc78f4d94a49f88347c10e85410d7e",
+      "sha256": "4efee27da6d3bf9efba558082c1865468884748f4b80caaa08b90d9cc6816f38"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "base": "70a2593b",
+  "newModuleRegistrationDelta": [
+    {
+      "path": "crates/turbo-dom-layout/src/cssom_view.rs",
+      "newTestModuleRegistrations": [
+        {
+          "name": "embedded_matrix3d_tests",
+          "kind": "external"
+        },
+        {
+          "name": "flat3d_tests",
+          "kind": "external"
+        },
+        {
+          "name": "flat_depth_chrome_tests",
+          "kind": "external"
+        },
+        {
+          "name": "hit_query_area_tests",
+          "kind": "external"
+        },
+        {
+          "name": "hit_target_query_tests",
+          "kind": "external"
+        }
+      ],
+      "preexistingRemoved": []
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/block.rs",
+      "newTestModuleRegistrations": [
+        {
+          "name": "flat3d_gap_tests",
+          "kind": "external"
+        }
+      ],
+      "preexistingRemoved": []
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout/value_flat3d.rs",
+      "newTestModuleRegistrations": [
+        {
+          "name": "mixed_angle_case_tests",
+          "kind": "inline"
+        },
+        {
+          "name": "normalized_inverse_gap_tests",
+          "kind": "inline"
+        },
+        {
+          "name": "tests",
+          "kind": "inline"
+        },
+        {
+          "name": "unit_gap_tests",
+          "kind": "inline"
+        },
+        {
+          "name": "used_inverse_tests",
+          "kind": "inline"
+        }
+      ],
+      "preexistingRemoved": []
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+      "newTestModuleRegistrations": [
+        {
+          "name": "flat_numeric_policy_tests",
+          "kind": "inline"
+        }
+      ],
+      "preexistingRemoved": []
+    },
+    {
+      "path": "crates/turbo-dom-layout/src/layout_snapshot/fixed_flat3d.rs",
+      "newTestModuleRegistrations": [
+        {
+          "name": "tests",
+          "kind": "inline"
+        },
+        {
+          "name": "used_number_policy_tests",
+          "kind": "inline"
+        }
+      ],
+      "preexistingRemoved": []
+    },
+    {
+      "path": "crates/turbo-dom-raster/src/lib.rs",
+      "newTestModuleRegistrations": [
+        {
+          "name": "transform_paint_admission_tests",
+          "kind": "external"
+        }
+      ],
+      "preexistingRemoved": []
+    }
+  ],
+  "noPreexistingTestModuleRemoved": true,
+  "newIntegrationTargets": [],
+  "explicitStrictExampleTargets": [
+    {
+      "path": "crates/turbo-dom-layout/examples/flat3d_absolute_world_strict.rs",
+      "sha256": "516832dce2224ad3931f92878ad65af65eb620a512c51e9b1d7f0d4477ceb11b",
+      "defaultTests": false
+    },
+    {
+      "path": "crates/turbo-dom-raster/examples/flat3d_paint_strict.rs",
+      "sha256": "4885fcb9335326fe84b9b034ee0277e0f97f44ce12682742f36104481d66c408",
+      "defaultTests": false
+    },
+    {
+      "path": "crates/turbo-dom-raster/examples/flat3d_stock_replay_strict.rs",
+      "sha256": "54dbae605fa638d72b4efa8c46ac0abc04075189acfe19a55a0a0e31db27f73c",
+      "defaultTests": false
+    },
+    {
+      "path": "crates/turbo-dom-raster/examples/matrix3d_wpt_strict.rs",
+      "sha256": "b29f0c3dddb11cf73245f37bf3cf7d5cbc8ce475adbe834d0aa1081f8acf20e2",
+      "defaultTests": false
+    }
+  ]
+}

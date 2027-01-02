@@ -499,9 +499,25 @@ fn frame<'s>(
             }
         }
         #[cfg(feature = "host-internals")]
-        let loaded = response.is_some();
+        let host_loaded = response.is_some();
         #[cfg(not(feature = "host-internals"))]
-        let loaded = false;
+        let host_loaded = false;
+        let srcdoc_units: Option<Vec<u16>> = if host_loaded {
+            None
+        } else {
+            with_tree(|tree| {
+                tree.get_attribute(handle, "srcdoc")
+                    .map(|s| s.encode_utf16().collect::<Vec<u16>>())
+            })
+            .flatten()
+        };
+        if let Some(units) = srcdoc_units.as_deref() {
+            install_independent_tree(
+                scope,
+                Tree::parse_srcdoc_utf16_with_options(units, LIVE_HTML_PARSE_OPTIONS),
+            );
+        }
+        let loaded = host_loaded || srcdoc_units.is_some();
         if !loaded && inherit_file_host {
             install_independent_tree_mode(
                 scope,

@@ -1,0 +1,31 @@
+{
+	"upstream": "https://github.com/web-platform-tests/wpt",
+	"revision": "e4262470e942d456c363f674c6b5eec749845aca",
+	"cases": [
+		{
+			"source": "clone-intrinsic-size.html",
+			"reference": "clone-intrinsic-size-ref.html",
+			"relation": "match"
+		}
+	],
+	"resources": {
+		"css/css-sizing/clone-intrinsic-size.html": {
+			"file": "clone-intrinsic-size.html",
+			"gitBlob": "6bcca543d3567062d8ec755b8ff5a3f9fb321ed0",
+			"sha256": "841ae711a01135c6069a3da7142c7dec55567b5656c8391843546c8a1ace78f7"
+		},
+		"css/css-sizing/clone-intrinsic-size-ref.html": {
+			"file": "clone-intrinsic-size-ref.html",
+			"gitBlob": "49c3c13d22a0e75f458a565dcf52318f92c03fe5",
+			"sha256": "b7ee978c10c8e2d9c2fed88d158d3ed6151e80bd4233033b75856e17e984ee4e"
+		}
+	},
+	"runtimeResources": [],
+	"license": {
+		"source": "LICENSE.md",
+		"file": "LICENSE.md",
+		"gitBlob": "39c46d03ac2988226f949ee7ab3c7347d5481bd8",
+		"sha256": "5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570"
+	},
+	"scope": "One original scriptless CSS reftest and its unchanged reference; no testharness execution or new DOM credit"
+}

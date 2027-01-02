@@ -1,0 +1,26 @@
+...................................................................................................../opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/tempfile.py:538: ResourceWarning: Implicitly cleaning up <HTTPError 404: 'absent'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/tempfile.py:538: ResourceWarning: Implicitly cleaning up <HTTPError 503: 'unavailable'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+.........................................................{"ok": true, "mode": "full", "complete_scope": false, "requested_targets": ["event_handlers"], "counts": {"event_handlers": {"tested": 1, "inventory": 1}}, "commit": "one", "tree": "one", "v8_source_identity": {"pins_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "generator_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "source_archive_sha256": "3333333333333333333333333333333333333333333333333333333333333333", "generated_tree_sha256": "4444444444444444444444444444444444444444444444444444444444444444"}, "sdk_identities": [{"target": "aarch64-unknown-linux-gnu", "archive_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "binding_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}
+publishing turbo-dom 0.8.11
+publishing turbo-dom-taffy 0.8.3
+publishing turbo-dom-layout 0.8.11
+publishing turbo-dom-tiny-skia 0.11.4
+publishing turbo-dom-raster 0.8.11
+publishing turbo-dom-browser-env 0.8.11
+....turbo-dom 0.6.0 is in the crates.io index
+..............................turbo-dom-v8 158.0.0 resolves from crates.io; other locked dependencies unchanged
+no [patch.crates-io] in Cargo.toml
+turbo-dom-v8 158.0.0 resolves from crates.io; other locked dependencies unchanged
+publishing turbo-dom 0.8.11
+publishing turbo-dom-taffy 0.8.3
+publishing turbo-dom-layout 0.8.11
+publishing turbo-dom-tiny-skia 0.8.11
+publishing turbo-dom-raster 0.8.11
+publishing turbo-dom-browser-env 0.8.11
+............
+----------------------------------------------------------------------
+Ran 204 tests in 9.018s
+
+OK

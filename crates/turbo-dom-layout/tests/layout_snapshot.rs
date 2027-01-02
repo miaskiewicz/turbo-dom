@@ -1027,6 +1027,11 @@ fn double_precision_used_transforms_follow_real_image_fragments_once_and_keep_le
     assert_eq!(native.native_world_transform(usize::MAX), None);
 }
 
+// A bare `translate3d(x, y, z)` with no perspective in scope keeps the
+// legacy float (x, y) translation. Fixed in the v0.8.12 release gate by
+// admitting planar-only `translate3d` through `verify_depth_scope` (when the
+// element itself would qualify as a flat-3D owner) and folding the z axis
+// to the 2D affine in `value_affine::translate`.
 #[test]
 fn legacy_float_translation_is_retained_for_nonperspective_z_translation() {
     let native = capture(
@@ -1601,6 +1606,608 @@ fn unimplemented_fixed_owners_are_guarded_against_chrome158_controls() {
                     "{declaration}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn vertical_rl_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-vertical-rl-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-vertical-rl-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — either under the narrow vertical-rl profile this
+    // fixture was recorded for, under the companion vertical-lr profile
+    // added later, under the widened `direction: rtl` admission landed
+    // alongside this one, or under the subsequently-landed sideways-rl /
+    // sideways-lr profiles (Chrome collapses sideways-* onto the same
+    // block/inline axes as vertical-* for placement). Rejected cases
+    // keep the explicit error — Chrome's rect is recorded for
+    // completeness but is not re-derived here.
+    let admitted = [
+        "translate-vertical-rl",
+        "scale-vertical-rl",
+        "rotate-right-angle-vertical-rl",
+        "matrix-identity-vertical-rl",
+        "vertical-lr-rejected",
+        "sideways-rl-rejected",
+        "direction-rtl-rejected",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            vec![element("div", fixed_css, Vec::new())],
+        );
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let rect = border(&snapshot, 2).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn vertical_lr_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-vertical-lr-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-vertical-lr-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — under the narrow vertical-lr profile this fixture
+    // was recorded for, under the companion vertical-rl profile landed
+    // ahead of it, under the widened `direction: rtl` admission landed
+    // alongside it, or under the subsequently-landed sideways-rl /
+    // sideways-lr profiles (Chrome collapses sideways-* onto the same
+    // block/inline axes as vertical-* for placement). Rejected cases
+    // keep the explicit error — Chrome's rect is recorded for
+    // completeness but is not re-derived here.
+    let admitted = [
+        "translate-vertical-lr",
+        "scale-vertical-lr",
+        "rotate-right-angle-vertical-lr",
+        "matrix-identity-vertical-lr",
+        "vertical-rl-rejected",
+        "sideways-lr-rejected",
+        "direction-rtl-rejected",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            vec![element("div", fixed_css, Vec::new())],
+        );
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let rect = border(&snapshot, 2).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn direction_rtl_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-direction-rtl-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-direction-rtl-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 12);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — the three widened writing-mode profiles across
+    // `direction: rtl` (horizontal-tb, vertical-rl, vertical-lr), the
+    // subsequently-landed sideways-rl / sideways-lr profiles (Chrome
+    // collapses sideways-* onto the same block/inline axes as vertical-*
+    // for placement, so the rtl-cascade-expansion of logical
+    // `inset-inline-*` into physical left/right on the fixed leaf still
+    // applies), each with the cascade already expanding logical
+    // `inset-inline-*` into physical left/right on the fixed leaf.
+    // Rejected cases keep the explicit error — their Chrome rects are
+    // recorded for completeness but are not re-derived here. A nested
+    // descendant that flips `direction` back away from the outer owner
+    // stays rejected (its fixed leaf would need an unverified bidi
+    // placement path).
+    let admitted = [
+        "horizontal-tb-rtl-translate-physical",
+        "horizontal-tb-rtl-translate-inset-inline-start",
+        "horizontal-tb-rtl-rotate-right-angle",
+        "horizontal-tb-rtl-scale-2",
+        "vertical-rl-rtl-translate",
+        "vertical-rl-rtl-scale-2",
+        "vertical-lr-rtl-translate",
+        "vertical-lr-rtl-rotate-right-angle",
+        "sideways-rl-rtl-rejected",
+        "sideways-lr-rtl-rejected",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let children = if let Some(nested_css) = case["nested"].as_str() {
+            vec![element("div", nested_css, vec![leaf])]
+        } else {
+            vec![leaf]
+        };
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            children,
+        );
+        let leaf_identity = if case["nested"].as_str().is_some() {
+            identity(3, &[0, 0, 0])
+        } else {
+            identity(2, &[0, 0])
+        };
+        let identities: Vec<_> = if case["nested"].as_str().is_some() {
+            vec![identity(1, &[0]), identity(2, &[0, 0]), leaf_identity]
+        } else {
+            vec![identity(1, &[0]), leaf_identity]
+        };
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let leaf_source = if case["nested"].as_str().is_some() {
+                3
+            } else {
+                2
+            };
+            let rect = border(&snapshot, leaf_source).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn rtl_writing_mode_nested_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/fixed-rtl-writing-mode-nested-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-rtl-writing-mode-nested-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 20);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which shapes the predicate admits — only the two outer × inner wm/dir
+    // pairs whose pure-transform leaf rect the current block-fragment
+    // positioner reproduces within 1/64 px of Chrome 158's: a vertical-lr
+    // ltr outer (inline-start = top, direction-matching layout path) and a
+    // sideways-lr rtl outer (same inline-start). The wrapper in both
+    // admitted shapes is horizontal-tb rtl, so the fixed leaf cascades
+    // back to the horizontal-tb path that maps physical `left` / `top`
+    // without re-entering the block-end corner. Rejected cases record
+    // Chrome's rect for the follow-up block-fragment positioner slice —
+    // Chrome produces (46, 39, 20, 10) for every admit-shape in the
+    // probe, but the current positioner anchors the fixed leaf at the
+    // outer's inline-start corner (top-right under vertical-rl, bottom
+    // under sideways-lr ltr, and so on), which does not match the
+    // physical `left` / `top` convention for cross-wm nested wrappers
+    // outside those two cases. Narrowing the predicate rather than
+    // fudging tolerance keeps the task slice honest.
+    let admitted = ["outer-vlr-ltr-inner-htb-rtl", "outer-slr-rtl-inner-htb-rtl"];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let nested_css = case["nested"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let wrapper = element("div", nested_css, vec![leaf]);
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            vec![wrapper],
+        );
+        let identities = [
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, &[0, 0, 0]),
+        ];
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let rect = border(&snapshot, 3).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                // The task's 1/64 px gate: 0.015625.
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 1.0 / 64.0,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn sideways_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-sideways-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-sideways-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 12);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — the sideways-rl and sideways-lr transformed
+    // fixed owner profiles across both directions. Mixed writing-mode
+    // nested, mixed-direction nested, and 3D-transform cases stay
+    // rejected — their Chrome rects are recorded for completeness but
+    // are not re-derived here.
+    let admitted = [
+        "translate-sideways-rl-ltr",
+        "scale-sideways-rl-ltr",
+        "rotate-right-angle-sideways-rl-ltr",
+        "matrix-identity-sideways-rl-ltr",
+        "translate-sideways-rl-rtl",
+        "translate-sideways-lr-ltr",
+        "scale-sideways-lr-ltr",
+        "rotate-right-angle-sideways-lr-ltr",
+        "translate-sideways-lr-rtl",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let children = if let Some(nested_css) = case["nested"].as_str() {
+            vec![element("div", nested_css, vec![leaf])]
+        } else {
+            vec![leaf]
+        };
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            children,
+        );
+        let identities: Vec<_> = if case["nested"].as_str().is_some() {
+            vec![
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ]
+        } else {
+            vec![identity(1, &[0]), identity(2, &[0, 0])]
+        };
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let leaf_source = if case["nested"].as_str().is_some() {
+                3
+            } else {
+                2
+            };
+            let rect = border(&snapshot, leaf_source).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn planar_3d_transformed_fixed_owner_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-planar-3d-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-planar-3d-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 12);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    // Which cases admit — exactly-planar 3D CSS transform functions that
+    // project to a 2D affine without perspective: `translate3d(x,y,0)`,
+    // `scale3d(sx,sy,1)`, `rotate3d(0,0,z,angle)` with z != 0, and a
+    // `matrix3d(…)` whose 3×3 rotation block preserves the z-axis.
+    // Genuine depth (y/x-axis rotation, perspective, preserve-3d, non-
+    // zero depth translation) stays rejected — its Chrome rect is
+    // recorded for completeness but is not re-derived here.
+    let admitted = [
+        "translate3d-zero-depth",
+        "scale3d-unit-depth",
+        "rotate3d-z-axis",
+        "rotate3d-z-axis-negative",
+        "matrix3d-planar-embedding",
+        "rotate3d-z-vertical-rl",
+        "translate3d-zero-depth-rtl",
+    ];
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let owner_css = case["owner"].as_str().unwrap();
+        let fixed_css = case["fixed"].as_str().unwrap();
+        let leaf = element("div", fixed_css, Vec::new());
+        let children = if let Some(nested_css) = case["nested"].as_str() {
+            vec![element("div", nested_css, vec![leaf])]
+        } else {
+            vec![leaf]
+        };
+        let owner = element(
+            "div",
+            &format!(
+                "position:absolute;left:40px;top:30px;width:100px;height:80px;transform-origin:0 0;{owner_css}"
+            ),
+            children,
+        );
+        let identities: Vec<_> = if case["nested"].as_str().is_some() {
+            vec![
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ]
+        } else {
+            vec![identity(1, &[0]), identity(2, &[0, 0])]
+        };
+        let result = snapshot_live_tree(
+            &literal::tree(&[owner]).input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if admitted.contains(&id) {
+            let snapshot = result.unwrap_or_else(|err| panic!("{id}: admit ({err:?})"));
+            let chrome = case["rect"].as_array().unwrap();
+            let leaf_source = if case["nested"].as_str().is_some() {
+                3
+            } else {
+                2
+            };
+            let rect = border(&snapshot, leaf_source).transformed_bounds;
+            for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(chrome)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{id}: {actual} vs {want}"
+                );
+            }
+        } else {
+            let err = result.err().map(|e| format!("{e:?}"));
+            assert_eq!(
+                err.as_deref(),
+                Some("UnsupportedFixedContainingBlock"),
+                "{id}"
+            );
         }
     }
 }

@@ -1,0 +1,60 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.selection.v1",
+  "url": "/dom/events/Event-isTrusted.any.worker.html",
+  "slug": "dom-events-event-istrusted-any-worker",
+  "wave": 4,
+  "batch": 41,
+  "lanePilot": false,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/events/Event-isTrusted.any.js",
+    "variant": "Event-isTrusted.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/events/Event-isTrusted.any.js",
+  "sourceGitBlob": "00bcecd0ed67a07128a2555820d6e12f72aee990",
+  "sourceSha256": "73925cca5b100206b4070406e0666fa8516373af4a0285132af1fc40d5880084",
+  "hostNeeds": [
+    "ES2022 worker global with native Event",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "Event.isTrusted installed as an own property on every instance ([LegacyUnforgeable])"
+  ],
+  "testAssertions": [
+    "One unnamed subtest asserts that `isTrusted` surfaces as an own property on both newly constructed Events (desc1, desc2) with identical getters"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/Event-isTrusted.any.js",
+      "resource": "wpt-resources/dom/events/Event-isTrusted.any.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "00bcecd0ed67a07128a2555820d6e12f72aee990",
+      "sha256": "73925cca5b100206b4070406e0666fa8516373af4a0285132af1fc40d5880084"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

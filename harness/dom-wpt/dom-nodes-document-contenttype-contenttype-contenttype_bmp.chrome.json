@@ -1,0 +1,15 @@
+{
+  "schema": "dom-wpt/chrome-oracle/v1",
+  "slug": "dom-nodes-document-contenttype-contenttype-contenttype_bmp",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "captured": false,
+  "reason": "Oracle capture requires wptserve at the pinned WPT revision to serve MIME-typed iframe resources plus javascript:/data: iframe navigation. Three binary resources (t.bmp, t.gif, blob.htm) are not present in handoff originals.",
+  "prerequisitesToCapture": [
+    "fetch dom/nodes/Document-contentType/resources/{t.bmp,t.gif,blob.htm} at WPT rev e4262470e942d456c363f674c6b5eec749845aca",
+    "stand up a wptserve instance (or MIME-aware static server) honoring WPT mime.types for these paths",
+    "wire a batch-11 probe into scripts/agent/chrome-oracle-probes.json + scripts/agent/record-chrome-control.sh"
+  ],
+  "subtests": []
+}

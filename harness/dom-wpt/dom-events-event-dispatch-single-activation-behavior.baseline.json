@@ -1,0 +1,46 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.baseline.v1",
+  "url": "/dom/events/Event-dispatch-single-activation-behavior.html",
+  "slug": "dom-events-event-dispatch-single-activation-behavior",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "status": "PASS",
+      "reason": "npm/native/spec: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
+    },
+    "npm/native/chrome-158": {
+      "status": "PASS",
+      "reason": "npm/native/chrome-158: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
+    },
+    "npm/wasm/spec": {
+      "status": "PASS",
+      "reason": "npm/wasm/spec: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "PASS",
+      "reason": "npm/wasm/chrome-158: 132/132 subtests pass. Fixed by compiling on<type> content attributes to real Functions via setInlineEventHandlerCompiler, wiring summary->details toggle, input[type=reset]/image + button[type=reset] activation, a default hyperlink activation host that fires hashchange, and clipping submit/reset event path to the form boundary to match Chrome 158s observed nested-form behavior."
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "rust/browser-env/Spec: 132/132 subtests pass. Fixed by (a) clipping the form submit/reset event path to the form itself in form_controls.js (bubble-phase one-shot stopPropagation listener added before dispatch); (b) capturing the popover scheduler against a bridged setTimeout installed before the probe runs in parity_probe, so trusted toggle events on <details> fire on the probes fake-time queue; (c) treating an unseen details handle in user_activation_gates::attribute_changed as being in the opposite open state (!open) so a cloned detail from template contents, adopted into the main document, queues its toggle task on the first attribute change; (d) installing a window-level hyperlink navigation default in parity_probe that writes location.hash and fires HashChangeEvent for a connected <a href> / <area href> whose activation target is the anchor itself. The npm lane s hyperlink activation host and inline on<type> compilation seam are unchanged by this round."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "rust/browser-env/Chrome158: 132/132 subtests pass. Fixed by (a) clipping the form submit/reset event path to the form itself in form_controls.js (bubble-phase one-shot stopPropagation listener added before dispatch); (b) capturing the popover scheduler against a bridged setTimeout installed before the probe runs in parity_probe, so trusted toggle events on <details> fire on the probes fake-time queue; (c) treating an unseen details handle in user_activation_gates::attribute_changed as being in the opposite open state (!open) so a cloned detail from template contents, adopted into the main document, queues its toggle task on the first attribute change; (d) installing a window-level hyperlink navigation default in parity_probe that writes location.hash and fires HashChangeEvent for a connected <a href> / <area href> whose activation target is the anchor itself. The npm lane s hyperlink activation host and inline on<type> compilation seam are unchanged by this round."
+    },
+    "chrome-158-oracle": {
+      "status": "FAIL",
+      "reason": "7/132 testharness subtests failed on Chrome 158.0.8127.88"
+    }
+  }
+}

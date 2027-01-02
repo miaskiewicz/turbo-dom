@@ -8,25 +8,30 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {WPT_REVISION,MANIFEST_SHA256,parseOfficialManifest} from './official-manifest.mjs';
 import {validateFrozenSelection} from './common-selection.mjs';
 
-export const SUITE_DIRECTORY=fileURLToPath(new URL('./suites/dom-401/',import.meta.url));
+export const SUITE_PREFIX=fileURLToPath(new URL('./dom-401.',import.meta.url));
+// Kept for back-compat with callers that still pass a directory; a given
+// directory arg is treated as the harness root and combined with the suite id.
+export const SUITE_DIRECTORY=fileURLToPath(new URL('./',import.meta.url));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const readJson=path=>JSON.parse(readFileSync(path,'utf8'));
 const safePath=path=>typeof path==='string' && !path.includes('\\') && !path.startsWith('/') && path.split('/').every(part=>part!=='' && part!=='.' && part!=='..');
 
+function suiteFile(prefix,name) { return `${prefix}${name}`; }
+
 // Suite inputs have no dependency on a historical report or docs checkout.
-export function loadReleaseSuite(directory=SUITE_DIRECTORY) {
- const metadata=readJson(join(directory,'suite.json'));
+export function loadReleaseSuite(prefix=SUITE_PREFIX) {
+ const metadata=readJson(suiteFile(prefix,'suite.json'));
  assert.equal(metadata.schema,1,'suite schema');
  assert.equal(metadata.id,'dom-401','suite identity');
  assert.equal(metadata.wptRevision,WPT_REVISION,'suite revision');
  assert.equal(metadata.variants,401,'release cap');
  assert.equal(metadata.officialDomVariants,833,'official DOM inventory');
  for(const name of ['selection.json','resources.json','WPT-LICENSE.md']) {
-  const bytes=readFileSync(join(directory,name)),pin=metadata.files[name];
+  const bytes=readFileSync(suiteFile(prefix,name)),pin=metadata.files[name];
   assert.equal(bytes.length,pin?.bytes,`suite size: ${name}`);
   assert.equal(sha(bytes),pin?.sha256,`suite hash: ${name}`);
  }
- const selection=readJson(join(directory,'selection.json')),resources=readJson(join(directory,'resources.json'));
+ const selection=readJson(suiteFile(prefix,'selection.json')),resources=readJson(suiteFile(prefix,'resources.json'));
  validateFrozenSelection(selection,selection.variants,WPT_REVISION);
  assert.equal(selection.count,metadata.variants,'suite count');
  assert.equal(selection.selectionSha256,metadata.selectionSha256,'suite selection hash');

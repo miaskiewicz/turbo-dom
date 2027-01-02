@@ -1,0 +1,79 @@
+{
+  "merge": "4953a1ab137ee19b7992902e5a512017e90d4364",
+  "featureCommits": [
+    "1f256d80d8976ee2f4c4bba9441fe79cf16ca5c2",
+    "8f036857c1fa09148e2ffcea8747c54c81a45740"
+  ],
+  "mergeTreeEqualsTestedFeatureTree": true,
+  "issues": [
+    669,
+    614
+  ],
+  "noPr": true,
+  "noTagOrPublication": true,
+  "normalHooks": {
+    "math": {
+      "pass": 2816,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.52
+    },
+    "token": {
+      "pass": 2816,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.53
+    }
+  },
+  "unitCoverage": {
+    "mathRustLines": [
+      695,
+      695
+    ],
+    "mathRustMappedArms": [
+      250,
+      250
+    ],
+    "mathJsLines": [
+      2,
+      2
+    ],
+    "mathJsMappedArms": [
+      2,
+      2
+    ],
+    "tokenRustLines": [
+      109,
+      109
+    ],
+    "tokenRustMappedArms": [
+      26,
+      26
+    ],
+    "tokenJsLines": [
+      1,
+      1
+    ],
+    "tokenJsMappedArms": [
+      0,
+      0
+    ],
+    "noProductionExclusions": true,
+    "mcdc": "not measured"
+  },
+  "wpt": {
+    "classlistReports": 7,
+    "originalAssertionsEach": 1420,
+    "allPass": true,
+    "allFinalRunnerSha256": "bc85d3fa8397ce183b75b8075d5c1985d2c959ce7b019a0648c882d12336e916",
+    "new200DomOnlyCredit": 0
+  },
+  "perf": "five matched-debug cases; one ABBABAAB sequence;17.94%\u201332.38%median latency cuts; no whole-suite claim",
+  "openLater": "all other11eligible issues +later200newDOMvariants/releaseprep; #615mustinclude newcontains label in optionalnative-entry profiling when measuringconsumerhotreads"
+}

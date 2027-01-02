@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "url": "/dom/events/mouse-event-retarget.html",
+  "source": "dom/events/mouse-event-retarget.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:52.350Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 1,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 145,
+      "failingTests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": "FAIL",
+          "messagePrefix": "assert_equals: expected (number) 42 but got (undefined) undefined"
+        }
+      ]
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 1,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 23,
+      "failingTests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": "FAIL",
+          "messagePrefix": "assert_equals: expected (number) 42 but got (undefined) undefined"
+        }
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 1,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 27,
+      "failingTests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": "FAIL",
+          "messagePrefix": "assert_equals: expected (number) 42 but got (undefined) undefined"
+        }
+      ]
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 1,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1
+      },
+      "elapsedMs": 19,
+      "failingTests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": "FAIL",
+          "messagePrefix": "assert_equals: expected (number) 42 but got (undefined) undefined"
+        }
+      ]
+    },
+    "rust-browser-env-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": 1
+        }
+      ]
+    },
+    "rust-browser-env-chrome": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "offsetX is correctly adjusted",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

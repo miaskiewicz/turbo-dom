@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/counter-math-descriptor-0812-chrome-control.mjs",
+    "sha256": "ba5419f89ea44cc6c18f56b80802f9cd1606cd3e0b0ec58e8d8015402e914433"
+  },
+  "results": [
+    {
+      "probe": "counter_math_descriptor_0812_probe.js",
+      "sha256": "1965d598a1e6ee2e5c8c419c21f37b59cfb2cdfb5d66b703053a26946506102a",
+      "result": [
+        {
+          "field": "pad",
+          "input": "2 \"x\"",
+          "before": "",
+          "value": "2 \"x\""
+        },
+        {
+          "field": "pad",
+          "input": "-2 \"x\"",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "pad",
+          "input": "calc(-2) \"x\"",
+          "before": "",
+          "value": "calc(-2) \"x\""
+        },
+        {
+          "field": "pad",
+          "input": "calc(tan(-270deg)) \"x\"",
+          "before": "",
+          "value": "calc(infinity) \"x\""
+        },
+        {
+          "field": "pad",
+          "input": "calc(round(1em,1em) / 1px) \"x\"",
+          "before": "",
+          "value": "calc(round(1em, 1em) / 1px) \"x\""
+        },
+        {
+          "field": "pad",
+          "input": "calc(round(1px / 1px,1em / 1px)) \"x\"",
+          "before": "",
+          "value": "round(1px / 1px, 1em / 1px) \"x\""
+        },
+        {
+          "field": "pad",
+          "input": "calc(round(1px / 1px,1px / 1px)) \"x\"",
+          "before": "",
+          "value": "round(1px / 1px, 1px / 1px) \"x\""
+        },
+        {
+          "field": "range",
+          "input": "0 10",
+          "before": "",
+          "value": "0 10"
+        },
+        {
+          "field": "range",
+          "input": "2 1",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "range",
+          "input": "infinite infinite",
+          "before": "",
+          "value": "infinite infinite"
+        },
+        {
+          "field": "range",
+          "input": "infinite 0, 1 infinite",
+          "before": "",
+          "value": "infinite 0, 1 infinite"
+        },
+        {
+          "field": "range",
+          "input": "calc(1em / 1px) 10",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "range",
+          "input": "calc(1em / 1px) calc(2em / 1px)",
+          "before": "",
+          "value": "calc(1em / 1px) calc(2em / 1px)"
+        },
+        {
+          "field": "range",
+          "input": "calc(2px / 1px) calc(1px / 1px)",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "range",
+          "input": "calc(2) calc(1)",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "additiveSymbols",
+          "input": "2 \"a\", 1 \"b\"",
+          "before": "",
+          "value": "2 \"a\", 1 \"b\""
+        },
+        {
+          "field": "additiveSymbols",
+          "input": "1 \"a\", 2 \"b\"",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "additiveSymbols",
+          "input": "2 \"a\", 2 \"b\"",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "additiveSymbols",
+          "input": "calc(1em / 1px) \"a\", 1 \"b\"",
+          "before": "",
+          "value": "calc(1em / 1px) \"a\", 1 \"b\""
+        },
+        {
+          "field": "additiveSymbols",
+          "input": "2 \"a\", calc(1em / 1px) \"b\"",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "additiveSymbols",
+          "input": "calc(1) \"a\", calc(2) \"b\"",
+          "before": "",
+          "value": ""
+        },
+        {
+          "field": "system",
+          "input": "fixed calc(1em / 1px)",
+          "before": "fixed 1",
+          "value": "fixed calc(1em / 1px)"
+        },
+        {
+          "field": "system",
+          "input": "fixed calc(sqrt(4))",
+          "before": "fixed 1",
+          "value": "fixed calc(2)"
+        },
+        {
+          "field": "system",
+          "input": "fixed calc(1px)",
+          "before": "fixed 1",
+          "value": "fixed 1"
+        },
+        {
+          "field": "pad",
+          "input": "calc(1px) \"x\"",
+          "before": "",
+          "value": ""
+        }
+      ]
+    }
+  ]
+}

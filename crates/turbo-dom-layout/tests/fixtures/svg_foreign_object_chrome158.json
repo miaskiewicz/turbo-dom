@@ -1,0 +1,188 @@
+{
+  "about": "Chrome 158 `<foreignObject>` content box geometry controls for turbo-dom#667. Each case reports the fo's x/y/width/height SVG lengths and the parent-to-nearest-viewport CTM Chrome's `foreignObject.parentNode.getCTM()` returns. An embedder multiplies (x,y,width,height) through the CTM to get the rect in viewport user units.",
+  "browser": "158.0.8127.88",
+  "generatedBy": "scripts/svg-foreign-object-chrome-control.mjs",
+  "capturedAt": "2026-12-30",
+  "cases": [
+    {
+      "name": "origin",
+      "x": 0,
+      "y": 0,
+      "width": 100,
+      "height": 50,
+      "parentCtm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "offset",
+      "x": 10,
+      "y": 20,
+      "width": 100,
+      "height": 50,
+      "parentCtm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "fractional-offset",
+      "x": 12.5,
+      "y": 7.25,
+      "width": 80.5,
+      "height": 40.25,
+      "parentCtm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "rotated-svg",
+      "x": 0,
+      "y": 0,
+      "width": 100,
+      "height": 50,
+      "parentCtm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "scaled-svg",
+      "x": 0,
+      "y": 0,
+      "width": 50,
+      "height": 25,
+      "parentCtm": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "viewbox-nonzero-origin",
+      "x": 10,
+      "y": 20,
+      "width": 50,
+      "height": 50,
+      "parentCtm": [
+        2,
+        0,
+        0,
+        2,
+        -20,
+        -40
+      ]
+    },
+    {
+      "name": "g-translate-parent",
+      "x": 0,
+      "y": 0,
+      "width": 100,
+      "height": 50,
+      "parentCtm": [
+        1,
+        0,
+        0,
+        1,
+        5,
+        7
+      ]
+    },
+    {
+      "name": "g-rotate-parent",
+      "x": 10,
+      "y": 20,
+      "width": 100,
+      "height": 50,
+      "parentCtm": [
+        0.8660254037844387,
+        0.49999999999999994,
+        -0.49999999999999994,
+        0.8660254037844387,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "g-scale-parent",
+      "x": 5,
+      "y": 10,
+      "width": 40,
+      "height": 20,
+      "parentCtm": [
+        2,
+        0,
+        0,
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "nested-svg-parent",
+      "x": 5,
+      "y": 10,
+      "width": 40,
+      "height": 30,
+      "parentCtm": [
+        2,
+        0,
+        0,
+        2,
+        20,
+        30
+      ]
+    },
+    {
+      "name": "nested-foreign-object",
+      "x": 5,
+      "y": 7,
+      "width": 20,
+      "height": 15,
+      "parentCtm": [
+        2,
+        0,
+        0,
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "html-paragraph-inside",
+      "x": 5,
+      "y": 10,
+      "width": 200,
+      "height": 100,
+      "parentCtm": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,757 @@
+{
+  "schema": 1,
+  "slug": "dom-nodes-parentnode-replacechildren",
+  "url": "/dom/nodes/ParentNode-replaceChildren.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "generated": {
+    "node": "v26.11.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "gitHead": "8c05aa67b4300c16a13306031c077d31ddf4325a",
+    "runnerSha256": "e1c8f232d6efd8d5d13c73b4b76f8b1df5a1f041be659ed31c2fb9adc2b69973"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "native",
+      "conformance": "spec",
+      "rows": [
+        {
+          "name": "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with a doctype, replacing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with text throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be a MutationRecord for the node removed from another parent node.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be MutationRecords for the nodes removed from another parent node.",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    "npm/native/chrome": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "native",
+      "conformance": "chrome",
+      "rows": [
+        {
+          "name": "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+          "status": 1,
+          "message": "A document has at most one element."
+        },
+        {
+          "name": "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+          "status": 1,
+          "message": "A document has at most one element."
+        },
+        {
+          "name": "Document.replaceChildren() with a doctype, replacing an existing doctype and element.",
+          "status": 1,
+          "message": "Invalid document type order."
+        },
+        {
+          "name": "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with text throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be a MutationRecord for the node removed from another parent node.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be MutationRecords for the nodes removed from another parent node.",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    "npm/wasm/spec": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "wasm",
+      "conformance": "spec",
+      "rows": [
+        {
+          "name": "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with a doctype, replacing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with text throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be a MutationRecord for the node removed from another parent node.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be MutationRecords for the nodes removed from another parent node.",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    "npm/wasm/chrome": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "wasm",
+      "conformance": "chrome",
+      "rows": [
+        {
+          "name": "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+          "status": 1,
+          "message": "A document has at most one element."
+        },
+        {
+          "name": "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+          "status": 1,
+          "message": "A document has at most one element."
+        },
+        {
+          "name": "Document.replaceChildren() with a doctype, replacing an existing doctype and element.",
+          "status": 1,
+          "message": "Invalid document type order."
+        },
+        {
+          "name": "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Document.replaceChildren() with text throws a HierarchyRequestError.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Element.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "DocumentFragment.replaceChildren() should move nodes in the right order",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be a MutationRecord for the node removed from another parent node.",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "There should be MutationRecords for the nodes removed from another parent node.",
+          "status": 0,
+          "message": null
+        }
+      ]
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "31/31 testharness subtests PASS under RUST_ASYNC_PROBE_JS (fixture closure resolved + real WPT testharness.js inlined)."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "28/31 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 3 FAIL."
+    }
+  },
+  "rustLanes": {
+    "note": "Mixed verdict: Spec PASS (full); Chrome158 PARTIAL (the subtests below PASS; the Document-level replaceChildren-over-doctype+element cases are kept in matrix-test drift tracking as FAIL on the Chrome158 lane). Rust runtime fixes that flip the Chrome158 FAIL cases can refresh this list. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+        "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+        "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+        "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+        "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+        "Element.replaceChildren() without any argument, on a parent having no child.",
+        "Element.replaceChildren() with null as an argument, on a parent having no child.",
+        "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+        "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+        "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+        "Element.replaceChildren() without any argument, on a parent having a child.",
+        "Element.replaceChildren() with null as an argument, on a parent having a child.",
+        "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+        "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+        "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+        "Document.replaceChildren() with a doctype, replacing an existing doctype and element.",
+        "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+        "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+        "Document.replaceChildren() with text throws a HierarchyRequestError.",
+        "Element.replaceChildren() should move nodes in the right order",
+        "DocumentFragment.replaceChildren() should move nodes in the right order",
+        "There should be a MutationRecord for the node removed from another parent node.",
+        "There should be MutationRecords for the nodes removed from another parent node."
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PARTIAL",
+      "subtests": [
+        "If node is a host-including inclusive ancestor of parent, then throw a HierarchyRequestError DOMException.",
+        "If node is not a DocumentFragment, DocumentType, Element, Text, ProcessingInstruction, or Comment node, then throw a HierarchyRequestError DOMException.",
+        "If node is a Text node and parent is a document, then throw a HierarchyRequestError DOMException.",
+        "If node is a doctype and parent is not a document, then throw a HierarchyRequestError DOMException.",
+        "If node is a DocumentFragment with multiple elements and parent is a document, then throw a HierarchyRequestError DOMException.",
+        "Element.replaceChildren() without any argument, on a parent having no child.",
+        "Element.replaceChildren() with null as an argument, on a parent having no child.",
+        "Element.replaceChildren() with undefined as an argument, on a parent having no child.",
+        "Element.replaceChildren() with only text as an argument, on a parent having no child.",
+        "Element.replaceChildren() with only one element as an argument, on a parent having no child.",
+        "Element.replaceChildren() without any argument, on a parent having a child.",
+        "Element.replaceChildren() with null as an argument, on a parent having a child.",
+        "Element.replaceChildren() with one element and text as argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() without any argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with null as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with undefined as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with only text as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() with only one element as an argument, on a parent having no child.",
+        "DocumentFragment.replaceChildren() without any argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() with null as an argument, on a parent having a child.",
+        "DocumentFragment.replaceChildren() with one element and text as argument, on a parent having a child.",
+        "Document.replaceChildren() without any argument, removing an existing doctype and element.",
+        "Document.replaceChildren() with two elements throws a HierarchyRequestError.",
+        "Document.replaceChildren() with text throws a HierarchyRequestError.",
+        "Element.replaceChildren() should move nodes in the right order",
+        "DocumentFragment.replaceChildren() should move nodes in the right order",
+        "There should be a MutationRecord for the node removed from another parent node.",
+        "There should be MutationRecords for the nodes removed from another parent node."
+      ],
+      "failingSubtests": [
+        "Document.replaceChildren() with an element, replacing an existing doctype and element.",
+        "Document.replaceChildren() with a DocumentFragment containing a single element, replacing an existing doctype and element.",
+        "Document.replaceChildren() with a doctype, replacing an existing doctype and element."
+      ],
+      "overallProbeStatus": "FAIL"
+    }
+  }
+}

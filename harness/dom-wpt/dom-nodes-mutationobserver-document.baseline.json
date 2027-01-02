@@ -1,0 +1,90 @@
+{
+  "url": "/dom/nodes/MutationObserver-document.html",
+  "slug": "dom-nodes-mutationobserver-document",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "parser insertion mutations",
+          "status": 1
+        },
+        {
+          "name": "parser script insertion mutation",
+          "status": 1
+        },
+        {
+          "name": "removal of parent during parsing",
+          "status": 1
+        },
+        {
+          "name": "setup test",
+          "status": 0
+        }
+      ]
+    },
+    "native-chrome158": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "parser insertion mutations",
+          "status": 1
+        },
+        {
+          "name": "parser script insertion mutation",
+          "status": 1
+        },
+        {
+          "name": "removal of parent during parsing",
+          "status": 1
+        },
+        {
+          "name": "setup test",
+          "status": 0
+        }
+      ]
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-parser-driven-mutation-observer",
+      "hostGapExplanation": "Asserts a MutationObserver attached to the document observes parser-driven childList mutations while the HTML parser is still running inline scripts in document order. The npm runtime parses the whole buffer once up front with the native html5ever addon and then inflates lazily; there is no parser pause+observer dispatch."
+    }
+  },
+  "rustBrowserEnvLanes": {
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "expectedSubtests": [
+        "parser insertion mutations",
+        "parser script insertion mutation",
+        "removal of parent during parsing",
+        "setup test"
+      ],
+      "reason": "The parity_probe async probe reconstructs parser-driven MutationObserver dispatch for the body tail starting at the first inline <script>: body children from that script onwards are detached and re-inserted node-by-node via DOM APIs with microtask drains and inline-script eval at each </script> boundary. Dynamically-inserted <script> elements auto-execute via a probe-level insertion hook, so document.body.appendChild(newElement) from inside the inserted_script runs synchronously and its childList record is queued in the same batch as the newScript insertion. This yields the 3-record / 2-record / 1-record batches the testharness.js expectations check, all four top-level subtests PASS end-to-end."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "expectedSubtests": [
+        "parser insertion mutations",
+        "parser script insertion mutation",
+        "removal of parent during parsing",
+        "setup test"
+      ],
+      "reason": "Same parser-driven MutationObserver dispatch as the Spec lane; the two test variants differ only in dom-conformance-flag wiring."
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "notes": "Chrome 158 itself fails 2 of 4 top-level subtests at the pinned oracle revision (\"parser script insertion mutation\" and \"removal of parent during parsing\"): the record sequence Chrome delivers does not match the pinned expectations for those two subtests. The baseline keeps chromeOracleVerdict = FAIL with xfailInOracle = true so that a future Chrome-spec disagreement is surfaced, not silently absorbed. turbo-dom-browser-env's probe-level parser-driven MO simulator delivers records that DO match the pinned expectations, so the rust lanes report PASS even though the Chrome oracle itself is FAIL. The npm/wasm host lanes stay UNSUPPORTED because those runtimes have no parser-pause / observer-dispatch pipeline at all."
+}

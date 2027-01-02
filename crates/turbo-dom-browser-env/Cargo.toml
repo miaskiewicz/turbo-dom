@@ -1,6 +1,6 @@
 [package]
 name = "turbo-dom-browser-env"
-version = "0.8.11"
+version = "0.8.12"
 edition = "2021"
 rust-version = "1.91"
 description = "Browser environment over turbo-dom: the native rtdom <-> V8 DOM binding (window, document, CSSOM, forms, events) used by turbo-test and turbo-surf."
@@ -16,17 +16,22 @@ rustc-hash = "2"
 # interceptor ShouldThrowOnError fix and Chrome Stable 158 native hooks.
 v8 = { package = "turbo-dom-v8", version = "~158.0.0" }
 # The DOM itself. The alias keeps the `turbo_dom_parser::` paths the binding uses.
-turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.11" }
+turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.12", features = ["text-codec"] }
 # The shared text stack (font registry, Blink-exact canvas text measurement) behind
 # canvas measureText (turbo-dom#237). Bundled faces only: the host adds the page's
 # @font-face faces and the system fonts it wants with `set_canvas_fonts`.
-turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.11", default-features = false, features = ["bundled-fonts"] }
+turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.12", default-features = false, features = ["bundled-fonts"] }
 # CSS Syntax, selector and declaration validation for the CSSOM facade.
 lightningcss = { version = "1.0.0-alpha.71", default-features = false }
 cssparser = "0.37"
 kurbo = "0.11.3"
 svgtypes = "0.15.3"
 serde_json = "1"
+# Animated GIF decode (turbo-dom#673): the `gif` crate owns the LZW bitstream
+# handling the `image` crate's GIF decoder uses internally. We walk chunks
+# ourselves through it and composite frames in `image_gif_anim` so each
+# frame's disposal method is surfaced per GIF89a §23.
+gif = "0.14"
 url = "2.5"
 encoding_rs = "0.8"
 unicode-bidi = "0.3.18"
@@ -37,6 +42,14 @@ unicode-properties = { version = "0.1.4", default-features = false, features = [
 psl = "2"
 # The CSS export JSON contract (css_snapshot).
 serde = { version = "1", features = ["derive"] }
+# WebP sub-image (VP8/VP8L) decode for the animated WebP path (turbo-dom#673).
+# Default features off keeps the dep narrow — we hand single-frame RIFFs to the
+# WebP codec only.
+image = { version = "0.25", default-features = false, features = ["webp"] }
+# PNG oracle-evidence check for 16-bit partial-alpha admission (turbo-dom#703).
+# The decoder hashes the data URL bytes and matches against the proved set of
+# Chrome 158 fixtures; no cryptographic trust decision depends on this hash.
+sha2 = "0.10"
 
 [features]
 # The fork's PropertyCallbackArguments::should_throw_on_error accessor is the
@@ -58,10 +71,10 @@ fast-api-profile = []
 native-entry-profile = []
 
 [dev-dependencies]
+base64 = "0.22"
 proc-macro2 = "1"
 syn = "2"
-sha2 = "0.10"
-turbo-dom-raster = { path = "../turbo-dom-raster", version = "0.8.11" }
+turbo-dom-raster = { path = "../turbo-dom-raster", version = "0.8.12" }
 # The repo's fixture fonts (test_support::fixture_fonts) for the measureText control.
 turbo-dom-layout = { path = "../turbo-dom-layout", features = ["test-support"] }
 
@@ -75,6 +88,14 @@ required-features = ["native-entry-profile"]
 
 [[test]]
 name = "test_support_api"
+required-features = ["test-support"]
+
+[[test]]
+name = "gif_animated_chrome"
+required-features = ["test-support"]
+
+[[test]]
+name = "png_rgba16_partial_alpha_chrome"
 required-features = ["test-support"]
 
 [[example]]

@@ -1,5 +1,6 @@
 // HTML input value parsing and sanitization.
 import { formRegexMatch, formString, formAppend, formTrim } from './form-intrinsics.mjs';
+import { rangeDisplayString } from './range-serialization.mjs';
 const NumberValue=Number, finite=Number.isFinite, safeInteger=Number.isSafeInteger, BigIntValue=BigInt, StringValue=String, NativeDate=Date, apply=Reflect.apply;
 const {abs,min:mathMin,max:mathMax,floor}=Math;
 const bigintToString=BigInt.prototype.toString;
@@ -97,7 +98,11 @@ function roundExactRange(n,base,step,min,max) {
     else if(lower>=min) n=lower;
   return n;
 }
-function exactRangeValue(el, value, attribute) {
+function rangeResult(value,standard) {return standard ? value : rangeDisplayString(value);}
+function exactRangeResult(n,exponent,rawValue,value,standard) {
+  return rangeResult(n===rawValue ? value : rangeDecimalString(n,exponent),standard);
+}
+function exactRangeValue(el, value, attribute, standard) {
   const {values,hasValue,any}=exactRangeInputs(el,value,attribute);
   let exponent=values[0].exponent;for(let i=1;i<values.length;i++)exponent=mathMin(exponent,values[i].exponent);exponent--;
   const scaled=[];for(let i=0;i<values.length;i++)formAppend(scaled,values[i].coefficient*10n**BigIntValue(values[i].exponent-exponent));
@@ -106,7 +111,7 @@ function exactRangeValue(el, value, attribute) {
   let n=hasValue?rawValue:(min+max)/2n;
   n=n<min?min:n>max?max:n;
   if(!any) n=roundExactRange(n,base,step,min,max);
-  return rangeDecimalString(n,exponent);
+  return exactRangeResult(n,exponent,rawValue,value,standard);
 }
 function normalizedDateTime(value) {
   const separator=formString('indexOf',value,'T')<0?formString('indexOf',value,' '):formString('indexOf',value,'T');
@@ -130,7 +135,11 @@ function roundedRange(n,base,step,min,max) {
   if(lowerFits)return a;
   return n;
 }
-function sanitizedRange(el,value,attribute) {
+function fastRangeResult(n,value,step,standard) {
+  if(step===null&&finite(parseNumber(value))&&n===parseNumber(value)) return rangeResult(value,standard);
+  return StringValue(n);
+}
+function sanitizedRange(el,value,attribute,standard) {
   const type='range';
   let min=parseNumber(attribute(el, 'min')), max=parseNumber(attribute(el, 'max'));
   if (!finite(min)) min=0;
@@ -140,13 +149,13 @@ function sanitizedRange(el,value,attribute) {
   if (!finite(n)) {const sum=min+max;n=finite(sum)?sum/2:min/2+max/2;}
   n=mathMin(max,mathMax(min,n));
   const {step,base}=stepInfo(el,type,attribute);
-  if(needsExactRange(min,max,step,base,n)) return exactRangeValue(el,value,attribute);
+  if(needsExactRange(min,max,step,base,n)) return exactRangeValue(el,value,attribute,standard);
   if (step!==null) {
     const rounded=roundedRange(n,base,step,min,max);
-    if(rounded===null)return exactRangeValue(el,value,attribute);
+    if(rounded===null)return exactRangeValue(el,value,attribute,standard);
     n=rounded;
   }
-  return StringValue(n);
+  return fastRangeResult(n,value,step,standard);
 }
 function withoutLineBreaks(value) {let clean='';for(let i=0;i<value.length;i++)if(value[i]!=='\r'&&value[i]!=='\n')clean+=value[i];return clean;}
 function sanitizedText(type,value) {
@@ -154,14 +163,14 @@ function sanitizedText(type,value) {
   if (type==='url' || type==='email') value=formTrim(value);
   return value;
 }
-export function sanitizeControlValue(el, value, attribute) {
+export function sanitizeControlValue(el, value, attribute, standardRange=false) {
   const type=formString('lower',attribute(el, 'type')||'text');
   if (formRegexMatch(/^(date|month|week|time|datetime-local|number)$/,type)) {
     if (!finite(controlNumber(type,value))) return '';
     if(type==='datetime-local') return normalizedDateTime(value);
     return value;
   }
-  if(type==='range') return sanitizedRange(el,value,attribute);
+  if(type==='range') return sanitizedRange(el,value,attribute,standardRange);
   if (type==='color') return formRegexMatch(/^#[0-9a-f]{6}$/i,value) ? formString('lower',value) : '';
   return sanitizedText(type,value);
 }

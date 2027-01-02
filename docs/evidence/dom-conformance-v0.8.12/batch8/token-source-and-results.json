@@ -1,0 +1,215 @@
+{
+  "base": "1f256d80d8976ee2f4c4bba9441fe79cf16ca5c2",
+  "issue": 614,
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "676f9ca720b4632f4866a4f61cb560d031fa7193f416f8770ce48884949d6273",
+    "crates/turbo-dom-browser-env/src/element_tokens.js": "7927ff3e329323cfd7c47a0828f09d97e88479eedec7e2ee9d5898e1218ce5f7",
+    "crates/turbo-dom-browser-env/src/token_contains.rs": "35b7f8423bef95086dba4d29164e285d2a07367e57fc55e9a7bc8d45e2863f24",
+    "crates/turbo-dom-browser-env/src/token_contains_tests.rs": "e21cd6a1f436dc36face0cb0388144ca22d7a357c95dd890fef5a8b1349cdd9f",
+    "crates/turbo-dom-browser-env/src/token_contains_0812_probe.js": "1e4ed360a6c476a381fc708f13e427af93bd7b9beb99576ef6183c2d1886ef01",
+    "crates/turbo-dom-browser-env/src/branch_coverage.rs": "e6c9ddb3c09f00dfd53590d0612d5257c0f99c203b3b9608316f56391298b0ae",
+    "crates/turbo-dom-browser-env/src/fast_read_lifecycle.rs": "b12104cd85462e7ea758bc1156d7f87484a821781144740fa5dd1a39ed9a6663",
+    "harness/dom-wpt/selection-range-run.mjs": "bc85d3fa8397ce183b75b8075d5c1985d2c959ce7b019a0648c882d12336e916",
+    "harness/dom-wpt/token-contains-npm-host.mjs": "226b0ae51bfc749b736c1eef4987067b5e159928c8360426249e6e8c36632919",
+    "harness/dom-wpt/suites/token-contains/resources.json": "91867079adf82aaaf34565e4984851845a45dab08cc49f38a3540007962bbd01",
+    "harness/dom-wpt/oracles/token-contains-0812-chrome158.json": "df16460b27c719f32e274e21b92b1db49453a7033216804e300191534a4cb4a0",
+    "scripts/token-contains-0812-chrome-control.mjs": "ad5edb58dba36622782b6816741fc104393989a23b77770d3d0c7609685da4b3"
+  },
+  "status": "merged, pushed, remote verified; issue closed as completed",
+  "unitTests": {
+    "pass": 8,
+    "fail": 0,
+    "log": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/batch8-token-native-r9.log",
+    "actualFastEntry": true,
+    "actualTwoByteAndObjectFallback": true,
+    "cleanFastReads": 100,
+    "cleanLifecycleFlushes": 0,
+    "actualStartupSnapshot": true,
+    "foreignOwnerPendingMutation": true,
+    "hostRetirementAndTermination": true
+  },
+  "coverage": {
+    "changedRustProductionLines": [
+      109,
+      109
+    ],
+    "changedRustProductionMappedArms": [
+      26,
+      26
+    ],
+    "changedJsLines": [
+      1,
+      1
+    ],
+    "changedJsMappedArms": [
+      0,
+      0
+    ],
+    "mcdc": "not measured",
+    "productionExclusions": []
+  },
+  "wpt": {
+    "reports": [
+      {
+        "path": "batch8-token-wpt-final-chrome.json",
+        "sha256": "ff181345a3fd7b3462460cbc2aa1dfca014ec3883899f27633649f8a0268b4ae",
+        "bytes": 285026,
+        "engine": "chrome",
+        "mode": "chrome",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      },
+      {
+        "path": "batch8-token-wpt-final-native-chrome.json",
+        "sha256": "7cf1823493f6bf80d51b793bd446f5b6f123e398680d089f8449cfb00bf2d696",
+        "bytes": 285284,
+        "engine": "browserEnv",
+        "mode": "chrome",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      },
+      {
+        "path": "batch8-token-wpt-final-native-spec.json",
+        "sha256": "5796031d622a1eb8ba3c77958b0cd8db20f9af67d8b011318e5f39a49fb100e9",
+        "bytes": 285273,
+        "engine": "browserEnv",
+        "mode": "spec",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      },
+      {
+        "path": "batch8-token-wpt-final-npm-native-chrome.json",
+        "sha256": "bc8bf6d2eee195b3c19283019947fca1387e0729977f7d959bcb56a754685033",
+        "bytes": 285701,
+        "engine": "npm",
+        "mode": "chrome",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      },
+      {
+        "path": "batch8-token-wpt-final-npm-native-spec.json",
+        "sha256": "9e9e9440406bb1641eabf3895b9c92ec1685ee67f82651de7b3c421994df2dd3",
+        "bytes": 285689,
+        "engine": "npm",
+        "mode": "spec",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      },
+      {
+        "path": "batch8-token-wpt-final-npm-wasm-chrome.json",
+        "sha256": "5176b3ebb8d75361fe5ccbd9245467a9bea16308a490ac50ca0ec421561805db",
+        "bytes": 285699,
+        "engine": "npm",
+        "mode": "chrome",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      },
+      {
+        "path": "batch8-token-wpt-final-npm-wasm-spec.json",
+        "sha256": "097c4f3ab0bce2d1129051c3790e6d2434751f40a7a1808efba7ac253263b553",
+        "bytes": 285687,
+        "engine": "npm",
+        "mode": "spec",
+        "counts": {
+          "pass": 1420,
+          "expectedFailures": 0,
+          "unsupported": 0,
+          "unexpectedFailures": 0,
+          "unexpectedPasses": 0,
+          "harnessErrors": 0
+        }
+      }
+    ],
+    "originalAssertionsPerRun": 1420,
+    "uniqueDomVariant": 1,
+    "alreadyIn401Suite": true,
+    "later200DomOnlyCredit": 0,
+    "noAssertionsRewrittenOrFiltered": true,
+    "nativeTimeoutFinalMs": 15000,
+    "reportUiDisabled": true,
+    "npmlifetime": "one owned real Node global per fresh process; async stdout drain before process exit; canonical observer proof and forced-failure assertion remain required",
+    "priorFailuresRetained": [
+      "original npm cleanup failure",
+      "partial synchronous stdout write",
+      "EAGAIN on sync pipe",
+      "native15s/60s HTML results-table timeout +actual1s sample"
+    ]
+  },
+  "benchmark": {
+    "sequence": "ABBABAAB",
+    "cases": 5,
+    "callsPerCase": 20000,
+    "warmupsPerCase": 5000,
+    "measuredLookups": 800000,
+    "profile": "matched native debug probes with actual V8 guest JIT; no full-suite/release speed claim",
+    "resourceMedians": {
+      "A": {
+        "medianPeakRssBytes": 111575040.0,
+        "medianUserSeconds": 2.5599999999999996,
+        "medianSystemSeconds": 0.02
+      },
+      "B": {
+        "medianPeakRssBytes": 103505920.0,
+        "medianUserSeconds": 2.06,
+        "medianSystemSeconds": 0.01
+      }
+    },
+    "rawSha256": "6868620013630c42f1474b33bf215c2324eeb8b303b27113e706677ec3475cc4",
+    "archive": "token-perf-raw.json.gz",
+    "defaultRuntimeAlgorithmUnchangedAfterTiming": "final changes were tests and documentation; optional cfg(test) code excluded from probe builds"
+  },
+  "gates": {
+    "strictBrowserLibClippy": "pass",
+    "format": "pass",
+    "normalNpmHook": {
+      "pass": 2816,
+      "fail": 0,
+      "skip": 7,
+      "todo": 2,
+      "linePercent": 100,
+      "functionPercent": 100,
+      "branchPercent": 97.53
+    }
+  },
+  "sdk": "unchanged public V8 Fast API; no fork update",
+  "protected": "user-owned native collection sidecar not staged",
+  "featureCommit": "8f036857c1fa09148e2ffcea8747c54c81a45740",
+  "mergeCommit": "4953a1ab137ee19b7992902e5a512017e90d4364",
+  "verifiedReleaseHead": "82f152f29b80239ad017c751686b1bc641cd32fd"
+}

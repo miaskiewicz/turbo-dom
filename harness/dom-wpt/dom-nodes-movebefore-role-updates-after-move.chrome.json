@@ -1,0 +1,24 @@
+{
+  "url": "/dom/nodes/moveBefore/role-updates-after-move.html",
+  "slug": "dom-nodes-movebefore-role-updates-after-move",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "header elements role should become sectionheader when moved into a section",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: test_driver is not defined\"Error\n    at get_stack (http://127.0.0.1:54559/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:54559/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:54559/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:54559/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:54559/resources/testharness.js:2869:25)\n    at http://127.0.0.1:54559/resources/testharness.js:2916:35Asserts runNo asserts ran"
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-26-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-26.chrome158.json"
+}

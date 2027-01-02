@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/Event-stopPropagation-cancel-bubbling.html",
+  "source": "dom/events/Event-stopPropagation-cancel-bubbling.html",
+  "sha256": "bcf153322a5ed7480b907513aeb9e6467d303de726175d30164b59bfc203e4d6",
+  "bytes": 2305,
+  "relativeResources": [],
+  "description": "Event.stopPropagation() in a capture listener cancels bubble listeners on the same target across Element, EventTarget, Window, MessagePort, Document"
+}

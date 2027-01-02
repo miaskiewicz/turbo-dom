@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/object-crash-regression.html",
+  "source": "dom/nodes/moveBefore/object-crash-regression.html",
+  "sha256": "405ab86ec9315e736f5b134d59fd9e25f4e2e1cd69553a6c6472d9f84cbed73b",
+  "bytes": 557,
+  "relativeResources": [],
+  "description": "moveBefore() on an <object> element must not crash the internal subframe counter (crbug.com/373924127)"
+}

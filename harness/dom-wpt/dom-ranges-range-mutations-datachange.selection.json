@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/ranges/Range-mutations-dataChange.html",
+  "source": "dom/ranges/Range-mutations-dataChange.html",
+  "sha256": "4b9aeaa61a4c3b3e3886db1d1895465352f3772c462b7c8af7dd0b6209c5c253",
+  "bytes": 499,
+  "relativeResources": [
+    {"ref": "../common.js", "resolved": "dom/common.js", "sha256": "732f485014a4c6a6633439b24dfc442ab89391199504a1163b421a02374dfad3"},
+    {"ref": "Range-mutations.js", "resolved": "dom/ranges/Range-mutations.js", "sha256": "939e8187cbad43fdc63aa83c8105545b2eabc53e10719be3b5575fabc0fc3d4f"}
+  ],
+  "metaTimeout": "long",
+  "description": "Range boundary updates when Text/Comment/ProcessingInstruction data IDL attributes are written; 2808 WPT subtests"
+}

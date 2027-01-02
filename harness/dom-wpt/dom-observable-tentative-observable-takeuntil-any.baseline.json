@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "batch": 25,
+  "url": "/dom/observable/tentative/observable-takeUntil.any.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires the Observable host surface — the `Observable` constructor, `EventTarget.when()`, `Observable.from()`, `Observable.prototype.inspect()` / `map()` / `takeUntil()` and their async spec plumbing — plus wpt serve for .window.html / .any.html wrappers, `common/get-host-info.sub.js` substitution and a real cross-realm iframe. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) ships any of these today, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 6/12 subtests PASS. 6/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "takeUntil subscribes to notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier error() unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: notifier throw Error unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits a value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits error",
+          "status": 1
+        },
+        {
+          "name": "takeUntil() mirrors the source Observable until its first next() value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil()'s AbortSignal unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil subscribes to source Observable and mirrors it uninterrupted",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: source is uninterrupted when notifier completes, even synchronously",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: notifier calls `Subscriber#error()` twice; second goes to global error handler",
+          "status": 2
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 6/12 subtests PASS. 6/12 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "takeUntil subscribes to notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier error() unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: notifier throw Error unsubscribes from notifier",
+          "status": 1
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits a value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: source never subscribed to when notifier synchronously emits error",
+          "status": 1
+        },
+        {
+          "name": "takeUntil() mirrors the source Observable until its first next() value",
+          "status": 0
+        },
+        {
+          "name": "takeUntil: notifier next() unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil()'s AbortSignal unsubscribes from notifier & source observable",
+          "status": 0
+        },
+        {
+          "name": "takeUntil subscribes to source Observable and mirrors it uninterrupted",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: source is uninterrupted when notifier completes, even synchronously",
+          "status": 2
+        },
+        {
+          "name": "takeUntil: notifier calls `Subscriber#error()` twice; second goes to global error handler",
+          "status": 2
+        }
+      ]
+    }
+  }
+}

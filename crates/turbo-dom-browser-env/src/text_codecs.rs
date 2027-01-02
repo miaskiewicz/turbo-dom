@@ -1,16 +1,12 @@
 //! Native WHATWG decoder state for the browser environment.
 use super::*;
-use encoding_rs::{CoderResult, Decoder, DecoderResult, Encoding, REPLACEMENT};
+use encoding_rs::{Encoding, REPLACEMENT};
 use std::{cell::Cell, rc::Rc};
+use turbo_dom_parser::text_codec::TextCodec;
 
 struct Entry {
     _token: v8::Weak<v8::Object>,
-    decoder: Rc<RefCell<Codec>>,
-}
-struct Codec {
-    decoder: Decoder,
-    pending: Vec<u8>,
-    history: Vec<u8>,
+    decoder: Rc<RefCell<TextCodec>>,
 }
 #[derive(Default)]
 struct Registry {
@@ -45,6 +41,11 @@ pub(super) fn native<'s>(
     mut rv: v8::ReturnValue,
 ) {
     let op = args.get(0).to_rust_string_lossy(scope);
+    if op == "shared" {
+        // DOM-DEVIATION:text-decoder-shared-input
+        rv.set_bool(dom_conformance(scope).uses_standard(DomDecision::TextDecoderSharedInput));
+        return;
+    }
     if op == "label" {
         let label = args.get(1).to_rust_string_lossy(scope);
         if let Some(enc) = encoding(&label) {
@@ -89,11 +90,9 @@ pub(super) fn native<'s>(
             id,
             Entry {
                 _token: weak,
-                decoder: Rc::new(RefCell::new(Codec {
-                    decoder: enc.new_decoder_without_bom_handling(),
-                    pending: Vec::new(),
-                    history: Vec::new(),
-                })),
+                decoder: Rc::new(RefCell::new(
+                    TextCodec::new(enc.name()).expect("validated encoding"),
+                )),
             },
         );
         rv.set(token.into());
@@ -133,69 +132,15 @@ pub(super) fn native<'s>(
     view.copy_contents(&mut bytes);
     let last = args.get(3).is_true();
     let fatal = args.get(4).is_true();
-    let mut state = decoder.borrow_mut();
-    if !state.pending.is_empty() {
-        let mut pending = std::mem::take(&mut state.pending);
-        if pending.try_reserve(bytes.len()).is_err() {
+    let decoded = decoder.borrow_mut().decode(&bytes, last, fatal);
+    let out = match decoded {
+        Ok(out) => out,
+        Err(_) => {
             out_of_memory(scope);
             return;
         }
-        pending.extend_from_slice(&bytes);
-        bytes = pending;
-    }
-    let Some(cap) = state.decoder.max_utf8_buffer_length(bytes.len()) else {
-        out_of_memory(scope);
-        return;
     };
-    let mut out = String::new();
-    if out.try_reserve_exact(cap).is_err() {
-        out_of_memory(scope);
-        return;
-    }
-    // Chrome 158 consumes the entire rejected UTF-16 chunk. A final odd
-    // byte or unpaired high surrogate still belongs to the next chunk.
-    let encoding = state.decoder.encoding();
-    let ok = if fatal && encoding != encoding_rs::UTF_16LE && encoding != encoding_rs::UTF_16BE {
-        let (result, read) = state
-            .decoder
-            .decode_to_string_without_replacement(&bytes, &mut out, last);
-        if let DecoderResult::Malformed(_, after) = result {
-            if !last {
-                let offset = read.saturating_sub(after as usize);
-                bytes.drain(..offset);
-                let earlier = (after as usize).saturating_sub(read);
-                if earlier > 0 {
-                    let start = state.history.len().saturating_sub(earlier);
-                    let mut pending = state.history[start..].to_vec();
-                    if pending.try_reserve(bytes.len()).is_err() {
-                        out_of_memory(scope);
-                        return;
-                    }
-                    pending.extend_from_slice(&bytes);
-                    bytes = pending;
-                }
-                state.pending = std::mem::take(&mut bytes);
-                state.history.clear();
-            }
-        }
-        if matches!(result, DecoderResult::InputEmpty) && !last {
-            let start = bytes.len().saturating_sub(3);
-            state.history.extend_from_slice(&bytes[start..]);
-            if state.history.len() > 3 {
-                let excess = state.history.len() - 3;
-                state.history.drain(..excess);
-            }
-        }
-        matches!(result, DecoderResult::InputEmpty)
-    } else {
-        let (result, _, malformed) = state.decoder.decode_to_string(&bytes, &mut out, last);
-        if fatal && malformed {
-            false
-        } else {
-            matches!(result, CoderResult::InputEmpty)
-        }
-    };
-    if ok {
+    if let Some(out) = out {
         if let Some(value) = v8::String::new(scope, &out) {
             rv.set(value.into());
         }

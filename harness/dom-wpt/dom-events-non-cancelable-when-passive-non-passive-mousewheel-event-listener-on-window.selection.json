@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "batch": 27,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html",
+  "source": "dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html",
+  "sourceGitBlob": "29b09f85615d61195fa678487c8e9f5011dc9fcb",
+  "sourceSha256": "2242e429d54b1438fb8fc714cfa3e20105762cbb6b311b4b734d3586917613b7",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html",
+  "kind": "testharness",
+  "hostGroups": [
+    "wheel-event-cancelability",
+    "testdriver-scroll-action"
+  ],
+  "prerequisites": [
+    "An event target (window) that receives a trusted mousewheel UIEvent dispatched by a scroll gesture (testdriver `Actions.scroll`); the listener's `event.cancelable` is the single observed value (expected `true` under {passive: false})."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html",
+      "gitBlob": "29b09f85615d61195fa678487c8e9f5011dc9fcb",
+      "sha256": "2242e429d54b1438fb8fc714cfa3e20105762cbb6b311b4b734d3586917613b7"
+    },
+    {
+      "path": "dom/events/non-cancelable-when-passive/resources/scrolling.js",
+      "gitBlob": "88e10f5efdceab71dac9cecabdc12bc82ad8a7fa",
+      "sha256": "c07eac5924ce4dbe77dcd662e7569f8494bbb46e1ce3daa1bd721d9fc66362d5"
+    }
+  ]
+}

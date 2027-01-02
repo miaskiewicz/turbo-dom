@@ -1,0 +1,17 @@
+{
+  "sourceCommit": "e9ef11420856d54d257b55a690d806422bafbf64",
+  "packetSha256": "e3bf993fade6b8622d53803ee0eb8539e7e6c9caf0bbada9e9cd02e99d44993a",
+  "defaultReports": 60,
+  "variants": 12,
+  "historicalAndCurrentChromeIds": 19,
+  "rawPassPerConfiguration": 19,
+  "rawFailPerConfiguration": 0,
+  "productionChangedDuringCapture": false,
+  "nativeBuild": false,
+  "cumulativeFrozen401VariantsRechecked": 352,
+  "remainingFrozen401Variants": 49,
+  "issueComplete": false,
+  "newDomExpansionCredit": 0,
+  "saxesPostParseVariants": 2,
+  "productXmlParserCreditForSaxesHost": 0
+}

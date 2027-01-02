@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "slug": "dom-events-body-frameset-event-handlers",
+  "url": "/dom/events/Body-FrameSet-Event-Handlers.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromePin": {
+    "channel": "Stable",
+    "platform": "mac-arm64",
+    "version": "158.0.8127.88",
+    "announcement_url": "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_01734282054.html",
+    "channel_metadata_url": "https://googlechromelabs.github.io/chrome-for-testing/",
+    "source_url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/mac-arm64/chrome-mac-arm64.zip",
+    "archive_sha256": "6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6",
+    "executable_sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "chromium_deps_url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/DEPS",
+    "v8_revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "v8_header_url": "https://chromium.googlesource.com/v8/v8/+/b601a2347f005e8bfadd32f285df97ffba5cf1bd/include/v8-version.h",
+    "v8_version": "15.8.62.31"
+  },
+  "oracle": {
+    "exitCode": 0,
+    "completeStatus": 0,
+    "chromeVersion": "158.0.8127.88",
+    "chromeSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "rows": [
+      {
+        "name": "Set HTMLBodyElement.onblur",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLBodyElement.onblur",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLBodyElement.onblur",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLBodyElement.onblur to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLFrameSetElement.onblur",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLFrameSetElement.onblur",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLFrameSetElement.onblur",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLFrameSetElement.onblur to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLBodyElement.onerror",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLBodyElement.onerror",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLBodyElement.onerror",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLBodyElement.onerror to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLFrameSetElement.onerror",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLFrameSetElement.onerror",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLFrameSetElement.onerror",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLFrameSetElement.onerror to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLBodyElement.onfocus",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLBodyElement.onfocus",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLBodyElement.onfocus",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLBodyElement.onfocus to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLFrameSetElement.onfocus",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLFrameSetElement.onfocus",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLFrameSetElement.onfocus",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLFrameSetElement.onfocus to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLBodyElement.onload",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLBodyElement.onload",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLBodyElement.onload",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLBodyElement.onload to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLFrameSetElement.onload",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLFrameSetElement.onload",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLFrameSetElement.onload",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLFrameSetElement.onload to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLBodyElement.onscroll",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLBodyElement.onscroll",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLBodyElement.onscroll",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLBodyElement.onscroll to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLFrameSetElement.onscroll",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLFrameSetElement.onscroll",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLFrameSetElement.onscroll",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLFrameSetElement.onscroll to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLBodyElement.onresize",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLBodyElement.onresize",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLBodyElement.onresize",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLBodyElement.onresize to Window",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Set HTMLFrameSetElement.onresize",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Enumerate HTMLFrameSetElement.onresize",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Reflect HTMLFrameSetElement.onresize",
+        "status": 0,
+        "message": null
+      },
+      {
+        "name": "Forward HTMLFrameSetElement.onresize to Window",
+        "status": 0,
+        "message": null
+      }
+    ]
+  }
+}

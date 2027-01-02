@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "batch": 13,
+  "url": "/dom/nodes/moveBefore/iframe-document-preserve.window.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "A .window.html test generated from a .window.js source by the WPT testharness window wrapper. Exercises Element.moveBefore() preserving contentDocument across same-origin, cross-origin and about:blank iframes without reload, including window.frames ordering invariants. Needs wpt serve (for HTTP_REMOTE_ORIGIN substitution and cross-origin iframes) plus real iframe navigation/postMessage. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "A .window.html test generated from a .window.js source by the WPT testharness window wrapper. Exercises Element.moveBefore() preserving contentDocument across same-origin, cross-origin and about:blank iframes without reload, including window.frames ordering invariants. Needs wpt serve (for HTTP_REMOTE_ORIGIN substitution and cross-origin iframes) plus real iframe navigation/postMessage. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "A .window.html test generated from a .window.js source by the WPT testharness window wrapper. Exercises Element.moveBefore() preserving contentDocument across same-origin, cross-origin and about:blank iframes without reload, including window.frames ordering invariants. Needs wpt serve (for HTTP_REMOTE_ORIGIN substitution and cross-origin iframes) plus real iframe navigation/postMessage. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "A .window.html test generated from a .window.js source by the WPT testharness window wrapper. Exercises Element.moveBefore() preserving contentDocument across same-origin, cross-origin and about:blank iframes without reload, including window.frames ordering invariants. Needs wpt serve (for HTTP_REMOTE_ORIGIN substitution and cross-origin iframes) plus real iframe navigation/postMessage. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "A .window.html test generated from a .window.js source by the WPT testharness window wrapper. Exercises Element.moveBefore() preserving contentDocument across same-origin, cross-origin and about:blank iframes without reload, including window.frames ordering invariants. Needs wpt serve (for HTTP_REMOTE_ORIGIN substitution and cross-origin iframes) plus real iframe navigation/postMessage. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/7 subtests PASS. 7/7 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove new parent",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove self",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove self via replaceChildren()",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove self via innerHTML",
+          "status": 1
+        },
+        {
+          "name": "window.frames ordering does not change due to moveBefore()",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): about:blank iframe's document is preserved",
+          "status": 2
+        },
+        {
+          "name": "moveBefore(): simple same-origin document is preserved",
+          "status": 2
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/7 subtests PASS. 7/7 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove new parent",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove self",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove self via replaceChildren()",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): cross-origin iframe is preserved: remove self via innerHTML",
+          "status": 1
+        },
+        {
+          "name": "window.frames ordering does not change due to moveBefore()",
+          "status": 1
+        },
+        {
+          "name": "moveBefore(): about:blank iframe's document is preserved",
+          "status": 2
+        },
+        {
+          "name": "moveBefore(): simple same-origin document is preserved",
+          "status": 2
+        }
+      ]
+    }
+  }
+}

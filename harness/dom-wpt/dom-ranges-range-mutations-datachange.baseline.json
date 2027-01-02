@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "url": "/dom/ranges/Range-mutations-dataChange.html",
+  "source": "dom/ranges/Range-mutations-dataChange.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:52.724Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 2808,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 2808
+      },
+      "elapsedMs": 23889,
+      "failingTests": []
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 2758,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 2758
+      },
+      "elapsedMs": 120191,
+      "failingTests": []
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 1416,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 1416
+      },
+      "elapsedMs": 120246,
+      "failingTests": []
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 949,
+        "fail": 0,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 949
+      },
+      "elapsedMs": 120081,
+      "failingTests": []
+    },
+    "rust-browser-env-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
+    },
+    "rust-browser-env-chrome": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

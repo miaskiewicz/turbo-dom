@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 2,
+  "variants": [
+    {
+      "url": "/dom/nodes/Node-appendChild-cereactions-vs-script.window.html",
+      "source": "dom/nodes/Node-appendChild-cereactions-vs-script.window.js",
+      "kind": "window-js"
+    }
+  ],
+  "selectionSha256": "664ed612093b33ad43cee8c92b7b10944eb480946808326defa2276a8ff55ea8"
+}

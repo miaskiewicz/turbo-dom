@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "url": "/dom/ranges/Range-insertNode.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeVersion": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "role": "independent unmodified original control, not a strict Chrome mode",
+  "captured": true,
+  "status": "PASS",
+  "sourceProbe": "scripts/dom-wpt-batch-15-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-15.chrome158.json",
+  "subtestCounts": {
+    "total": 1840,
+    "pass": 1840,
+    "fail": 0,
+    "timeout": 0,
+    "notrun": 0,
+    "precondition_failed": 0
+  },
+  "harnessStatus": {
+    "status": 0,
+    "message": null
+  }
+}

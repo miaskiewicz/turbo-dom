@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/replaceWith-document-element-crash.html",
+  "source": "dom/nodes/replaceWith-document-element-crash.html",
+  "sourceGitBlob": "32f10af030cd6c202b946ad243dd86457cd0b290",
+  "sourceSha256": "90e4c88e7be8eb34d3089154f23147c633a9a881e2829e593bf7a49da64fcecb",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/replaceWith-document-element-crash.html",
+  "kind": "crash",
+  "hostGroups": [
+    "crash-regression",
+    "browsing-context-teardown"
+  ],
+  "prerequisites": [
+    "A top-level HTML Document host that owns a nested browsing context (iframe/popup) and exposes contentDocument / window.open with realm teardown; MutationObserver scheduling and DOMImplementation on an inactive document; popup Window.open for the single testharness URL."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/replaceWith-document-element-crash.html",
+      "gitBlob": "32f10af030cd6c202b946ad243dd86457cd0b290",
+      "sha256": "90e4c88e7be8eb34d3089154f23147c633a9a881e2829e593bf7a49da64fcecb"
+    }
+  ]
+}

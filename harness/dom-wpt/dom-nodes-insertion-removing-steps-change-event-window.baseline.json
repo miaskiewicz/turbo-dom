@@ -1,0 +1,62 @@
+{
+  "url": "/dom/nodes/insertion-removing-steps/change-event.window.html",
+  "slug": "dom-nodes-insertion-removing-steps-change-event-window",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-send-keys",
+      "hostGapExplanation": "Relies on `test_driver.send_keys` through the WebDriver bridge to type into a real focused `<input>` / `<textarea>`; the probe's static server does not ship testdriver, so the promise_tests reject before the removal check. No turbo-dom lane ships focused-text input or a scripted-send-keys bridge."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-send-keys",
+      "hostGapExplanation": "Relies on `test_driver.send_keys` through the WebDriver bridge to type into a real focused `<input>` / `<textarea>`; the probe's static server does not ship testdriver, so the promise_tests reject before the removal check. No turbo-dom lane ships focused-text input or a scripted-send-keys bridge."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-send-keys",
+      "hostGapExplanation": "Relies on `test_driver.send_keys` through the WebDriver bridge to type into a real focused `<input>` / `<textarea>`; the probe's static server does not ship testdriver, so the promise_tests reject before the removal check. No turbo-dom lane ships focused-text input or a scripted-send-keys bridge."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-send-keys",
+      "hostGapExplanation": "Relies on `test_driver.send_keys` through the WebDriver bridge to type into a real focused `<input>` / `<textarea>`; the probe's static server does not ship testdriver, so the promise_tests reject before the removal check. No turbo-dom lane ships focused-text input or a scripted-send-keys bridge."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/probe-unsupp",
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "<input> element does not fire change event upon DOM removal",
+          "status": 1
+        },
+        {
+          "name": "<textarea> element does not fire change event upon DOM removal",
+          "status": 1
+        }
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/probe-unsupp",
+      "hostGapExplanation": "Rust probe reported UNSUPPORTED: source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-fix-rust-bails-f41d96/harness/dom-wpt/wpt-r",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/2 subtests PASS. 2/2 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "<input> element does not fire change event upon DOM removal",
+          "status": 1
+        },
+        {
+          "name": "<textarea> element does not fire change event upon DOM removal",
+          "status": 1
+        }
+      ]
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Probe's static server does not serve the WPT testdriver bridge (testdriver.js / testdriver-vendor.js / testdriver-actions.js); every URL in this batch references `test_driver` for pointer / send_keys / get_computed_role, so the Chrome 158 oracle fails via `test_driver is not defined` / `Timeout` without the WebDriver bridge. Recorded as xfail so a later turbo-dom change cannot silently pass against an oracle environment that never ran the test as WPT intended."
+}

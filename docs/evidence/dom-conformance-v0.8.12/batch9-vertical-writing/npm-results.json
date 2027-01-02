@@ -1,0 +1,18 @@
+{
+  "passed": 12,
+  "parserModes": [
+    "native",
+    "wasm"
+  ],
+  "conformanceModes": [
+    "chrome",
+    "spec"
+  ],
+  "viewport": [
+    800,
+    1200
+  ],
+  "rasterTestSha256": "c02e064d1d99b438226030c9c39f12a56e37fd36865fcd810ddb467cf53eeb7b",
+  "domExpansionCredit": 0,
+  "limitation": "npm DOM serialization plus real native static paint; no npm live geometry claim."
+}

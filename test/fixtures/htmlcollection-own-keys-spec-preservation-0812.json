@@ -1,0 +1,602 @@
+{
+  "purpose": "unchanged strict fallback preservation, not an independent browser oracle",
+  "sourceCommit": "554972ec60fb798a0f36db0325013ab98c40d8cb",
+  "fixtureSha256": "e1958df2776e88c4fa1f6b7ff3d5cba17a4de8e16a340295b73fb59a71568be5",
+  "result": [
+    {
+      "id": "base",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "string",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "symbol",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 2
+    },
+    {
+      "id": "symbol-then-string",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 2
+    },
+    {
+      "id": "string-then-symbol",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 2
+    },
+    {
+      "id": "two-strings-two-symbols",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "z",
+        "a",
+        "symbol:first",
+        "symbol:second"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "z",
+        "a"
+      ],
+      "symbols": [
+        "symbol:first",
+        "symbol:second"
+      ],
+      "length": 2
+    },
+    {
+      "id": "ordinary-number-like-strings",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "4294967295",
+        "01",
+        "-1",
+        "1.0",
+        "9007199254740991",
+        "Infinity"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "4294967295",
+        "01",
+        "-1",
+        "1.0",
+        "9007199254740991",
+        "Infinity"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "canonical-index-rejection/0",
+      "error": "TypeError",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ]
+    },
+    {
+      "id": "canonical-index-rejection/2",
+      "error": "TypeError",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ]
+    },
+    {
+      "id": "canonical-index-rejection/99",
+      "error": "TypeError",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ]
+    },
+    {
+      "id": "canonical-index-rejection/final",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "delete-reinsert-string",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "a",
+        "z"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "a",
+        "z"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "delete-reinsert-symbol",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "symbol:second",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second"
+      ],
+      "symbols": [
+        "symbol:second",
+        "symbol:first"
+      ],
+      "length": 2
+    },
+    {
+      "id": "well-known-symbols",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh",
+        "symbol:iterator",
+        "symbol:tag"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [
+        "symbol:iterator",
+        "symbol:tag"
+      ],
+      "length": 2
+    },
+    {
+      "id": "late-supported-id",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "future",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "future"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 3
+    },
+    {
+      "id": "late-supported-name",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "third",
+        "future"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "third",
+        "future"
+      ],
+      "symbols": [],
+      "length": 3
+    },
+    {
+      "id": "late-supported-remove-expando/hidden",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "future"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "future"
+      ],
+      "symbols": [],
+      "length": 3
+    },
+    {
+      "id": "late-supported-remove-expando/revealed",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "future"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "future"
+      ],
+      "symbols": [],
+      "length": 3
+    },
+    {
+      "id": "live-tree-order/moved",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "third",
+        "extra",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "third",
+        "extra",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 3
+    },
+    {
+      "id": "live-tree-order/removed",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "live-rename/renamed",
+      "keys": [
+        "0",
+        "1",
+        "renamed",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "renamed",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "live-rename/collision",
+      "keys": [
+        "0",
+        "1",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "prototype-supported-name",
+      "keys": [
+        "0",
+        "1",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 2
+    },
+    {
+      "id": "prototype-expando-name",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 2
+    },
+    {
+      "id": "prototype-method-collision",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [],
+      "length": 3
+    },
+    {
+      "id": "nonenumerable-expando",
+      "keys": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 2
+    },
+    {
+      "id": "nonconfigurable-expando",
+      "keys": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "fresh",
+        "symbol:first"
+      ],
+      "names": [
+        "0",
+        "1",
+        "2",
+        "named",
+        "alias",
+        "second",
+        "fresh"
+      ],
+      "symbols": [
+        "symbol:first"
+      ],
+      "length": 3
+    }
+  ]
+}

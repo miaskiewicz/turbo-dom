@@ -104,7 +104,8 @@ fn block_starts_right(style: &crate::ComputedStyle) -> bool {
     match crate::layout::writing::WritingMode::of(style) {
         crate::layout::writing::WritingMode::HorizontalTb => style.get("direction") == Some("rtl"),
         crate::layout::writing::WritingMode::VerticalRl => true,
-        crate::layout::writing::WritingMode::VerticalLr => false,
+        crate::layout::writing::WritingMode::VerticalLr
+        | crate::layout::writing::WritingMode::SidewaysLr => false,
     }
 }
 
@@ -877,6 +878,7 @@ pub(super) fn verify_will_change_chain(
     styles: &SourceStyles,
     ancestors: impl IntoIterator<Item = SourceId>,
 ) -> Result<(), String> {
+    snapshot.verify_flat_3d_styles(styles)?;
     for id in ancestors {
         let Some(certificate) = snapshot
             .will_change_owner_certificate(id)

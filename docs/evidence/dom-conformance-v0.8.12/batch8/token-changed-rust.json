@@ -1,0 +1,29 @@
+{
+  "base": "1f256d80d8976ee2f4c4bba9441fe79cf16ca5c2",
+  "files": [
+    {
+      "file": "crates/turbo-dom-browser-env/src/browser_env.rs",
+      "sha256": "676f9ca720b4632f4866a4f61cb560d031fa7193f416f8770ce48884949d6273",
+      "coveredLines": 1,
+      "lines": 1,
+      "uncoveredLines": [],
+      "coveredBranchArms": 0,
+      "branchArms": 0,
+      "uncoveredBranches": []
+    },
+    {
+      "file": "crates/turbo-dom-browser-env/src/token_contains.rs",
+      "sha256": "35b7f8423bef95086dba4d29164e285d2a07367e57fc55e9a7bc8d45e2863f24",
+      "coveredLines": 108,
+      "lines": 108,
+      "uncoveredLines": [],
+      "coveredBranchArms": 26,
+      "branchArms": 26,
+      "uncoveredBranches": []
+    }
+  ],
+  "testOnlyCode": "cfg(test) inline module and entry counters are not production",
+  "productionExclusions": [],
+  "mcdc": "not measured",
+  "binarySha256": "e2938af3637171af741bef171aa1c05f4944a6d3f03576a002eac11aed193605"
+}

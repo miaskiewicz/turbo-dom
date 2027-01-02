@@ -10,6 +10,7 @@
 //!   * `color` — CSS color canonicalization (rgb()/rgba()), pure functions.
 //!   * `css_values` — Chrome-compatible CSS value grammars (`zoom`), pure functions.
 
+pub mod blob_registry;
 pub mod canvas;
 pub mod cascade;
 pub mod color;
@@ -26,6 +27,7 @@ pub use document_checkpoint::DocumentCheckpoint;
 pub mod file;
 pub mod location;
 pub mod mutations;
+pub mod network_image;
 pub mod node_ref;
 pub mod query;
 pub mod serialize;
@@ -46,8 +48,10 @@ mod gauntlet;
 pub use events::{Dom, Event};
 pub use node_ref::{DocumentExt, NodeRef};
 pub use tree::{
-    DomConformance, Handle, LocalAttributes, ParseOptions, Siblings, SourcePosition, StyleFilter,
-    StyleScope, Tree,
+    DomConformance, FrameCensus, FrameCensusEntry, FrameCensusStubHost, FrameClip,
+    FrameEmbeddingBorder, FrameEpoch, FrameEvent, FrameEventOutcome, FrameId,
+    FrameRegistrationError, FrameStatus, FrameUpdate, Handle, LocalAttributes, Origin,
+    ParseOptions, PopoverKind, Siblings, SourcePosition, StyleFilter, StyleScope, Tree,
 };
 
 #[cfg(test)]

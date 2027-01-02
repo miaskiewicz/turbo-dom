@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 23,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/ranges/tentative/OpaqueRange-geometry-multiline.html",
+  "source": "dom/ranges/tentative/OpaqueRange-geometry-multiline.html",
+  "sourceGitBlob": "c48ef0834450d531023c9dcfa917f0c42d992e42",
+  "sourceSha256": "afe5db7cac313038b25504a9a2dc09e8026621aee35d45d11e9251cd87b4a018",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/ranges/tentative/OpaqueRange-geometry-multiline.html",
+  "hostGroups": [
+    "layout-style",
+    "observer-tasks"
+  ],
+  "prerequisites": [
+    "Tests OpaqueRange geometry across soft/hard line breaks in <textarea>; needs line box breaking, caret geometry and the OpaqueRange geometry API against real CSS layout."
+  ],
+  "resources": [
+    {
+      "path": "dom/ranges/tentative/OpaqueRange-geometry-multiline.html",
+      "gitBlob": "c48ef0834450d531023c9dcfa917f0c42d992e42",
+      "sha256": "afe5db7cac313038b25504a9a2dc09e8026621aee35d45d11e9251cd87b4a018"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

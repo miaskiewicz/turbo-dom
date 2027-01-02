@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-clonenode-about-base-url-relative-window.selection",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-cloneNode-about-base-url-relative.window.html",
+  "source": "dom/nodes/Document-cloneNode-about-base-url-relative.window.js",
+  "pinnedResources": [
+    {
+      "path": "dom/nodes/Document-cloneNode-about-base-url-relative.window.js",
+      "gitBlob": "f5e143fd8bfd7fcda17813b884afa725ed31dcf6",
+      "sha256": "76b1e2b890c426795014cd6263f29f3bcb10f465c91be77652daad515367ce9b",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/nodes/Document-cloneNode-about-base-url-relative.window.js",
+      "bytes": 2295
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharness.js",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharnessreport.js",
+      "bytes": 1231
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharness.js",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharnessreport.js",
+      "bytes": 1231
+    }
+  ]
+}

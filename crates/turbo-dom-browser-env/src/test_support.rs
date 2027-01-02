@@ -15,6 +15,68 @@
 //! interceptor's should-throw mode, for embedders' accessor-vs-frame-read
 //! agreement tests.
 
+/// Decode a bounded `data:image/png,...` URL the way the binding's inline
+/// PNG source does, for Chrome-parity byte-level tests (turbo-dom#673).
+/// Returns `(width, height, rgba)` on admit, or the binding's static
+/// rejection code (`"broken"` / `"unsupported"`).
+pub fn decode_png_data_url(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
+    crate::browser_env::image_png::decode(url)
+}
+
+/// One composited frame of a decoded animated GIF (turbo-dom#673). `rgba`
+/// is the logical-screen-sized straight-alpha pixel buffer Chrome 158 would
+/// display at this frame index; `dispose` is the GIF89a disposal method
+/// (0 = unspecified, 1 = keep, 2 = restore to background, 3 = restore to
+/// previous); `delay_cs` is the frame delay in centiseconds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GifAnimFrame {
+    pub delay_cs: u16,
+    pub dispose: u8,
+    pub rgba: Vec<u8>,
+}
+
+/// A decoded animated GIF (turbo-dom#673). `loop_count` encodes the
+/// NETSCAPE 2.0 application extension: `None` = no NETSCAPE block (Blink
+/// plays once); `Some(0)` = infinite; `Some(n >= 1)` = finite repetitions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GifAnim {
+    pub width: u16,
+    pub height: u16,
+    pub loop_count: Option<u16>,
+    pub frames: Vec<GifAnimFrame>,
+}
+
+/// Decode an animated GIF from a `data:image/gif;base64,...` URL the way
+/// the binding's inline GIF source does (turbo-dom#673). Returns the
+/// composited frames and NETSCAPE loop count, or the binding's static
+/// rejection code.
+pub fn decode_gif_data_url(url: &str) -> Result<GifAnim, &'static str> {
+    crate::browser_env::image_gif_anim::decode(url).map(to_public)
+}
+
+/// Decode an animated GIF from raw bytes, bypassing the data-URL budget.
+/// For Chrome-parity byte-level tests with inline fixture payloads.
+pub fn decode_gif_bytes(bytes: &[u8]) -> Result<GifAnim, &'static str> {
+    crate::browser_env::image_gif_anim::decode_bytes(bytes).map(to_public)
+}
+
+fn to_public(d: crate::browser_env::image_gif_anim::AnimDecoded) -> GifAnim {
+    GifAnim {
+        width: d.width,
+        height: d.height,
+        loop_count: d.loop_count,
+        frames: d
+            .frames
+            .into_iter()
+            .map(|f| GifAnimFrame {
+                delay_cs: f.delay_cs,
+                dispose: f.dispose,
+                rgba: f.rgba,
+            })
+            .collect(),
+    }
+}
+
 /// The interceptor's should-throw mode read from the V8 frame (the
 /// `native-sdk-frame-read` source). Only valid inside a setter, definer or
 /// deleter interceptor callback.

@@ -1,0 +1,182 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeBinary": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "chromeVersion": "158.0.8127.88",
+  "playwrightVersion": "1.64.1-flashwright.12",
+  "url": "/dom/nodes/moveBefore/form-owner-after-move.html",
+  "subtests": [
+    {
+      "name": "Moving an input into a form associates it with the form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an input out of a form disassociates it",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an input from one form to another associates it with the new form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an ancestor of an input into a form associates the input with the form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated input and its form keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated input and its form into another form keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated input and its form into a shadow root keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving the cell containing a parser-associated input, but not its form, resets the form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving the cell containing a parser-associated input into another form associates the input with that form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a parser-associated input without its form resets the form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a form away from an input it was associated with by the parser resets the input's form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a form into a shadow root resets the form owner of an input it was associated with by the parser",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an img into a form associates it with the form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an img out of a form disassociates it",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an img from one form to another associates it with the new form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving an ancestor of an img into a form associates the img with the form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated img and its form keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving the cell containing a parser-associated img into another form associates the img with that form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a parser-associated img without its form resets the form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a form away from an img it was associated with by the parser resets the img's form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated img and its form into another form keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated img and its form into a shadow root keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving the cell containing a parser-associated img, but not its form, resets the form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a form into a shadow root resets the form owner of an img it was associated with by the parser",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a table containing both a parser-associated input type=image and its form keeps the association",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving the cell containing a parser-associated input type=image into another form associates the input with that form",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a parser-associated input type=image without its form resets the form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "Moving a form away from an input type=image it was associated with by the parser resets the input's form owner",
+      "status": 0,
+      "message": null,
+      "stack": null
+    }
+  ],
+  "overall": {
+    "status": 0,
+    "message": null
+  },
+  "consoleErrors": []
+}

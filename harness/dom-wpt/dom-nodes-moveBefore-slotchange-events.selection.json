@@ -1,0 +1,40 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-moveBefore-slotchange-events",
+  "url": "/dom/nodes/moveBefore/slotchange-events.html",
+  "sourceFile": "dom/nodes/moveBefore/slotchange-events.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "Node.moveBefore atomic move into/out of a slot's assigned nodes",
+    "'signal a slot change' algorithm firing a slotchange event asynchronously after each qualifying move",
+    "moveBefore on a slot node re-running 'assign slottables' so slot.assignedNodes() is updated"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/slotchange-events.html",
+      "sha256": "73bc575c5d95eccaf5b76d68f1014b62e304270af1fab97f6dbb13580c65522f",
+      "gitBlob": "eee000f481b402c9ba23fbb2936815c55cfc8448",
+      "bytes": 5264
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Four promise_test cases driving slotchange events via 1500ms step_timeouts."
+}

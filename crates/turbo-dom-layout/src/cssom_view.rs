@@ -11,6 +11,7 @@
 //! [`composition::Composition`] graph.
 pub mod composition;
 pub mod hit;
+pub mod hit_cross_frame;
 pub mod inline;
 pub mod metrics;
 pub mod range;
@@ -25,6 +26,12 @@ mod body_propagation_tests;
 mod hit_clip_ownership_tests;
 
 #[cfg(test)]
+mod hit_query_area_tests;
+
+#[cfg(test)]
+mod hit_target_query_tests;
+
+#[cfg(test)]
 mod svg_metrics_tests;
 
 #[cfg(test)]
@@ -32,3 +39,12 @@ mod degenerate_scroll_tests;
 
 #[cfg(test)]
 mod hit_stacking_tests;
+
+#[cfg(test)]
+mod embedded_matrix3d_tests;
+
+#[cfg(test)]
+mod flat3d_tests;
+
+#[cfg(test)]
+mod flat_depth_chrome_tests;

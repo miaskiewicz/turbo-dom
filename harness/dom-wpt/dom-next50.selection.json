@@ -1,0 +1,1114 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 50,
+  "selectionSha256": "e136eef975412df349dca6ab1d6c700618243005677c31fa7f8b4969131d36e7",
+  "variants": [
+    {
+      "source": "dom/events/element-click.html",
+      "url": "/dom/events/element-click.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/element-click.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/element-click.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/element-click.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/element-click.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/event-disabled-dynamic.html",
+      "url": "/dom/events/event-disabled-dynamic.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-disabled-dynamic.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-disabled-dynamic.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-disabled-dynamic.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-disabled-dynamic.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/Event-dispatch-click.html",
+      "url": "/dom/events/Event-dispatch-click.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-dispatch-click.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-dispatch-click.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-dispatch-click.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-dispatch-click.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/event-global-event-targets.html",
+      "url": "/dom/events/event-global-event-targets.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global-event-targets.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global-event-targets.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global-event-targets.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global-event-targets.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/event-global.html",
+      "url": "/dom/events/event-global.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/event-global.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/Event-timestamp-high-resolution.html",
+      "url": "/dom/events/Event-timestamp-high-resolution.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-timestamp-high-resolution.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-timestamp-high-resolution.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-timestamp-high-resolution.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/Event-timestamp-high-resolution.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/EventTarget-dispatchEvent.html",
+      "url": "/dom/events/EventTarget-dispatchEvent.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/EventTarget-dispatchEvent.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/EventTarget-dispatchEvent.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/EventTarget-dispatchEvent.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/EventTarget-dispatchEvent.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/passive-by-default-non-node.html",
+      "url": "/dom/events/passive-by-default-non-node.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/passive-by-default-non-node.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/passive-by-default-non-node.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/passive-by-default-non-node.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/events/passive-by-default-non-node.html"
+        }
+      }
+    },
+    {
+      "source": "dom/events/passive-by-default.html",
+      "url": "/dom/events/passive-by-default.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/events/passive-by-default.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/events/passive-by-default.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/events/passive-by-default.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/events/passive-by-default.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/attributes.html",
+      "url": "/dom/nodes/attributes.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/attributes.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/attributes.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/attributes.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/attributes.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Comment-constructor.html",
+      "url": "/dom/nodes/Comment-constructor.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Comment-constructor.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Comment-constructor.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Comment-constructor.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Comment-constructor.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Document-createElement-namespace.html",
+      "url": "/dom/nodes/Document-createElement-namespace.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement-namespace.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement-namespace.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement-namespace.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement-namespace.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Document-createElement.html",
+      "url": "/dom/nodes/Document-createElement.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Document-createElement.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "url": "/dom/nodes/DOMImplementation-createDocument-no-browsing-context.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createDocument-no-browsing-context.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "url": "/dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/DOMImplementation-createHTMLDocument-with-saved-implementation.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-add-svg.svg",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-add-svg.svg"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "url": "/dom/nodes/Element-childElementCount-dynamic-remove-svg.svg",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-childElementCount-dynamic-remove-svg.svg"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "url": "/dom/nodes/Element-firstElementChild-namespace-svg.svg",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-firstElementChild-namespace-svg.svg"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-firstElementChild-namespace-svg.svg"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-firstElementChild-namespace-svg.svg"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-firstElementChild-namespace-svg.svg"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Element-matches.html",
+      "url": "/dom/nodes/Element-matches.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-matches.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-matches.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-matches.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-matches.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Element-webkitMatchesSelector.html",
+      "url": "/dom/nodes/Element-webkitMatchesSelector.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-webkitMatchesSelector.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-webkitMatchesSelector.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-webkitMatchesSelector.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Element-webkitMatchesSelector.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/getElementsByClassName-30.htm",
+      "url": "/dom/nodes/getElementsByClassName-30.htm",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/getElementsByClassName-30.htm"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/getElementsByClassName-30.htm"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/getElementsByClassName-30.htm"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/getElementsByClassName-30.htm"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/insert-adjacent.html",
+      "url": "/dom/nodes/insert-adjacent.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/insert-adjacent.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/insert-adjacent.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/insert-adjacent.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/insert-adjacent.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/moveBefore/live-range-updates.html",
+      "url": "/dom/nodes/moveBefore/live-range-updates.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/live-range-updates.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/live-range-updates.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/live-range-updates.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/live-range-updates.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-disconnected-id-map.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-disconnected-id-map.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-disconnected-id-map.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-disconnected-id-map.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-disconnected-id-map.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
+      "url": "/dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/moveBefore-shadow-host-id-map.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/moveBefore/mutation-observer.html",
+      "url": "/dom/nodes/moveBefore/mutation-observer.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/mutation-observer.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/mutation-observer.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/mutation-observer.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/moveBefore/mutation-observer.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-attributes.html",
+      "url": "/dom/nodes/MutationObserver-attributes.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-attributes.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-attributes.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-attributes.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-attributes.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-arguments.html",
+      "url": "/dom/nodes/MutationObserver-callback-arguments.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-arguments.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-arguments.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-arguments.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-arguments.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-callback-tricky.html",
+      "url": "/dom/nodes/MutationObserver-callback-tricky.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-tricky.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-tricky.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-tricky.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-callback-tricky.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-characterData.html",
+      "url": "/dom/nodes/MutationObserver-characterData.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-characterData.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-characterData.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-characterData.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-characterData.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-childList.html",
+      "url": "/dom/nodes/MutationObserver-childList.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-childList.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-childList.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-childList.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-childList.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-disconnect.html",
+      "url": "/dom/nodes/MutationObserver-disconnect.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-disconnect.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-disconnect.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-disconnect.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-disconnect.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-inner-outer.html",
+      "url": "/dom/nodes/MutationObserver-inner-outer.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-inner-outer.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-inner-outer.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-inner-outer.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/nodes/MutationObserver-inner-outer.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-sanity.html",
+      "url": "/dom/nodes/MutationObserver-sanity.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-sanity.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-sanity.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-sanity.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-sanity.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/MutationObserver-textContent.html",
+      "url": "/dom/nodes/MutationObserver-textContent.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-textContent.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-textContent.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-textContent.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/MutationObserver-textContent.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Node-appendChild.html",
+      "url": "/dom/nodes/Node-appendChild.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-appendChild.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-appendChild.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-appendChild.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-appendChild.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Node-isConnected.html",
+      "url": "/dom/nodes/Node-isConnected.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isConnected.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isConnected.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isConnected.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isConnected.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "url": "/dom/nodes/Node-isEqualNode-xhtml.xhtml",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isEqualNode-xhtml.xhtml"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isEqualNode-xhtml.xhtml"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isEqualNode-xhtml.xhtml"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-isEqualNode-xhtml.xhtml"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Node-normalize.html",
+      "url": "/dom/nodes/Node-normalize.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-normalize.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-normalize.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-normalize.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-normalize.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Node-parentNode.html",
+      "url": "/dom/nodes/Node-parentNode.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-parentNode.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-parentNode.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-parentNode.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-parentNode.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Node-removeChild.html",
+      "url": "/dom/nodes/Node-removeChild.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-removeChild.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-removeChild.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-removeChild.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Node-removeChild.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/ParentNode-querySelector-All.html",
+      "url": "/dom/nodes/ParentNode-querySelector-All.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/ParentNode-querySelector-All.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/ParentNode-querySelector-All.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/ParentNode-querySelector-All.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/ParentNode-querySelector-All.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/remove-next-sibling-during-replace-with.html",
+      "url": "/dom/nodes/remove-next-sibling-during-replace-with.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-next-sibling-during-replace-with.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-next-sibling-during-replace-with.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-next-sibling-during-replace-with.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-next-sibling-during-replace-with.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/remove-unscopable.html",
+      "url": "/dom/nodes/remove-unscopable.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-unscopable.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-unscopable.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-unscopable.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/remove-unscopable.html"
+        }
+      }
+    },
+    {
+      "source": "dom/nodes/Text-constructor.html",
+      "url": "/dom/nodes/Text-constructor.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Text-constructor.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Text-constructor.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Text-constructor.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/nodes/Text-constructor.html"
+        }
+      }
+    },
+    {
+      "source": "dom/observable/tentative/observable-some.any.js",
+      "url": "/dom/observable/tentative/observable-some.any.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-some.any.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-some.any.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-some.any.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-some.any.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/observable/tentative/observable-toArray.any.js",
+      "url": "/dom/observable/tentative/observable-toArray.any.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-toArray.any.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-toArray.any.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-toArray.any.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/observable/tentative/observable-toArray.any.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/ranges/Range-mutations-replaceData.html",
+      "url": "/dom/ranges/Range-mutations-replaceData.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/ranges/Range-mutations-replaceData.html'"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "UNSUPPORTED",
+          "reason": "source verify: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/ranges/Range-mutations-replaceData.html'"
+        },
+        "npm/native/spec": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/ranges/Range-mutations-replaceData.html'"
+        },
+        "npm/native/chrome-158": {
+          "status": "UNSUPPORTED",
+          "reason": "pinned-fixture resolution: ENOENT: no such file or directory, open '/Users/grzegorz/github-flux/turbo-dom/.claude/worktrees/0812-mass-baseline-refresh-0f954f/harness/dom-wpt/wpt-resources/dom/ranges/Range-mutations-replaceData.html'"
+        }
+      }
+    },
+    {
+      "source": "dom/ranges/Range-selectNode.html",
+      "url": "/dom/ranges/Range-selectNode.html",
+      "lanes": {
+        "rust/browser-env/Spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/ranges/Range-selectNode.html"
+        },
+        "rust/browser-env/Chrome158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/ranges/Range-selectNode.html"
+        },
+        "npm/native/spec": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/ranges/Range-selectNode.html"
+        },
+        "npm/native/chrome-158": {
+          "status": "HARNESS_ERROR",
+          "reason": "no sha256 for source dom/ranges/Range-selectNode.html"
+        }
+      }
+    }
+  ],
+  "realExecProvenance": {
+    "producer": "harness/dom-wpt/per-url-runner.mjs",
+    "rustProbe": "target/release/examples/parity_probe (Chrome 158 / V8 15.8.62.31)",
+    "npmLane": "src/runtime createEnvironment() + real testharness.js",
+    "at": "2026-12-31T18:01:31.545Z",
+    "injectedVariants": 50
+  }
+}

@@ -15,7 +15,7 @@ const forwarded=args.filter((_,i)=>i!==index&&i!==index+1);
 if(forwarded.some(x=>['--only','--common-selection','--frozen-selection','--journal','--execute'].includes(x)))throw Error('selection and journal flags are owned by this runner');
 const engine=forwarded[forwarded.indexOf('--engine')+1];
 if(!['chrome','npm','browserEnv'].includes(engine))throw Error('engine must be chrome, npm or browserEnv');
-const selection=JSON.parse(readFileSync(new URL('./suites/dom-next50/selection.json',import.meta.url)));
+const selection=JSON.parse(readFileSync(new URL('./dom-next50.selection.json',import.meta.url)));
 validateFrozenSelection(selection,selection.variants,WPT_REVISION);
 const out=resolve(outArg);mkdirSync(out);
 writeFileSync(resolve(out,'selection.json'),JSON.stringify(selection,null,2)+'\n');

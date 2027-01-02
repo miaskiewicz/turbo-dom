@@ -1,0 +1,15 @@
+{
+  "slug": "dom-nodes-attr-identity-preserved-across-gc",
+  "url": "/dom/nodes/attr-identity-preserved-across-gc.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "52623fbe7fff1d615df5386427e3186ae57c54c8ea2b130c3f512a3ff4013293",
+  "sourceGitBlob": "ec570295078c9fe7668b7e69be665cefae4a8b4b",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+    "harness/dom-wpt/wpt-resources/common/gc.js": "ac43a4cfaf7735a08dfd1be177918167f815e800",
+    "harness/dom-wpt/wpt-resources/dom/nodes/attr-identity-preserved-across-gc.html": "ec570295078c9fe7668b7e69be665cefae4a8b4b"
+  },
+  "batch": 33,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-33.chrome158.json"
+}

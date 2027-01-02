@@ -67,6 +67,21 @@ pub struct SceneAlphaCoverage {
     pub nonzero_bounds: Option<crate::DevicePixelRect>,
 }
 
+fn validate_scene_images(resources: &PaintSceneResources) -> Result<(), String> {
+    for (name, image) in &resources.images {
+        let canonical_empty = image.rgba.is_empty() && image.width == 0 && image.height == 0;
+        let expected = (u64::from(image.width) * u64::from(image.height)).checked_mul(4);
+        let canonical_pixels = image.width > 0
+            && image.height > 0
+            && !crate::image_paint::over_budget(image.width, image.height)
+            && expected == Some(image.rgba.len() as u64);
+        if !canonical_empty && !canonical_pixels {
+            return Err(format!("invalid decoded scene image {name:?}"));
+        }
+    }
+    Ok(())
+}
+
 impl PreparedPaintScene {
     /// Import an already computed snapshot. The constructor performs no capture
     /// or layout; the receipt does not guess how its caller produced the input.
@@ -169,18 +184,15 @@ impl PreparedPaintScene {
 
     /// Transfer one layout and its immutable resources. Reject malformed decoded
     /// buffers before either painter or an orientation transform reads them.
+    ///
+    /// A lossy 3D transform in the snapshot is NOT rejected here: scene
+    /// construction stays source-driven so component-paint queries
+    /// (`SnapshotPaintMetadata::supports_component_paint`) and layout metadata
+    /// remain inspectable. The paint APIs (`png`/`svg`/`rgba`/`region` and the
+    /// prepared screenshot's `ensure_paint_available`) separately refuse
+    /// `has_unavailable_3d_transform_paint` before producing pixels.
     pub fn new(snapshot: LayoutSnapshot, resources: PaintSceneResources) -> Result<Self, String> {
-        for (name, image) in &resources.images {
-            let canonical_empty = image.rgba.is_empty() && image.width == 0 && image.height == 0;
-            let expected = (u64::from(image.width) * u64::from(image.height)).checked_mul(4);
-            let canonical_pixels = image.width > 0
-                && image.height > 0
-                && !crate::image_paint::over_budget(image.width, image.height)
-                && expected == Some(image.rgba.len() as u64);
-            if !canonical_empty && !canonical_pixels {
-                return Err(format!("invalid decoded scene image {name:?}"));
-            }
-        }
+        validate_scene_images(&resources)?;
         Ok(Self {
             snapshot,
             resources,

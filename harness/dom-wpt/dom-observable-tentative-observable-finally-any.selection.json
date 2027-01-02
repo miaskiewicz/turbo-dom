@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "batch": 24,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/observable/tentative/observable-finally.any.html",
+  "source": "dom/observable/tentative/observable-finally.any.js",
+  "sourceGitBlob": "298907b1b4ca8c39f1403fc31fe55e75b3f8d6fc",
+  "sourceSha256": "e982b118d6250df2c301597354693109b7acb773a7d4a22914f7f665dd082e0f",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/observable/tentative/observable-finally.any.js",
+  "hostGroups": [
+    "frames-navigation",
+    "observable-provider",
+    "observer-tasks",
+    "realm-owner"
+  ],
+  "prerequisites": [
+    "WHATWG Observable spec host surface (`Observable` constructor, `subscribe`, `from`, `EventTarget.when`, etc.) with microtask / abort / incumbent-settings correctness.",
+    "Real wpt serve for `.window.html` / `.any.html` wrappers, `common/get-host-info.sub.js` template substitution and cross-realm iframe loads with Origin-Agent-Cluster and incumbent-realm semantics."
+  ],
+  "resources": [
+    {
+      "path": "dom/observable/tentative/observable-finally.any.js",
+      "gitBlob": "298907b1b4ca8c39f1403fc31fe55e75b3f8d6fc",
+      "sha256": "e982b118d6250df2c301597354693109b7acb773a7d4a22914f7f665dd082e0f"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "coveredLines": 2,
+  "lines": 2,
+  "coveredBranchArms": 2,
+  "branchArms": 2,
+  "branches": [
+    {
+      "id": "2147",
+      "loc": {
+        "start": {
+          "line": 4192,
+          "column": 174
+        },
+        "end": {
+          "line": 4192,
+          "column": 246
+        }
+      },
+      "type": "cond-expr",
+      "counts": [
+        2674,
+        802
+      ]
+    }
+  ],
+  "source": "browser_env.js",
+  "originalInstrumentedBytes": true,
+  "unitEntry": "counter_math_0812_tests +original CSS counter units"
+}

@@ -1,0 +1,187 @@
+{
+  "browser": "158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "6702da4a443fbee4828984cce44c36b4abee811f5a9f559bc6ba4af0c20edb88",
+  "cases": [
+    {
+      "id": "transparent-black",
+      "input": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "output": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "opaque-black",
+      "input": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "output": [
+        0,
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "id": "opaque-white",
+      "input": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "output": [
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "id": "half-alpha-mid-channels",
+      "input": [
+        128,
+        64,
+        200,
+        128
+      ],
+      "output": [
+        128,
+        64,
+        199,
+        128
+      ]
+    },
+    {
+      "id": "minimum-nonzero-alpha",
+      "input": [
+        255,
+        0,
+        0,
+        1
+      ],
+      "output": [
+        255,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "tiny-alpha-tiny-channels",
+      "input": [
+        1,
+        2,
+        3,
+        1
+      ],
+      "output": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "half-tie-band",
+      "input": [
+        127,
+        127,
+        127,
+        127
+      ],
+      "output": [
+        126,
+        126,
+        126,
+        127
+      ]
+    },
+    {
+      "id": "asymmetric-mid-alpha",
+      "input": [
+        200,
+        100,
+        50,
+        100
+      ],
+      "output": [
+        199,
+        99,
+        51,
+        100
+      ]
+    },
+    {
+      "id": "common-mid-alpha",
+      "input": [
+        50,
+        100,
+        150,
+        128
+      ],
+      "output": [
+        50,
+        100,
+        149,
+        128
+      ]
+    },
+    {
+      "id": "dense-partial",
+      "input": [
+        255,
+        128,
+        64,
+        192
+      ],
+      "output": [
+        255,
+        128,
+        64,
+        192
+      ]
+    },
+    {
+      "id": "mixed-low-alpha",
+      "input": [
+        13,
+        77,
+        201,
+        77
+      ],
+      "output": [
+        13,
+        76,
+        202,
+        77
+      ]
+    },
+    {
+      "id": "amplified-low-alpha",
+      "input": [
+        250,
+        125,
+        50,
+        5
+      ],
+      "output": [
+        255,
+        102,
+        51,
+        5
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "batch": 18,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/insertion-removing-steps/Node-appendChild-script-in-script.html",
+  "source": "dom/nodes/insertion-removing-steps/Node-appendChild-script-in-script.html",
+  "sourceGitBlob": "39c439332366816dc8b6b7dce3873648dde26a6c",
+  "sourceSha256": "d5d2ba0531a29b92ed91c891d0f50d42bab9b42e854241e6332d2cc18788aefe",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/insertion-removing-steps/Node-appendChild-script-in-script.html",
+  "hostGroups": [
+    "script-execution",
+    "insertion-removing-steps"
+  ],
+  "prerequisites": [
+    "Live-DOM <script> execution on insertion in document order, matching HTML spec's \"insertion steps\" for script, style, iframe and mutation observers.",
+    "Real Window/document with frame creation, synchronous script side effects, and a scheduler that drains microtasks between inserted elements."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/insertion-removing-steps/Node-appendChild-script-in-script.html",
+      "gitBlob": "39c439332366816dc8b6b7dce3873648dde26a6c",
+      "sha256": "d5d2ba0531a29b92ed91c891d0f50d42bab9b42e854241e6332d2cc18788aefe"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

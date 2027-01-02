@@ -1,0 +1,13 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "count": 1,
+  "batch": 2,
+  "variants": [
+    {
+      "url": "/dom/events/window-event-restored-after-throwing-onerror.html",
+      "source": "dom/events/window-event-restored-after-throwing-onerror.html",
+      "kind": "html"
+    }
+  ],
+  "selectionSha256": "5b4316883b6c743cc19f4d0e63a3c5012c495f77a1c5b39a1864552471afa99c"
+}

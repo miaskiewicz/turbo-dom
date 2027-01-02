@@ -1,0 +1,55 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-eventlistener-incumbent-global-1.sub",
+  "url": "/dom/events/EventListener-incumbent-global-1.sub.html",
+  "sourceFile": "dom/events/EventListener-incumbent-global-1.sub.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks",
+    "realm-owner",
+    "frames-navigation"
+  ],
+  "metaHarness": null,
+  "needs": [
+    "wptserve substitution of {{location[scheme]}}, {{domains[www1]}}, {{ports[http][0]}}, {{location[path]}}, {{host}} (multi-origin host-group)",
+    "cross-origin iframe with its OWN document.domain-relaxed realm",
+    "a nested subsubframe under www2",
+    "cross-document postMessage ordering"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/EventListener-incumbent-global-1.sub.html",
+      "sha256": "a7128fb0e98968dfc14c3ce641cf264b19428390b639b8b7a8f3898f87cf9cbe",
+      "gitBlob": "9d941385cbc483adab3e74c5518ec3d0291b730a",
+      "bytes": 615
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/events/EventListener-incumbent-global-subframe-1.sub.html",
+      "sha256": "3b6fdca1512bf10b374d0eb7914aee1d40872f572a3d77d14529ca3c48bc470c",
+      "gitBlob": "25487cc5e0bcb1b14439c9cb77d93182ef812229",
+      "bytes": 513
+    },
+    {
+      "path": "dom/events/EventListener-incumbent-global-subsubframe.sub.html",
+      "sha256": "11d4495492a01ef82e8067afc9e77e00d5eff2eea92f9a790a206a04869e6665",
+      "gitBlob": "dd683f6f65f89f097ca70594e4a02c2027fdb66b",
+      "bytes": 489
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": true,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md"
+}

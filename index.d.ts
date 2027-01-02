@@ -79,3 +79,9 @@ export declare function parseHtmlPiFragmentUnits(source: Uint16Array, quirks: bo
 
 /** Parse an HTML document without losing unpaired UTF-16 units. */
 export declare function parseHtmlPiDocumentUnits(source: Uint16Array): Uint32Array
+
+/** @internal Streaming codec capability used by the runtime. */
+export declare class TextDecoderState {
+  constructor(label: Uint8Array)
+  decode(bytes: Uint8Array, last: boolean, fatal: boolean): string | null
+}

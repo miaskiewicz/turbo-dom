@@ -1,0 +1,115 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.baseline.v1",
+  "url": "/dom/observable/tentative/observable-event-target.any.worker.html",
+  "slug": "dom-observable-tentative-observable-event-target-any-worker",
+  "wave": 4,
+  "batch": 36,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "DEFERRED -> PASS": "improvement — update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit",
+    "FAIL -> row rename / reorder": "regression — fail the gate"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Worker-lane shim executes the pinned .any.js body in a Node worker_threads Worker. Node worker_threads has no EventTarget.prototype.when and no WPT assert_implements: the three subtests fail with ('assert_implements is not defined' | 'target.when is not a function').",
+      "shim": {
+        "status": "OK",
+        "reason": "drained",
+        "subtestCount": 3
+      },
+      "subtests": [
+        {
+          "name": "EventTarget.when() returns an Observable",
+          "status": "FAIL",
+          "message": "assert_implements is not defined"
+        },
+        {
+          "name": "Aborting the subscription should stop the emission of events",
+          "status": "FAIL",
+          "message": "target.when is not a function"
+        },
+        {
+          "name": "EventTarget Observables can multicast subscriptions for event handling",
+          "status": "FAIL",
+          "message": "target.when is not a function"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 2/3 subtests PASS. 1/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "EventTarget.when() returns an Observable",
+          "status": 1
+        },
+        {
+          "name": "Aborting the subscription should stop the emission of events",
+          "status": 0
+        },
+        {
+          "name": "EventTarget Observables can multicast subscriptions for event handling",
+          "status": 0
+        }
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/3 subtests PASS. 1/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "EventTarget.when() returns an Observable",
+          "status": 1
+        },
+        {
+          "name": "Aborting the subscription should stop the emission of events",
+          "status": 0
+        },
+        {
+          "name": "EventTarget Observables can multicast subscriptions for event handling",
+          "status": 0
+        }
+      ]
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "3/3 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  },
+  "rustLanes": {
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "Aborting the subscription should stop the emission of events",
+        "EventTarget Observables can multicast subscriptions for event handling",
+        "EventTarget.when() returns an Observable"
+      ]
+    }
+  }
+}

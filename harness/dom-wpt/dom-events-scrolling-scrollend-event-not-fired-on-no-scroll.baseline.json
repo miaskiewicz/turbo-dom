@@ -1,0 +1,54 @@
+{
+  "url": "/dom/events/scrolling/scrollend-event-not-fired-on-no-scroll.html",
+  "slug": "dom-events-scrolling-scrollend-event-not-fired-on-no-scroll",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "The WPT test drives wheel + arrow-key input through testdriver's Actions API and awaits a UA scrollend event. The npm runtime doesn't fire UA scroll/scrollend from CSSOM-View scroll mutations (honest geometry, no raf-synced input/compositor pipeline); browser-env on both V8 bindings doesn't fire them either, and the tests also lean on testdriver's synthetic input RPC. The Chrome 158 oracle times out awaiting scrollend after keyboard arrow input that testdriver-vendor.js cannot synthesize."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "The WPT test drives wheel + arrow-key input through testdriver's Actions API and awaits a UA scrollend event. The npm runtime doesn't fire UA scroll/scrollend from CSSOM-View scroll mutations (honest geometry, no raf-synced input/compositor pipeline); browser-env on both V8 bindings doesn't fire them either, and the tests also lean on testdriver's synthetic input RPC. The Chrome 158 oracle times out awaiting scrollend after keyboard arrow input that testdriver-vendor.js cannot synthesize."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "The WPT test drives wheel + arrow-key input through testdriver's Actions API and awaits a UA scrollend event. The npm runtime doesn't fire UA scroll/scrollend from CSSOM-View scroll mutations (honest geometry, no raf-synced input/compositor pipeline); browser-env on both V8 bindings doesn't fire them either, and the tests also lean on testdriver's synthetic input RPC. The Chrome 158 oracle times out awaiting scrollend after keyboard arrow input that testdriver-vendor.js cannot synthesize."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "The WPT test drives wheel + arrow-key input through testdriver's Actions API and awaits a UA scrollend event. The npm runtime doesn't fire UA scroll/scrollend from CSSOM-View scroll mutations (honest geometry, no raf-synced input/compositor pipeline); browser-env on both V8 bindings doesn't fire them either, and the tests also lean on testdriver's synthetic input RPC. The Chrome 158 oracle times out awaiting scrollend after keyboard arrow input that testdriver-vendor.js cannot synthesize."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "No scroll via wheel on div shouldn't fire scrollend.",
+          "status": 1
+        }
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "No scroll via wheel on div shouldn't fire scrollend.",
+          "status": 1
+        }
+      ]
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Needs wptrunner's testdriver-vendor.js + a real compositor pipeline to synthesize wheel + arrow-key input and the resulting UA scrollend event ordering. Chrome's own harness times out awaiting the second subtest's keyboard input under this probe's static server. Recorded so a later turbo-dom change cannot silently pass this URL against a non-WPT environment."
+}

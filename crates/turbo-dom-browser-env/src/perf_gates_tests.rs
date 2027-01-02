@@ -2141,8 +2141,8 @@ fn animation_changes_do_not_reread_the_sheet_list() {
 }
 
 /// A selector with a `:` none of the state-dependent transforms (popover, dialog, interest,
-/// form, view transition) applies to skips them: whether each applies is a property of the
-/// selector text, kept per selector, so `matches(':focus-visible')` or `closest('li:hover')`
+/// form, view transition, focus) applies to skips them: whether each applies is a property of the
+/// selector text, kept per selector, so `matches('li:hover')` or `closest('li:hover')`
 /// on every pointer event parses it once, not five times per call. A transform that applies
 /// still runs on every call (its answer reads live state).
 #[test]
@@ -2161,7 +2161,7 @@ fn transforms_that_cannot_apply_are_skipped_per_selector() {
         let out = run(
             scope,
             "const a = document.getElementById('a'), i = document.getElementById('i'); let n = 0; \
-             for (let k = 0; k < 100; k++) { n += a.matches('li:first-child') ? 1 : 0; n += a.matches(':focus-visible') ? 1 : 0; } String(n)",
+             for (let k = 0; k < 100; k++) { n += a.matches('li:first-child') ? 1 : 0; n += a.matches('li:hover') ? 1 : 0; } String(n)",
         );
         assert_eq!(out, "100");
         let skipped = SELECTOR_WORK.with(|work| work.transforms.get()) - before;

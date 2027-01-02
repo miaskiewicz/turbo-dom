@@ -9,10 +9,11 @@
 - every intra-workspace path dependency also names that version (`version = "X.Y.Z"`,
   required to publish), and turbo-dom-browser-env requires turbo-dom-v8 `~<pins
   version without patch>`; raster normal/dev tiny-skia aliases name the independently
-  pinned turbo-dom-tiny-skia version; `crates/turbo-dom-v8/pins-158.json` keeps its upstream-derived
+  pinned turbo-dom-tiny-skia version; layout aliases the independently pinned
+  turbo-dom-taffy package with its native allocation hooks enabled; `crates/turbo-dom-v8/pins-158.json` keeps its upstream-derived
   version;
 - `Cargo.lock` locks the root crate and the four workspace crates at that version and
-  turbo-dom-v8 and turbo-dom-tiny-skia at their pins versions (one entry each; `cargo metadata --locked`
+  turbo-dom-v8, turbo-dom-tiny-skia and turbo-dom-taffy at their pins versions (one entry each; `cargo metadata --locked`
   would otherwise fail in CI);
 - README's "Release **X.Y.Z**" line names it, and every README dependency snippet
   (`turbo-dom… = "X.Y"` / `{ version = "X.Y…"`) names this release's `X.Y`;
@@ -45,18 +46,20 @@ def dependencies(toml):
 def path_dependency_errors(where, toml, version):
     errors = []
     for name, spec in dependencies(toml):
-        if isinstance(spec, dict) and "path" in spec and spec.get("package") != "turbo-dom-tiny-skia" and spec.get("version") != version:
+        if isinstance(spec, dict) and "path" in spec and spec.get("package") not in {"turbo-dom-tiny-skia", "turbo-dom-taffy"} and spec.get("version") != version:
             errors.append(f'{where}: path dependency {name} needs version = "{version}"'
                           f" (has {spec.get('version')!r})")
     return errors
 
 
-def lock_errors(lock_text, version, v8_version, tiny_skia_version=None):
+def lock_errors(lock_text, version, v8_version, tiny_skia_version=None, taffy_version=None):
     """Cargo.lock entries of our packages that disagree with the release versions."""
     expected = {name: version for name in ["turbo-dom-parser", *CRATES]}
     expected["turbo-dom-v8"] = v8_version
     if tiny_skia_version is not None:
         expected["turbo-dom-tiny-skia"] = tiny_skia_version
+    if taffy_version is not None:
+        expected["turbo-dom-taffy"] = taffy_version
     locked = {}
     for package in tomllib.loads(lock_text).get("package", []):
         if package["name"] in expected:
@@ -89,6 +92,22 @@ def tiny_skia_errors(pins, raster, generated=None):
             errors.append(f"raster {section}: tiny-skia must alias {pins['package']} ={version}")
     if generated is not None and (generated["package"]["name"], generated["package"]["version"], generated["lib"]["name"]) != (pins["package"], version, "tiny_skia"):
         errors.append("generated tiny-skia derivative package/version/lib identity disagrees with pins")
+    return errors
+
+
+def taffy_errors(pins, layout, generated=None):
+    errors = []
+    version = pins["version"]
+    spec = layout.get("dependencies", {}).get("taffy", {})
+    identity = (pins["package"], "=" + version)
+    if not isinstance(spec, dict) or (spec.get("package"), spec.get("version")) != identity:
+        errors.append(f"layout: taffy must alias {identity[0]} {identity[1]}")
+    elif not {"detailed_layout_info", "css-unit-flex"}.issubset(spec.get("features", [])):
+        errors.append("layout: taffy requires detailed_layout_info and css-unit-flex")
+    if generated is not None:
+        actual = (generated["package"]["name"], generated["package"]["version"], generated["lib"]["name"])
+        if actual != (pins["package"], version, "taffy"):
+            errors.append("generated Taffy derivative package/version/lib identity disagrees with pins")
     return errors
 
 
@@ -132,7 +151,11 @@ def main(argv=None):
     generated_path = REPO / "crates/turbo-dom-tiny-skia/crate/Cargo.toml"
     generated = tomllib.loads(generated_path.read_text()) if generated_path.exists() else None
     errors += tiny_skia_errors(skia, manifest("crates/turbo-dom-raster/Cargo.toml"), generated)
-    errors += lock_errors((REPO / "Cargo.lock").read_text(), version, pins["version"], skia["version"])
+    taffy = json.loads((REPO / "crates/turbo-dom-taffy/pins.json").read_text())
+    taffy_path = REPO / "crates/turbo-dom-taffy/crate/Cargo.toml"
+    taffy_generated = tomllib.loads(taffy_path.read_text()) if taffy_path.exists() else None
+    errors += taffy_errors(taffy, manifest("crates/turbo-dom-layout/Cargo.toml"), taffy_generated)
+    errors += lock_errors((REPO / "Cargo.lock").read_text(), version, pins["version"], skia["version"], taffy["version"])
     for readme in READMES:
         errors += snippet_errors(readme, (REPO / readme).read_text(), version)
     if not re.search(rf"^Release \*\*{re.escape(version)}\*\*", (REPO / "README.md").read_text(), re.M):

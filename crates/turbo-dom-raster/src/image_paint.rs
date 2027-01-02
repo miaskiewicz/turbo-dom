@@ -1510,13 +1510,122 @@ mod shared_layer_tests {
     use turbo_dom_layout::image::{probe, Intrinsic};
 
     /// The pre-S5 raster decode: the `image` crate for every raster format, resvg at
-    /// 1x for SVG.
+    /// 1x for SVG. Since turbo-dom#673 batch 2 the shared image layer admits
+    /// RGB16 and RGBA16 PNGs but reduces their samples by `STRIP_16` (high-byte
+    /// truncation, Chrome 158 `CanvasImageSource` parity) instead of image
+    /// 0.25's round-to-nearest `(c + 128) / 257`; Gray16, grey-alpha 16 and RGB16
+    /// with a `tRNS` chromakey are rejected. Model that here so this gate keeps
+    /// pinning the SHARED layer against a hand-rolled oracle.
     fn old_decode(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
         if is_svg(bytes) {
             return old_decode_svg(bytes);
         }
+        if let Some(hd) = png_header(bytes) {
+            if hd.bit_depth == 16 {
+                return old_decode_png_16bit(bytes, &hd);
+            }
+        }
         let rgba = image::load_from_memory(bytes).ok()?.to_rgba8();
         Some((rgba.width(), rgba.height(), rgba.into_raw()))
+    }
+
+    struct PngHeader {
+        bit_depth: u8,
+        color_type: u8,
+        has_trns: bool,
+    }
+
+    /// Minimal IHDR + `tRNS` scan — the test's own oracle for 16-bit admission.
+    fn png_header(bytes: &[u8]) -> Option<PngHeader> {
+        const SIG: &[u8] = b"\x89PNG\r\n\x1a\n";
+        if bytes.len() < SIG.len() + 25 || &bytes[..SIG.len()] != SIG {
+            return None;
+        }
+        let bit_depth = bytes[SIG.len() + 8 + 8];
+        let color_type = bytes[SIG.len() + 8 + 9];
+        let mut cursor = SIG.len() + 8 + 13 + 4;
+        let mut has_trns = false;
+        while cursor + 8 <= bytes.len() {
+            let len = u32::from_be_bytes([
+                bytes[cursor],
+                bytes[cursor + 1],
+                bytes[cursor + 2],
+                bytes[cursor + 3],
+            ]) as usize;
+            let tag = &bytes[cursor + 4..cursor + 8];
+            if tag == b"tRNS" {
+                has_trns = true;
+            }
+            let next = cursor.checked_add(12)?.checked_add(len)?;
+            if next > bytes.len() {
+                break;
+            }
+            cursor = next;
+            if tag == b"IEND" {
+                break;
+            }
+        }
+        Some(PngHeader {
+            bit_depth,
+            color_type,
+            has_trns,
+        })
+    }
+
+    /// 16-bit PNG oracle: admit RGB16 (no `tRNS`), RGBA16 and GA16 (Chrome's
+    /// high-byte truncation), reject every other 16-bit shape.
+    fn old_decode_png_16bit(bytes: &[u8], hd: &PngHeader) -> Option<(u32, u32, Vec<u8>)> {
+        let admits = match hd.color_type {
+            2 => !hd.has_trns,
+            4 | 6 => true,
+            _ => false,
+        };
+        if !admits {
+            return None;
+        }
+        let dyn_img = image::load_from_memory(bytes).ok()?;
+        let (w, h) = (dyn_img.width(), dyn_img.height());
+        let rgba = match dyn_img {
+            image::DynamicImage::ImageRgb16(img) => {
+                let raw = img.into_raw();
+                let (pxs, _) = raw.as_chunks::<3>();
+                let mut out = Vec::with_capacity((w as usize) * (h as usize) * 4);
+                for px in pxs {
+                    out.push((px[0] >> 8) as u8);
+                    out.push((px[1] >> 8) as u8);
+                    out.push((px[2] >> 8) as u8);
+                    out.push(255);
+                }
+                out
+            }
+            image::DynamicImage::ImageRgba16(img) => {
+                let raw = img.into_raw();
+                let (pxs, _) = raw.as_chunks::<4>();
+                let mut out = Vec::with_capacity((w as usize) * (h as usize) * 4);
+                for px in pxs {
+                    out.push((px[0] >> 8) as u8);
+                    out.push((px[1] >> 8) as u8);
+                    out.push((px[2] >> 8) as u8);
+                    out.push((px[3] >> 8) as u8);
+                }
+                out
+            }
+            image::DynamicImage::ImageLumaA16(img) => {
+                let raw = img.into_raw();
+                let (pxs, _) = raw.as_chunks::<2>();
+                let mut out = Vec::with_capacity((w as usize) * (h as usize) * 4);
+                for px in pxs {
+                    let luma = (px[0] >> 8) as u8;
+                    out.push(luma);
+                    out.push(luma);
+                    out.push(luma);
+                    out.push((px[1] >> 8) as u8);
+                }
+                out
+            }
+            other => other.to_rgba8().into_raw(),
+        };
+        Some((w, h, rgba))
     }
 
     /// The pre-S5 `decode_svg` (turbo-surf-raster 0.5.5), verbatim.
@@ -1651,23 +1760,17 @@ mod shared_layer_tests {
 
     #[test]
     fn every_sample_value_converts_like_to_rgba8() {
-        // 256x256 16-bit images carrying every u16 sample value in every channel
-        // layout, and 16x16 8-bit ones carrying every u8: the RGBA derived from the
-        // shared decode must equal `to_rgba8` for each (incl. the gray f32 path).
+        // 16x16 8-bit images carrying every u8 sample value in every channel
+        // layout, and 256x256 RGB16 / RGBA16 / La16 ones carrying every u16:
+        // the RGBA derived from the shared decode must equal the hand-rolled
+        // oracle for each. Admitted 16-bit (RGB16, RGBA16, La16) is Chrome-158
+        // high-byte truncation (`STRIP_16`) since turbo-dom#673 batch 2 + #703
+        // GA16 slice; L16 (gray without alpha) stays rejected and lives in
+        // [`rejected_sixteen_bit_pngs_decode_to_none`].
         let v16 = |x: u32, y: u32| (y * 256 + x) as u16;
         let v8 = |x: u32, y: u32| (y * 16 + x) as u8;
         let r16 = |x: u32, y: u32| v16(x, y).rotate_left(5);
         let cases: Vec<(&str, Vec<u8>)> = vec![
-            (
-                "L16",
-                png(&ImageBuffer::from_fn(256, 256, |x, y| Luma([v16(x, y)]))),
-            ),
-            (
-                "La16",
-                png(&ImageBuffer::from_fn(256, 256, |x, y| {
-                    LumaA([v16(x, y), r16(x, y)])
-                })),
-            ),
             (
                 "Rgb16",
                 png(&ImageBuffer::from_fn(256, 256, |x, y| {
@@ -1678,6 +1781,12 @@ mod shared_layer_tests {
                 "Rgba16",
                 png(&ImageBuffer::from_fn(256, 256, |x, y| {
                     Rgba([v16(x, y), r16(x, y), !v16(x, y), r16(y, x)])
+                })),
+            ),
+            (
+                "La16",
+                png(&ImageBuffer::from_fn(256, 256, |x, y| {
+                    LumaA([v16(x, y), r16(x, y)])
                 })),
             ),
             (
@@ -1705,6 +1814,32 @@ mod shared_layer_tests {
         ];
         for (label, bytes) in cases {
             assert!(assert_same(label, &bytes), "{label} decodes");
+        }
+    }
+
+    #[test]
+    fn rejected_sixteen_bit_pngs_decode_to_none() {
+        // Turbo-dom#673 batch 2 + #703: Gray16 (`color type 0`, no alpha
+        // channel) is kept rejected at the shared PNG decoder; the raster
+        // entry point still sizes it from the IHDR (a size-only entry so
+        // layout boxes the `<img>`), but the pixel payload is empty —
+        // matching every other admission-failed PNG in this layer. GA16
+        // (`color type 4`) admits since the #703 partial-alpha slice.
+        let v16 = |x: u32, y: u32| (y * 256 + x) as u16;
+        let rejected: Vec<(&str, Vec<u8>)> = vec![(
+            "L16",
+            png(&ImageBuffer::from_fn(256, 256, |x, y| Luma([v16(x, y)]))),
+        )];
+        for (label, bytes) in rejected {
+            assert!(
+                turbo_dom_layout::image::decode_png_rgba(&bytes).is_none(),
+                "{label}: shared PNG decoder must reject"
+            );
+            let decoded = decode(&bytes).unwrap_or_else(|| panic!("{label}: size-only entry"));
+            assert!(
+                decoded.rgba.is_empty(),
+                "{label}: pixel payload must be empty (admission rejected)"
+            );
         }
     }
 }

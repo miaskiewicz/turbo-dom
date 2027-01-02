@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "url": "/dom/xpath-evaluation-detached-nodes.html",
+  "source": "dom/xpath-evaluation-detached-nodes.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:48.462Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 14,
+        "fail": 5,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 19
+      },
+      "elapsedMs": 1451,
+      "failingTests": [
+        {
+          "name": "Axis traversal on detached attribute does not crash and returns empty node-set",
+          "status": "FAIL",
+          "messagePrefix": "XPath evaluation failed: doc.getElementsByTagName is not a function"
+        },
+        {
+          "name": "TraversalSort with >10000 connected nodes and a detached attribute",
+          "status": "FAIL",
+          "messagePrefix": "XPath expression exceeds its UTF-16 length budget"
+        },
+        {
+          "name": "TraversalSort with connected node and a disconnected subtree with >10000 nodes",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "TraversalSort with >10000 nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "Sorting nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        }
+      ]
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 14,
+        "fail": 5,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 19
+      },
+      "elapsedMs": 525,
+      "failingTests": [
+        {
+          "name": "Axis traversal on detached attribute does not crash and returns empty node-set",
+          "status": "FAIL",
+          "messagePrefix": "XPath evaluation failed: doc.getElementsByTagName is not a function"
+        },
+        {
+          "name": "TraversalSort with >10000 connected nodes and a detached attribute",
+          "status": "FAIL",
+          "messagePrefix": "XPath expression exceeds its UTF-16 length budget"
+        },
+        {
+          "name": "TraversalSort with connected node and a disconnected subtree with >10000 nodes",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "TraversalSort with >10000 nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "Sorting nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        }
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 14,
+        "fail": 5,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 19
+      },
+      "elapsedMs": 421,
+      "failingTests": [
+        {
+          "name": "Axis traversal on detached attribute does not crash and returns empty node-set",
+          "status": "FAIL",
+          "messagePrefix": "XPath evaluation failed: doc.getElementsByTagName is not a function"
+        },
+        {
+          "name": "TraversalSort with >10000 connected nodes and a detached attribute",
+          "status": "FAIL",
+          "messagePrefix": "XPath expression exceeds its UTF-16 length budget"
+        },
+        {
+          "name": "TraversalSort with connected node and a disconnected subtree with >10000 nodes",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "TraversalSort with >10000 nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "Sorting nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        }
+      ]
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 14,
+        "fail": 5,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 19
+      },
+      "elapsedMs": 445,
+      "failingTests": [
+        {
+          "name": "Axis traversal on detached attribute does not crash and returns empty node-set",
+          "status": "FAIL",
+          "messagePrefix": "XPath evaluation failed: doc.getElementsByTagName is not a function"
+        },
+        {
+          "name": "TraversalSort with >10000 connected nodes and a detached attribute",
+          "status": "FAIL",
+          "messagePrefix": "XPath expression exceeds its UTF-16 length budget"
+        },
+        {
+          "name": "TraversalSort with connected node and a disconnected subtree with >10000 nodes",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "TraversalSort with >10000 nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        },
+        {
+          "name": "Sorting nodes in a shadow tree",
+          "status": "FAIL",
+          "messagePrefix": "XPath tree exceeds its node budget"
+        }
+      ]
+    },
+    "rust-browser-env-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+    },
+    "rust-browser-env-chrome": {
+      "status": "UNSUPPORTED",
+      "reason": "turbo-dom-browser-env requires a RUSTY_V8_ARCHIVE + rtdom document host not wired here"
+    }
+  }
+}

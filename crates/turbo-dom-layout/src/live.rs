@@ -35,9 +35,24 @@
 //! [`resolve_matched_style`]: crate::style::resolve_matched_style
 
 mod capture;
+
+#[path = "live/flex_witness.rs"]
+pub(crate) mod flex_witness;
 mod style;
+pub mod svg_animated_length;
+pub mod svg_baseline;
 mod svg_cssom;
+mod svg_ctm;
+pub mod svg_filter_pass;
+pub mod svg_foreignobject;
+pub mod svg_gradient;
+pub mod svg_matrix_ops;
+pub mod svg_path_length;
+pub mod svg_pattern_transform;
+pub mod svg_smil;
 mod svg_text;
+pub mod svg_text_anchor;
+mod svg_textpath;
 
 use std::collections::HashMap;
 
@@ -445,6 +460,7 @@ fn grid_witness_element(element: &crate::StyledElement) -> bool {
             || crate::layout_snapshot::fixed_containing::safe_multi_column_parent(element)))
         || (display == crate::layout::value::Display::InlineFlex
             && crate::layout_snapshot::fixed_containing::safe_inline_flex_parent(element))
+        || crate::layout_snapshot::fixed_containing::vertical_fixed_leaf_owner(element)
 }
 fn enqueue_grid_children<'a>(
     element: &'a crate::StyledElement,
@@ -477,6 +493,14 @@ fn enqueue_grid_children<'a>(
 // Only the authoritative pre-hook live tree may authorize the grid path.
 // A bounded exact witness rejects changed paths, styles, attributes and source IDs.
 fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<Vec<StyledNode>> {
+    layout_capture_witness(styled, capture, grid_witness_element)
+}
+
+fn layout_capture_witness(
+    styled: &[StyledNode],
+    capture: &LiveCapture,
+    admits: impl Fn(&crate::StyledElement) -> bool,
+) -> Option<Vec<StyledNode>> {
     if capture.identities.len() > GRID_WITNESS_MAX_NODES || styled.len() > GRID_WITNESS_MAX_NODES {
         return None;
     }
@@ -495,7 +519,7 @@ fn grid_capture_witness(styled: &[StyledNode], capture: &LiveCapture) -> Option<
             return None;
         }
         if let StyledNode::Element(element) = node {
-            has_grid |= grid_witness_element(element);
+            has_grid |= admits(element);
             enqueue_grid_children(element, &path, &mut pending, seen, &mut path_units)?;
         }
     }
@@ -562,11 +586,35 @@ fn snapshot_with_optional_layers<T>(
         stamp_source_order(before, capture.document);
         stamp_source_order(&mut styled, capture.document);
     }
+
+    let mut flex_witness = (no_generated_content && grid_witness.is_none())
+        .then(|| layout_capture_witness(&styled, capture, flex_witness::has_flex))
+        .flatten();
+    // Keep the caller's collected styles and the eventual snapshot on the same
+    // private source token. The exact pre/post comparison still gates authority.
+    if let Some(before) = flex_witness.as_mut() {
+        stamp_source_order(before, capture.document);
+        stamp_source_order(&mut styled, capture.document);
+    }
     let collected = post_cascade(&mut styled).map_err(LiveError::Embedder)?;
     let grid_live_evidence = grid_witness
         .as_ref()
         .is_some_and(|before| *before == styled);
+
+    let flex_verified = flex_witness::unchanged(
+        grid_witness
+            .as_ref()
+            .or(flex_witness.as_ref())
+            .map(Vec::as_slice),
+        &styled,
+    );
+
     mark_contexts(&mut styled, capture.document, &contexts);
+
+    let flex_allocation_witness = flex_verified
+        .then(|| flex_witness::Witness::from_verified(&styled))
+        .flatten()
+        .map(std::sync::Arc::new);
     let original: Vec<_> = capture
         .original_text
         .iter()
@@ -583,12 +631,40 @@ fn snapshot_with_optional_layers<T>(
         &options,
         inputs,
         diagnostics,
-        no_generated_content,
-        grid_live_evidence,
+        (
+            no_generated_content,
+            grid_live_evidence,
+            flex_allocation_witness,
+        ),
     )?;
     if capture_paint {
         snapshot.capture_paint_metadata(&styled, &capture.identities, inputs.width);
     }
+    // The host-attested modal-dialog stack with chronology (#670): snapshot it
+    // once from the live tree so a later mutation never silently moves it.
+    snapshot.set_modal_dialog_stack(
+        style
+            .tree
+            .tree
+            .modal_dialog_stack()
+            .iter()
+            .map(|&(handle, seq)| (source_id(style.tree.document, handle), seq))
+            .collect(),
+    );
+    // The host-attested popover stack with chronology (#670 wave 4): same
+    // one-time capture pattern as the modal-dialog stack; the kind rides
+    // alongside the sequence as a `u8` (0 auto, 1 manual, 2 hint).
+    snapshot.set_popover_stack(
+        style
+            .tree
+            .tree
+            .popover_stack()
+            .iter()
+            .map(|&(handle, seq, kind)| (source_id(style.tree.document, handle), seq, kind as u8))
+            .collect(),
+    );
+    // Same one-time capture for the host-attested frame census (#670 wave 5).
+    snapshot.set_frame_census(style.tree.tree.frame_census());
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
     snapshot.set_svg_text_simple(svg_text::collect(
         style,
@@ -597,6 +673,26 @@ fn snapshot_with_optional_layers<T>(
         inputs.fonts,
         options.layout_scale,
     ));
+    snapshot.set_svg_ctm(svg_ctm::collect(&style.tree, capture, &styled));
+    snapshot.set_svg_animated_lengths(svg_animated_length::collect(style, capture, &styled));
+    snapshot.set_svg_path_length(svg_path_length::collect(&style.tree, capture, &styled));
+    snapshot.set_svg_pattern_transform(svg_pattern_transform::collect(
+        &style.tree,
+        capture,
+        &styled,
+    ));
+    snapshot.set_svg_baseline_shift(svg_baseline::collect(&style.tree, capture, &styled));
+    snapshot.set_svg_foreign_object(svg_foreignobject::collect(&style.tree, capture, &styled));
+    let filter_passes = svg_filter_pass::collect(&style.tree, capture, &styled);
+    snapshot.set_svg_filter_pass(filter_passes.admitted, filter_passes.rejected);
+    snapshot.set_svg_text_anchor(svg_text_anchor::collect(
+        style,
+        capture,
+        &styled,
+        inputs.fonts,
+    ));
+    snapshot.set_svg_smil(svg_smil::collect(&style.tree, capture, &styled));
+    snapshot.set_svg_gradients(svg_gradient::collect(style, capture, &styled));
     Ok((snapshot, collected))
 }
 
@@ -658,7 +754,20 @@ fn mark_contexts(
 #[cfg(test)]
 mod chrome_tests;
 #[cfg(test)]
+mod flex_allocation_probe_tests;
+#[cfg(test)]
+#[path = "live/flex_css64_native_tests.rs"]
+pub(crate) mod flex_css64_native_tests;
+#[cfg(test)]
+mod flex_forced_minimum_probe_tests;
+#[cfg(test)]
+mod flex_intrinsic_wpt_tests;
+#[cfg(test)]
 mod list_marker_chrome_tests;
+#[cfg(test)]
+mod modal_dialog_tests;
+#[cfg(test)]
+mod popover_tests;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]

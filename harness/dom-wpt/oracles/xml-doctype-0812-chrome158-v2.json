@@ -1,0 +1,577 @@
+{
+  "schema": 1,
+  "collector": {
+    "path": "scripts/xml-doctype-0812-chrome-control.mjs",
+    "sha256": "a320fd5f74049693effc6d693524af1e38c4f8d42636c5e9d43a48d0d35c6d4b"
+  },
+  "controls": [
+    {
+      "id": "xml-doctype-id-quotes",
+      "test": {
+        "kind": "direct",
+        "id": "xml-doctype-id-quotes"
+      },
+      "standardExpected": "<!DOCTYPE root PUBLIC 'a\"b' \"sys\">",
+      "chromeObserved": "<!DOCTYPE root PUBLIC \"a\"b\" \"sys\">"
+    }
+  ],
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collectorSha256": "a320fd5f74049693effc6d693524af1e38c4f8d42636c5e9d43a48d0d35c6d4b",
+  "fixture": "test/fixtures/xml-doctype-0812-control.js",
+  "fixtureSha256": "c4bf59549969b859700ab02bb7228b309be2878f6bcc881138d8154cda8088f9",
+  "launch": {
+    "headless": true,
+    "args": [
+      "--use-mock-keychain",
+      "--password-store=basic"
+    ]
+  },
+  "result": [
+    {
+      "id": "node/empty",
+      "value": {
+        "typed": [
+          "root",
+          "",
+          ""
+        ],
+        "output": "<!DOCTYPE root>"
+      }
+    },
+    {
+      "id": "document/empty",
+      "value": {
+        "typed": [
+          "root",
+          "",
+          ""
+        ],
+        "output": "<!DOCTYPE root><root/>"
+      }
+    },
+    {
+      "id": "node/public",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          ""
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\">"
+      }
+    },
+    {
+      "id": "document/public",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          ""
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\"><root/>"
+      }
+    },
+    {
+      "id": "node/system",
+      "value": {
+        "typed": [
+          "root",
+          "",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root SYSTEM \"sys\">"
+      }
+    },
+    {
+      "id": "document/system",
+      "value": {
+        "typed": [
+          "root",
+          "",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root SYSTEM \"sys\"><root/>"
+      }
+    },
+    {
+      "id": "node/both",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      }
+    },
+    {
+      "id": "document/both",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\"><root/>"
+      }
+    },
+    {
+      "id": "node/public-apostrophe",
+      "value": {
+        "typed": [
+          "root",
+          "a'b",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a'b\" \"sys\">"
+      }
+    },
+    {
+      "id": "document/public-apostrophe",
+      "value": {
+        "typed": [
+          "root",
+          "a'b",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a'b\" \"sys\"><root/>"
+      }
+    },
+    {
+      "id": "node/system-apostrophe",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "s'y"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"s'y\">"
+      }
+    },
+    {
+      "id": "document/system-apostrophe",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "s'y"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"s'y\"><root/>"
+      }
+    },
+    {
+      "id": "node/public-quote",
+      "value": {
+        "typed": [
+          "root",
+          "a\"b",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\"b\" \"sys\">"
+      }
+    },
+    {
+      "id": "document/public-quote",
+      "value": {
+        "typed": [
+          "root",
+          "a\"b",
+          "sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\"b\" \"sys\"><root/>"
+      }
+    },
+    {
+      "id": "node/system-quote",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "s\"y"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"s\"y\">"
+      }
+    },
+    {
+      "id": "document/system-quote",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "s\"y"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"s\"y\"><root/>"
+      }
+    },
+    {
+      "id": "node/both-quotes",
+      "value": {
+        "typed": [
+          "root",
+          "a\"b'c",
+          "s'y\"z"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\"b'c\" \"s'y\"z\">"
+      }
+    },
+    {
+      "id": "document/both-quotes",
+      "value": {
+        "typed": [
+          "root",
+          "a\"b'c",
+          "s'y\"z"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\"b'c\" \"s'y\"z\"><root/>"
+      }
+    },
+    {
+      "id": "node/amp-angle",
+      "value": {
+        "typed": [
+          "root",
+          "a&b<c>",
+          "s&y<z>"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a&b<c>\" \"s&y<z>\">"
+      }
+    },
+    {
+      "id": "document/amp-angle",
+      "value": {
+        "typed": [
+          "root",
+          "a&b<c>",
+          "s&y<z>"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a&b<c>\" \"s&y<z>\"><root/>"
+      }
+    },
+    {
+      "id": "node/whitespace",
+      "value": {
+        "typed": [
+          "root",
+          "a\tb\nc\rd",
+          "s\ty\nz\rq"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\tb\nc\rd\" \"s\ty\nz\rq\">"
+      }
+    },
+    {
+      "id": "document/whitespace",
+      "value": {
+        "typed": [
+          "root",
+          "a\tb\nc\rd",
+          "s\ty\nz\rq"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\tb\nc\rd\" \"s\ty\nz\rq\"><root/>"
+      }
+    },
+    {
+      "id": "node/nul",
+      "value": {
+        "typed": [
+          "root",
+          "a\u0000b",
+          "s\u0000y"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\u0000b\" \"s\u0000y\">"
+      }
+    },
+    {
+      "id": "document/nul",
+      "value": {
+        "typed": [
+          "root",
+          "a\u0000b",
+          "s\u0000y"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\u0000b\" \"s\u0000y\"><root/>"
+      }
+    },
+    {
+      "id": "node/surrogates",
+      "value": {
+        "typed": [
+          "root",
+          "\ud800",
+          "\udfff"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"\ud800\" \"\udfff\">"
+      }
+    },
+    {
+      "id": "document/surrogates",
+      "value": {
+        "typed": [
+          "root",
+          "\ud800",
+          "\udfff"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"\ud800\" \"\udfff\"><root/>"
+      }
+    },
+    {
+      "id": "node/unicode",
+      "value": {
+        "typed": [
+          "root",
+          "𝄞",
+          "✓"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"𝄞\" \"✓\">"
+      }
+    },
+    {
+      "id": "document/unicode",
+      "value": {
+        "typed": [
+          "root",
+          "𝄞",
+          "✓"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"𝄞\" \"✓\"><root/>"
+      }
+    },
+    {
+      "id": "node/public-only-quote",
+      "value": {
+        "typed": [
+          "root",
+          "a\"b",
+          ""
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\"b\">"
+      }
+    },
+    {
+      "id": "document/public-only-quote",
+      "value": {
+        "typed": [
+          "root",
+          "a\"b",
+          ""
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"a\"b\"><root/>"
+      }
+    },
+    {
+      "id": "node/system-only-quote",
+      "value": {
+        "typed": [
+          "root",
+          "",
+          "s\"y"
+        ],
+        "output": "<!DOCTYPE root SYSTEM \"s\"y\">"
+      }
+    },
+    {
+      "id": "document/system-only-quote",
+      "value": {
+        "typed": [
+          "root",
+          "",
+          "s\"y"
+        ],
+        "output": "<!DOCTYPE root SYSTEM \"s\"y\"><root/>"
+      }
+    },
+    {
+      "id": "own/name",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "own/publicId",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "own/systemId",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "own/nodeType",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "prototype/name",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "prototype/publicId",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "prototype/systemId",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "prototype/nodeType",
+      "value": {
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+      },
+      "reads": 0
+    },
+    {
+      "id": "argument/null",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': parameter 1 is not of type 'Node'."
+      }
+    },
+    {
+      "id": "argument/undefined",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': parameter 1 is not of type 'Node'."
+      }
+    },
+    {
+      "id": "argument/plain",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': parameter 1 is not of type 'Node'."
+      }
+    },
+    {
+      "id": "argument/forged",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': parameter 1 is not of type 'Node'."
+      }
+    },
+    {
+      "id": "argument/proxy",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': parameter 1 is not of type 'Node'."
+      }
+    },
+    {
+      "id": "argument/proxy-reads",
+      "value": 0
+    },
+    {
+      "id": "argument/fake-getters",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': parameter 1 is not of type 'Node'."
+      }
+    },
+    {
+      "id": "argument/fake-reads",
+      "value": 0
+    },
+    {
+      "id": "argument/missing",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'serializeToString' on 'XMLSerializer': 1 argument required, but only 0 present."
+      }
+    },
+    {
+      "id": "receiver/plain",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Illegal invocation"
+      }
+    },
+    {
+      "id": "receiver/forged",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Illegal invocation"
+      }
+    },
+    {
+      "id": "coercion/creation",
+      "value": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+    },
+    {
+      "id": "coercion/order",
+      "value": [
+        "public",
+        "system"
+      ]
+    },
+    {
+      "id": "coercion/symbol-public",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'createDocumentType' on 'DOMImplementation': Cannot convert a Symbol value to a string"
+      }
+    },
+    {
+      "id": "coercion/missing-create",
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to execute 'createDocumentType' on 'DOMImplementation': 3 arguments required, but only 1 present."
+      }
+    },
+    {
+      "id": "parsed/ids",
+      "value": {
+        "typed": [
+          "root",
+          "pub",
+          "urn:sys"
+        ],
+        "output": "<!DOCTYPE root PUBLIC \"pub\" \"urn:sys\"><root/>"
+      }
+    },
+    {
+      "id": "clone/ids",
+      "value": "<!DOCTYPE root PUBLIC \"pub\" \"sys\"><root/>"
+    },
+    {
+      "id": "html/xml-serializer",
+      "value": {
+        "outer": "<html><head><title></title></head><body></body></html>",
+        "xml": "<!DOCTYPE html PUBLIC \"pub\" \"sys\"><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title></title></head><body></body></html>"
+      }
+    },
+    {
+      "id": "foreign/node",
+      "value": "<!DOCTYPE child PUBLIC \"pub\" \"sys\">"
+    },
+    {
+      "id": "foreign/serializer",
+      "value": "<!DOCTYPE root PUBLIC \"pub\" \"sys\">"
+    }
+  ]
+}

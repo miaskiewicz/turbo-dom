@@ -1,0 +1,10 @@
+{
+  "sourceCommit": "afd5deb1573e6bc94981f009884f140c3cbfe4d0",
+  "packetSha256": "f696f6f3d0b9458983f81da61d00ebe662b0c912517cb545ac78dae0f8f970c3",
+  "reports": 30,
+  "variants": 6,
+  "measuredIdsPerConfiguration": 2352,
+  "productionChanged": false,
+  "nativeBuild": false,
+  "issueComplete": false
+}

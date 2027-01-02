@@ -1,0 +1,67 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 27 (8 URLs: dom/events/non-cancelable-when-passive wheel/mousewheel listener cancelability on body/div/document/root/window). Every test uses testdriver.js test_driver.Actions.scroll() to synthesize a trusted wheel gesture; recording them needs a WebDriver/wptserve bidi binding. This probe pins Chrome's version alone and records each URL as UNSUPPORTED_PENDING_WPTSERVE.",
+  "urls": [
+    "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-body.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-div.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-document.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-root.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-body.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+    "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-document.html"
+  ],
+  "wptserveBindingProvisioned": false,
+  "wptserveBindingNote": "Single-origin localhost HTTP server is not sufficient: test_driver.Actions.scroll() requires WebDriver's Input.dispatchMouseEvent wheel path, which wptserve injects via testdriver-vendor.js. Not provisioned here.",
+  "perUrl": {
+    "dom-events-non-cancelable-when-passive-non-passive-mousewheel-event-listener-on-body": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-body.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-mousewheel-event-listener-on-div": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-div.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-mousewheel-event-listener-on-document": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-document.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-mousewheel-event-listener-on-root": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-root.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-mousewheel-event-listener-on-window": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-mousewheel-event-listener-on-window.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-wheel-event-listener-on-body": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-body.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-wheel-event-listener-on-div": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    },
+    "dom-events-non-cancelable-when-passive-non-passive-wheel-event-listener-on-document": {
+      "url": "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-document.html",
+      "status": "UNSUPPORTED_PENDING_WPTSERVE",
+      "note": "Not loaded in Chrome: the test relies on testdriver.js + test_driver.Actions.scroll() to synthesize a trusted wheel gesture, which requires a WebDriver/wptserve bidi binding. The batch-27 probe's static server does not provision that binding; dispatching the gesture would need WebDriver's Input.dispatchMouseEvent wheel path (wptserve injects testdriver-vendor.js that drives it). Pending wptserve."
+    }
+  }
+}

@@ -14,9 +14,9 @@ It does no I/O and has no PDF or painting code.
 
 ## Release and upgrade notes
 
-The 0.8.11 family includes later canvas/touch integration and npm parity work.
+The 0.8.12 family continues the 0.8.11 canvas/touch integration and npm parity work.
 Those bindings do not expand this crate's standalone contract. The
-[release notes](../../docs/RELEASE-v0.8.11.md) separate final source changes,
+[release notes](../../docs/RELEASE-v0.8.12.md) separate final source changes,
 known deferred issues and source-bound validation receipts.
 
 
@@ -31,7 +31,7 @@ host's live-state, resource or geometry admission checks.
 Version 0.8.11 also reduces repeated word splitting, reuses run-local text
 advances and caches eligible styles within a cascade. These optimizations do not
 add persistent incremental layout or change the public API. See the
-[performance evidence and limits](../../docs/RELEASE-v0.8.11.md#native-layout-performance).
+[performance evidence and limits](../../docs/RELEASE-v0.8.12.md#native-layout-performance).
 
 Version 0.8.11 adds logical sizing, bounded CSS variable computation and
 source-proven transformed fixed-owner layout. Admitted profiles include inline
@@ -49,7 +49,7 @@ layout. The [guarded `1b6451543` DOM measurement](../../docs/evidence/dom-confor
 is a runtime DOM result, not a layout or frame-visibility certification.
 Exact-source rendering/platform and downstream checks remain pending.
 
-See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.12.md)
 and [0.8.11 migration guide](../../docs/MIGRATION-v0.8.11.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
@@ -196,7 +196,7 @@ fn lay_out(html: &str) -> Result<Fragment, RenderError> {
 
 - Line coverage CI floor: **99.75** (blocking). The older 99.86% report is historical;
   corrected-tool final coverage remains pending after the confirmed mapper false pass.
-  See the [coverage closeout status](../../docs/RELEASE-v0.8.11.md#coverage-closeout-status). Run locally with
+  See the [coverage closeout status](../../docs/RELEASE-v0.8.12.md#coverage-closeout-status). Run locally with
   `cargo tarpaulin --config crates/turbo-dom-layout/tarpaulin.toml`.
 - CI `layout` job:
   - clippy pedantic `-D warnings`: default, all shipped features, no default features;

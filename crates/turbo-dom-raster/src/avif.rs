@@ -267,62 +267,116 @@ pub(crate) mod yuv {
         }
     }
 
+    /// Quantize a normalized `0.0..=1.0` RGB-level sample to 8 bits. Chrome 158's
+    /// natural-pixel readback matches `round(v * 255)` on identity (GBR, 4:4:4) paths at
+    /// 10- and 12-bit depth byte for byte (turbo-dom#673): avifenc's 8-bit → `N`-bit
+    /// expansion plus libavif's final 8-bit quantization collapse to that one rounded
+    /// multiply, and the shape `(in_N + (1 << (N-9))) >> (N-8)` the libyuv depth-reduction
+    /// shift suggests overshoots by one level on values exactly straddling a rounding
+    /// boundary (e.g. a 12-bit sample `2056` from `avifenc -q 100 -d 12` on `128`:
+    /// `round(2056 * 255 / 4095) = 128`, `(2056 + 8) >> 4 = 129`).
+    fn reduce(v: f32) -> u8 {
+        (v * 255.0).round().clamp(0.0, 255.0) as u8
+    }
+
+    struct YuvParams {
+        luma_off: f32,
+        luma_range: f32,
+        chroma_range: f32,
+        mid: f32,
+        /// Full-range maximum sample at the source depth (`(1 << bits) - 1`), used to
+        /// normalize alpha against its own depth.
+        max: f32,
+    }
+
+    impl YuvParams {
+        fn new(bits: u32, full: bool) -> Self {
+            let max = f32::from(u16::try_from((1u32 << bits) - 1).unwrap_or(u16::MAX));
+            // Limited ("video") range is the 8-bit range shifted to the depth (H.273).
+            let depth_shift = (1u32 << (bits - 8)) as f32;
+            let (luma_off, luma_range, chroma_range) = if full {
+                (0.0, max, max)
+            } else {
+                (16.0 * depth_shift, 219.0 * depth_shift, 224.0 * depth_shift)
+            };
+            Self {
+                luma_off,
+                luma_range,
+                chroma_range,
+                mid: (1u32 << (bits - 1)) as f32,
+                max,
+            }
+        }
+    }
+
+    /// The YUV sample at `(x, y)`, with chroma nearest-neighbour upsampled.
+    fn sample(color: &Frame, x: usize, y: usize, mid: f32) -> (f32, f32, f32) {
+        let luma = f32::from(color.planes[0][y * color.width + x]);
+        let (cb, cr) = color.chroma.map_or((mid, mid), |(sx, sy)| {
+            let cw = (color.width + sx) >> sx;
+            let at = (y >> sy) * cw + (x >> sx);
+            (
+                f32::from(color.planes[1][at]),
+                f32::from(color.planes[2][at]),
+            )
+        });
+        (luma, cb, cr)
+    }
+
+    /// YUV → `0.0..=1.0` RGB (float). `None` is the identity (GBR) path; a planar frame
+    /// maps `(cr, y, cb)` straight through, a monochrome one is grey from luma.
+    fn rgb(
+        color: &Frame,
+        p: &YuvParams,
+        luma: f32,
+        cb: f32,
+        cr: f32,
+        weights: Option<(f32, f32)>,
+    ) -> (f32, f32, f32) {
+        let yn = (luma - p.luma_off) / p.luma_range;
+        let (u, v) = ((cb - p.mid) / p.chroma_range, (cr - p.mid) / p.chroma_range);
+        match weights {
+            None if color.chroma.is_some() => (
+                (cr - p.luma_off) / p.luma_range,
+                yn,
+                (cb - p.luma_off) / p.luma_range,
+            ),
+            None => (yn, yn, yn),
+            Some(_) if color.chroma.is_none() => (yn, yn, yn),
+            Some((kr, kb)) => {
+                let kg = 1.0 - kr - kb;
+                let r = yn + 2.0 * (1.0 - kr) * v;
+                let b = yn + 2.0 * (1.0 - kb) * u;
+                (r, (yn - kr * r - kb * b) / kg, b)
+            }
+        }
+    }
+
     /// Convert a decoded colour frame (plus an optional alpha frame of the same size) to
-    /// straight RGBA8 (nearest-neighbour chroma upsampling).
+    /// straight RGBA8 (nearest-neighbour chroma upsampling). 10- and 12-bit identity
+    /// (GBR, 4:4:4) pixels match Chrome 158's `<img>` natural data readback byte for byte
+    /// through [`reduce`]; the weighted-matrix paths keep YUV's float rounding, which
+    /// drifts by at most one level from Chrome's libyuv fixed-point conversion
+    /// (turbo-dom#673).
     pub(crate) fn to_rgba(
         color: &Frame,
         alpha: Option<&Frame>,
         matrix: u32,
         full: bool,
     ) -> Rgba8Image {
-        let max = ((1u32 << color.bits) - 1) as f32;
-        // Limited ("video") range is the 8-bit range shifted to the depth (H.273).
-        let shift = (1u32 << (color.bits - 8)) as f32;
-        let (luma_off, luma_range, chroma_range) = if full {
-            (0.0, max, max)
-        } else {
-            (16.0 * shift, 219.0 * shift, 224.0 * shift)
-        };
-        let mid = (1u32 << (color.bits - 1)) as f32;
+        let p = YuvParams::new(color.bits, full);
         let weights = weights(matrix);
-        let clamp = |v: f32| (v * 255.0).round().clamp(0.0, 255.0) as u8;
-        let alpha_max = alpha.map_or(1.0, |a| ((1u32 << a.bits) - 1) as f32);
+        let alpha_params = alpha.map(|a| (YuvParams::new(a.bits, true), a));
         let mut rgba = Vec::with_capacity(color.width * color.height * 4);
         for y in 0..color.height {
             for x in 0..color.width {
-                let luma = f32::from(color.planes[0][y * color.width + x]);
-                let (cb, cr) = color.chroma.map_or((mid, mid), |(sx, sy)| {
-                    let cw = (color.width + sx) >> sx;
-                    let at = (y >> sy) * cw + (x >> sx);
-                    (
-                        f32::from(color.planes[1][at]),
-                        f32::from(color.planes[2][at]),
-                    )
-                });
-                let yn = (luma - luma_off) / luma_range;
-                let (u, v) = ((cb - mid) / chroma_range, (cr - mid) / chroma_range);
-                let (r, g, b) = match weights {
-                    // Identity (H.273 equations 41-43): every plane is quantized like
-                    // luma, as libavif converts it.
-                    None if color.chroma.is_some() => (
-                        (cr - luma_off) / luma_range,
-                        yn,
-                        (cb - luma_off) / luma_range,
-                    ),
-                    None => (yn, yn, yn),
-                    Some(_) if color.chroma.is_none() => (yn, yn, yn),
-                    Some((kr, kb)) => {
-                        let kg = 1.0 - kr - kb;
-                        let r = yn + 2.0 * (1.0 - kr) * v;
-                        let b = yn + 2.0 * (1.0 - kb) * u;
-                        (r, (yn - kr * r - kb * b) / kg, b)
-                    }
-                };
-                let a = alpha.map_or(255, |a| {
+                let (luma, cb, cr) = sample(color, x, y, p.mid);
+                let (r, g, b) = rgb(color, &p, luma, cb, cr, weights);
+                let a = alpha_params.as_ref().map_or(255, |(ap, a)| {
                     let s = f32::from(a.planes[0][y * a.width + x]);
-                    clamp(s / alpha_max)
+                    reduce(s / ap.max)
                 });
-                rgba.extend_from_slice(&[clamp(r), clamp(g), clamp(b), a]);
+                rgba.extend_from_slice(&[reduce(r), reduce(g), reduce(b), a]);
             }
         }
         Rgba8Image {

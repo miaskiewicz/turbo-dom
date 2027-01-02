@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "dom-events-event-listener-not-fully-active-navigated.baseline",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-listener-not-fully-active-navigated.html",
+  "source": "dom/events/event-listener-not-fully-active-navigated.html",
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no iframe contentWindow/contentDocument realm; addSrcFrame + navigateFrame with cross-document event dispatch cannot be modelled (src/runtime/dom.mjs, stubs.mjs)."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no iframe contentWindow/contentDocument realm; addSrcFrame + navigateFrame with cross-document event dispatch cannot be modelled (src/runtime/dom.mjs, stubs.mjs)."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no iframe contentWindow/contentDocument realm; addSrcFrame + navigateFrame with cross-document event dispatch cannot be modelled (src/runtime/dom.mjs, stubs.mjs)."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: no iframe contentWindow/contentDocument realm; addSrcFrame + navigateFrame with cross-document event dispatch cannot be modelled (src/runtime/dom.mjs, stubs.mjs)."
+    },
+    "rust/browser-env/spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/3 subtests PASS. 3/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Targets in a document that its iframe has navigated away from",
+          "status": 1
+        },
+        {
+          "name": "Targets in a nested iframe whose parent document is no longer fully active",
+          "status": 1
+        },
+        {
+          "name": "Targets in a nested iframe whose parent iframe was removed",
+          "status": 1
+        }
+      ]
+    },
+    "rust/browser-env/chrome-158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/3 subtests PASS. 3/3 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Targets in a document that its iframe has navigated away from",
+          "status": 1
+        },
+        {
+          "name": "Targets in a nested iframe whose parent document is no longer fully active",
+          "status": 1
+        },
+        {
+          "name": "Targets in a nested iframe whose parent iframe was removed",
+          "status": 1
+        }
+      ]
+    }
+  },
+  "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",
+  "chrome158OracleRef": "dom-events-event-listener-not-fully-active-navigated.chrome.json"
+}

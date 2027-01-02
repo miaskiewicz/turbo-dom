@@ -1,0 +1,47 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/events/Event-dispatch-single-activation-behavior.html",
+  "slug": "dom-events-event-dispatch-single-activation-behavior",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "observer-tasks",
+  "mime": "text/html",
+  "xmlParserRequired": false,
+  "sourcePath": "dom/events/Event-dispatch-single-activation-behavior.html",
+  "sourceGitBlob": "f734893fadb308a0d98b940e535796b93938f9c1",
+  "sourceSha256": "e2344a2de2f5fe3bb2b01786326d7ebfe8bd9c9b5ff2f570facd425e0dfa818b",
+  "hostNeeds": [
+    "HTMLTemplateElement.content with form/input/button/a/area/details/label activation behaviors",
+    "User-agent click synthesis with activation behavior semantics",
+    "window.onhashchange firing when activation changes location.hash"
+  ],
+  "testAssertions": [
+    "For every (target, parent) activation pair, only `target` is activated when its click target is .click()ed"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/Event-dispatch-single-activation-behavior.html",
+      "resource": "wpt-resources/dom/events/Event-dispatch-single-activation-behavior.html",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

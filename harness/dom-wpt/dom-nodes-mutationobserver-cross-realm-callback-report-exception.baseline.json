@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "batch": 13,
+  "url": "/dom/nodes/MutationObserver-cross-realm-callback-report-exception.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    },
+    "rust-chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates three iframe realms and asserts that an exception thrown inside a MutationObserver callback whose Function belongs to frames[1] is reported to frames[1].onerror only. Deferred per PLAN (noRuntimeOrChromeCapture=true): the npm runtime has no multi-realm iframe isolation, and the rust runtime has no cross-realm MutationObserver dispatch.",
+      "subtests": []
+    }
+  }
+}

@@ -1,0 +1,37 @@
+[pre-commit] no src/test changes staged — skipping test gate
+[codex/0812-validation-674-r20 a2c7526ff] fix(layout): allocate qualified native flex rows in CSS units
+ 54 files changed, 7251 insertions(+), 45 deletions(-)
+ create mode 100644 crates/turbo-dom-layout/src/layout/flex_allocation.rs
+ create mode 100644 crates/turbo-dom-layout/src/layout/flex_allocation_state_tests.rs
+ create mode 100644 crates/turbo-dom-layout/src/live/flex_css64_native_tests.rs
+ create mode 100644 crates/turbo-dom-layout/src/live/flex_witness.rs
+ create mode 100644 crates/turbo-dom-taffy/Cargo.toml.ready
+ create mode 100644 crates/turbo-dom-taffy/README.md
+ create mode 100644 crates/turbo-dom-taffy/patches/css-unit-flex.patch
+ create mode 100644 crates/turbo-dom-taffy/patches/public-unit-pipeline.patch
+ create mode 100644 crates/turbo-dom-taffy/pins.json
+ create mode 100644 crates/turbo-dom-taffy/scripts/generate.py
+ create mode 100644 crates/turbo-dom-taffy/scripts/test_generate.py
+ create mode 100644 crates/turbo-dom-taffy/scripts/test_verify_package.py
+ create mode 100644 crates/turbo-dom-taffy/scripts/verify-package.py
+ create mode 100644 crates/turbo-dom-taffy/tests/consumer.rs
+ create mode 100644 crates/turbo-dom-taffy/tests/unit-inventory.json
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/BUILD.json.gz
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/FILTERS.json.gz
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/FINAL-PRODUCTION-BYTE-JOIN.json
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/INDEX.json
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/KERNEL-COVERAGE-REMAINDER.json
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/KERNEL-INVARIANTS.md
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/OLD225-BYTE-JOIN.json
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/README.md
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/RECEIPT-INVARIANTS.md
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/SOURCE-INVARIANTS.md
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/UNIT-BINARY.json.gz
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/UNIT-RUNS.json.gz
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/changed.json.gz
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/clippy-final.json
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/package-python-final.log
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/python.log
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/unit.json.gz
+ create mode 100644 docs/evidence/dom-conformance-v0.8.12/batch10-674/native-css64/unit.lcov.gz
+ create mode 100644 scripts/test_taffy_integration.py

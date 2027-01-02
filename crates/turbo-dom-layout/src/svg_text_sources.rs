@@ -48,12 +48,36 @@ pub struct SvgTextSimpleCharacter {
     pub extent_height: f64,
 }
 
+/// One certified `<tspan>` nested under a simple `<text>` run (turbo-dom#667).
+///
+/// Start and end character indices are half-open positions into the enclosing
+/// [`SvgTextSimpleGeometry::characters`]; `bbox` is the tspan's own getBBox,
+/// computed from just the characters it covers at shape time.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SvgTextSimpleTspan {
+    pub source: SourceId,
+    pub start_character: usize,
+    pub end_character: usize,
+    pub bbox: [f64; 4],
+}
+
 /// Geometry for a simple run, before any ancestor transformation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SvgTextSimpleGeometry {
     pub length: f64,
     pub bbox: [f64; 4],
     pub characters: Vec<SvgTextSimpleCharacter>,
+    /// Admitted `<tspan>` children of the certified `<text>` (turbo-dom#667).
+    /// Plain-text `<text>` runs leave this empty.
+    pub tspans: Vec<SvgTextSimpleTspan>,
+    /// The `transform` attribute of the certified `<text>`, as a 2D affine
+    /// `[a b c d e f]` matrix — `None` when no `transform` attribute is set
+    /// (turbo-dom#667 batch 5). Chrome 158 returns the untransformed local
+    /// `getBBox` / `getStartPositionOfChar` / `getComputedTextLength`, so
+    /// `length`, `bbox`, `characters` and `tspans` stay in the pre-transform
+    /// local coordinate system; consumers that want screen coordinates
+    /// (`getBoundingClientRect`, `getCTM`) apply this matrix.
+    pub transform: Option<[f64; 6]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -205,6 +229,8 @@ impl SvgTextSourceMap {
                 length: ((cursor - origin) * 64.0).ceil() / 64.0,
                 bbox,
                 characters,
+                tspans: Vec::new(),
+                transform: None,
             },
             hit_ends,
         )))

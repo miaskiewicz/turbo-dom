@@ -26,6 +26,14 @@ mod capture_resources;
 pub use capture_resources::{capture_resources, CaptureResources, ImageMetadata};
 mod border_pixels;
 mod canvas_image_data;
+mod canvas_image_smoothing;
+/// Straight-alpha ↔ premultiplied-alpha byte round-trip for the canvas
+/// backing (Skia's `SkMulDiv255Round` and Chrome's single-precision
+/// `U8_FROM_FLOAT` unpremultiply), pinned byte-exact against Chrome 158's
+/// `putImageData` / `getImageData` boundary (turbo-dom#672). Pure helpers
+/// only; the op-replay path in `paint_canvas` keeps its own copies while
+/// that file is contested.
+pub mod canvas_imagedata;
 mod canvas_ops;
 mod capture_geometry;
 #[cfg(test)]
@@ -43,6 +51,24 @@ pub use retained::{
 mod jxl;
 mod masks;
 mod paint_canvas;
+/// Pure `composite(src, dst, op)` admitting the 26 canvas-spec values of
+/// `ctx.globalCompositeOperation` (plus the CSS-only `plus-lighter`)
+/// byte-exact with Chrome 158's Skia composite path (turbo-dom#672).
+/// Operates only on straight-alpha [`Rgba8`](skia_lowp::Rgba8) values —
+/// no integration into the canvas op-log replay yet; `paint_canvas.rs`
+/// still has concurrent #672 edits.
+pub mod paint_canvas_composite;
+mod skia_lowp;
+
+/// A test-and-diagnostic-only re-export of the Skia `lowp` port so the
+/// `skia_lowp_diffs` integration test (`tests/skia_lowp_diffs.rs`) can
+/// probe the byte-level residual without widening the crate's public
+/// API. Nothing in production uses this; `paint_canvas.rs` still goes
+/// through wave-4's pure-`f32` path.
+#[doc(hidden)]
+pub mod skia_lowp_for_internal_probes {
+    pub use crate::skia_lowp::*;
+}
 #[cfg(all(target_os = "macos", feature = "coretext"))]
 mod paint_canvas_coretext;
 #[cfg(feature = "gpu-metal")]
@@ -101,6 +127,15 @@ mod style_extract;
 mod tile_cell;
 #[cfg(test)]
 mod vertical_upright_tests;
+
+#[cfg(test)]
+mod fixed_static_origin_tests;
+
+#[cfg(test)]
+mod vertical_position_wpt_tests;
+
+#[cfg(test)]
+mod flex_basis_wpt_tests;
 #[cfg(feature = "gpu-metal")]
 mod webgl;
 
@@ -182,6 +217,31 @@ pub fn canvas_ops_rgba_with_fonts(
     }
     let ops = canvas_ops::parse_ops(ops_json)?;
     paint_canvas::replay_rgba(w, h, &ops, fonts)
+}
+
+pub use paint_canvas::{
+    canvas_conic_gradient_rgba, canvas_conic_gradient_rgba_with, canvas_filter_chain,
+    conic_gradient_sample, parse_canvas_filter_chain, CanvasConicGradient, CanvasFilter,
+    Rgba8Buffer,
+};
+/// Replay the `drawImage` smoothing-quality slice ([`canvas_image_smoothing`]) into
+/// straight-alpha RGBA8 (top-left origin, tightly packed), the byte layout
+/// `getImageData` returns. Scoped to the integer 4x downsample onto a transparent
+/// canvas (turbo-dom#672 wave 4); every other shape returns `Err`. The caller
+/// routes `drawImage` here when it detects `imageSmoothingEnabled = true` and a
+/// `low`/`medium`/`high` quality; see the module doc for the admission rules.
+pub fn canvas_ops_rgba_draw_image(
+    width: u32,
+    height: u32,
+    ops_json: &str,
+) -> Result<Vec<u8>, String> {
+    let (w, h) = (width.max(1), height.max(1));
+    if canvas_too_large(w, h) {
+        return Err(format!(
+            "canvas {w}x{h} exceeds Chrome's maximum canvas area"
+        ));
+    }
+    canvas_image_smoothing::canvas_ops_rgba_draw_image(w, h, ops_json)
 }
 /// Chrome's maximum canvas area (268,435,456 pixels: 16384 x 16384, 32768 x 8192). A larger
 /// canvas is blank in Chrome (`toDataURL()` is `data:,`); replaying it would allocate
@@ -711,7 +771,7 @@ fn lay_out_with_shadow_layers(
     Fragment,
     shadow_layers::ShadowLayers,
     shadow_layers::PolygonStyles,
-    bool,
+    shadow_layers::PaintAdmission,
 ) {
     #[cfg(test)]
     LAYOUT_PASSES.with(|passes| passes.set(passes.get() + 1));
@@ -741,7 +801,7 @@ fn lay_out_with_shadow_layers(
     // script to set onto the matching styled boxes (miaskiewicz/turbo-dom#371).
     let mut layers = shadow_layers::SourceLayers::new();
     let mut polygon_sources = shadow_layers::SourcePolygons::new();
-    let mut unsupported_paths = false;
+    let mut admission = shadow_layers::PaintAdmission::default();
     let (galley, sources) = with_author_css(tree, screenshot_options, |tree| {
         turbo_dom_layout::with_media_environment(screenshot_options.media, || {
             turbo_dom_layout::with_fractional_css_geometry(|| {
@@ -760,7 +820,7 @@ fn lay_out_with_shadow_layers(
                         shadow_layers::collect_polygons(
                             styled,
                             &mut polygon_sources,
-                            &mut unsupported_paths,
+                            &mut admission,
                         );
                         !layers.is_empty() || !polygon_sources.is_empty()
                     },
@@ -779,8 +839,8 @@ fn lay_out_with_shadow_layers(
         .values()
         .filter(|style| style.has_approximate_arc())
         .count();
-    unsupported_paths |= source_arcs != mapped_arcs;
-    (galley, layers, polygons, unsupported_paths)
+    admission.unavailable_vector_clips |= source_arcs != mapped_arcs;
+    (galley, layers, polygons, admission)
 }
 
 fn with_author_css<T>(tree: &Tree, options: &ScreenshotOptions, f: impl FnOnce(&Tree) -> T) -> T {
@@ -848,3 +908,6 @@ mod canvas_area_tests {
         assert_eq!(canvas_ops_rgba(2, 1, "[]").unwrap().len(), 8);
     }
 }
+
+#[cfg(test)]
+mod transform_paint_admission_tests;

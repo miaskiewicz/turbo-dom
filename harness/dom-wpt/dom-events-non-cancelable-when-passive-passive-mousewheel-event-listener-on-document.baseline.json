@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "batch": 29,
+  "url": "/dom/events/non-cancelable-when-passive/passive-mousewheel-event-listener-on-document.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Requires a real wpt serve harness driving Chrome via testdriver.js — synthesising passive / non-passive touchstart or mousewheel input, scrolling or touching the target, and reading `event.cancelable` on the dispatched touch / wheel event. No turbo-dom lane (npm JS runtime, rtdom, wasm, Chrome 158 oracle run) wires testdriver-vendor.js today and none dispatches trusted touch or wheel input, so the whole URL is deferred per PLAN.noRuntimeOrChromeCapture=true.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "passive mousewheel event listener on document",
+          "status": 1
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "passive mousewheel event listener on document",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-event-listener-not-fully-active-callback",
+  "url": "/dom/events/event-listener-not-fully-active-callback.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:45:35.058732Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL / UNSUPPORTED_PENDING_WPTSERVE are plan-mandated outcomes until positive host controls / wptserve bindings land."
+  },
+  "sourceSha256": "1b674ebf527698e75685532619cddd15a6b6eff3b1480aa13a5d966b54451af5",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "No distinct iframe Window global; callback's global is host, which stays fully active after iframe removal."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "note": "Same fully-active-lifecycle gap as the adopted-node case.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Function callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "handleEvent() callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "Event handler attribute set to a function from a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Listener added from a removed iframe, with a fully active target and callback",
+          "status": 0
+        }
+      ]
+    },
+    "rust-chrome-158": {
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 1/4 subtests PASS. 3/4 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Function callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "handleEvent() callback from a removed iframe, with a fully active target",
+          "status": 1
+        },
+        {
+          "name": "Event handler attribute set to a function from a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Listener added from a removed iframe, with a fully active target and callback",
+          "status": 0
+        }
+      ]
+    }
+  }
+}

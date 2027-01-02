@@ -1,0 +1,90 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.selection.v1",
+  "url": "/dom/idlharness.sharedworker.any.worker.html",
+  "slug": "dom-idlharness-sharedworker-any-worker",
+  "wave": 4,
+  "batch": 41,
+  "lanePilot": false,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "primaryLane": "node/worker-threads",
+  "mime": "text/html",
+  "wptGeneratedVariant": {
+    "base": "dom/idlharness.any.js",
+    "variant": "idlharness.any.worker.html",
+    "generator": "wpt serve .any.js -> .any.worker.html wrapper + .any.worker.js dedicated worker"
+  },
+  "sourcePath": "dom/idlharness.any.js",
+  "sourceGitBlob": "26da3ab3bf94d59a6e1fd9b7c4131b63c7c3bf30",
+  "sourceSha256": "49d36e1e368c9db77e5edaa9360662f544572409bf35c586f9d8e7e1db29eb0f",
+  "hostNeeds": [
+    "ES2022 worker global with native EventTarget / AbortController / AbortSignal",
+    "self + GLOBAL.isWorker() === true (Worker-realm META:global)",
+    "importScripts of /resources/WebIDLParser.js and /resources/idlharness.js",
+    "fetchable /interfaces/dom.idl and /interfaces/html.idl"
+  ],
+  "testAssertions": [
+    "idl_test(['dom'], ['html']) runs against a Worker realm and all 220 generated IDL rows PASS on Chrome 158"
+  ],
+  "resources": [
+    {
+      "literal": "dom/idlharness.any.js",
+      "resource": "wpt-resources/dom/idlharness.any.js",
+      "resourceKind": "test source bytes",
+      "gitBlob": "26da3ab3bf94d59a6e1fd9b7c4131b63c7c3bf30",
+      "sha256": "49d36e1e368c9db77e5edaa9360662f544572409bf35c586f9d8e7e1db29eb0f"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "literal": "/resources/WebIDLParser.js",
+      "resource": "wpt-resources/resources/webidl2/lib/webidl2.js",
+      "resourceKind": "WebIDL parser (wpt serves /resources/WebIDLParser.js from resources/webidl2/lib/webidl2.js)",
+      "gitBlob": "bae0b2047595d0742f58384f01a6af5f69c3519e",
+      "sha256": "954444f6daf0f8068d2fce513eac8e6a5d53189a910b9a5675e8d8e8a2808070"
+    },
+    {
+      "literal": "/resources/idlharness.js",
+      "resource": "wpt-resources/resources/idlharness.js",
+      "resourceKind": "idlharness driver",
+      "gitBlob": "4b7ee18b75d65438b19d3ed00de6465957522b3e",
+      "sha256": "29873db7651714ba1cac71f181380e84b474622f7e8358cd22c22db4b32c6519"
+    },
+    {
+      "literal": "/interfaces/dom.idl",
+      "resource": "wpt-resources/interfaces/dom.idl",
+      "resourceKind": "DOM IDL definitions",
+      "gitBlob": "198be09917d97f7434422fae2f7429f6aa49aa64",
+      "sha256": "9301a216367ddeb88d8503886a1ab9d6082128c1b24b2f0056bdb7ecc4d15ac2"
+    },
+    {
+      "literal": "/interfaces/html.idl",
+      "resource": "wpt-resources/interfaces/html.idl",
+      "resourceKind": "HTML IDL definitions",
+      "gitBlob": "fa2daa3b778e321e97e49b1e145a44ab3e13f087",
+      "sha256": "0f2ddf1344362e95e069f9e118d6f4d10917f7ba9b23619616c1f62b3e18683c"
+    }
+  ],
+  "lanes": [
+    "node/worker-threads",
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ],
+  "notes": "PLAN labels this a SharedWorker variant of dom/idlharness.any.js. WPT's manifest only ships the Dedicated Worker variant file; the probe serves the labelled URL by loading the same pinned `dom/idlharness.any.js` bytes in a Dedicated Worker, matching what the worker-lane shim can execute."
+}

@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 23,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/observable/tentative/observable-constructor.any.html",
+  "source": "dom/observable/tentative/observable-constructor.any.js",
+  "sourceGitBlob": "a080e0201c4f1d31b0cdbd62f7d3e220ed5308ca",
+  "sourceSha256": "066bc2296f2dc17a9affb24f7f3e56dde7d139d1cdbb379fac8c6f11e514ea42",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/observable/tentative/observable-constructor.any.js",
+  "hostGroups": [
+    "observable-provider",
+    "observer-tasks"
+  ],
+  "prerequisites": [
+    "Covers the Observable constructor contract, subscriber callback, teardown and error-handler call order; needs the Observable interface and real microtask/task ordering with setup({allow_uncaught_exception: true}). .any.html is a WPT wpt-serve wrapper generated from the .any.js source."
+  ],
+  "resources": [
+    {
+      "path": "dom/observable/tentative/observable-constructor.any.js",
+      "gitBlob": "a080e0201c4f1d31b0cdbd62f7d3e220ed5308ca",
+      "sha256": "066bc2296f2dc17a9affb24f7f3e56dde7d139d1cdbb379fac8c6f11e514ea42"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

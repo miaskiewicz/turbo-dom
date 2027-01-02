@@ -1,0 +1,16 @@
+{
+  "slug": "dom-events-non-cancelable-when-passive-non-passive-touchmove-event-listener-on-root",
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-root.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "sourceSha256": "96dda84c3d8cd580b26abe74abbc1d70dcdff53a7aa3ca988e2d75c4aab0250d",
+  "sourceGitBlob": "c41ab72bd8c645b12525f2fe9391a0baab0ae228",
+  "resources": {
+    "harness/dom-wpt/wpt-resources/dom/events/non-cancelable-when-passive/non-passive-touchmove-event-listener-on-root.html": "c41ab72bd8c645b12525f2fe9391a0baab0ae228",
+    "harness/dom-wpt/wpt-resources/resources/testharness.js": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+    "harness/dom-wpt/wpt-resources/resources/testharnessreport.js": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+    "harness/dom-wpt/wpt-resources/dom/events/non-cancelable-when-passive/resources/wait-for.js": "0bf3e558342fd60e1bbd2cf85b3bcf7c5db6f4e1",
+    "harness/dom-wpt/wpt-resources/dom/events/non-cancelable-when-passive/resources/touching.js": "620d26804bf8c74662d4299eccfbbb409949c212"
+  },
+  "batch": 28,
+  "sharedCombinedControl": "harness/dom-wpt/dom-wpt-batch-28.chrome158.json"
+}

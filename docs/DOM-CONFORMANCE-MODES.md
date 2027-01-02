@@ -230,6 +230,65 @@ is inactive. See [the recorded control](dom-conformance/screen-orientation-unloc
 from the standard's unconditional dirty/reset steps. See [the recorded control](dom-conformance/option-selected-noop.md).
 
 [`text-decoder-fatal-reset`](dom-conformance/text-decoder-fatal-reset.md)
-applies to the native window and worker decoders. Spec mode resets the
-decoder and BOM check after a fatal error. Chrome 158 retains stream state
-when the failed call requested streaming. npm keeps the host decoder.
+applies to native window/worker and npm native/WASM decoders. Spec mode resets
+the decoder and BOM check after a fatal error. Chrome158 retains stream state
+when the failed call requested streaming.
+
+`window-named-frame-order` selects duplicate child Window lookup order after
+reordering iframe containers. Strict native lookup uses DOM tree order; pinned
+Chrome mode preserves the measured navigable order. See the
+[direct frame control](dom-conformance/window-named-frame-order.md).
+This does not claim the npm host has the full native target-name matrix.
+
+`text-decoder-shared-input` independently selects fixed shared input: strict
+mode follows AllowSharedBufferSource, while pinned isolated Chrome158 rejects
+shared buffers and their views. Both modes reject resizable/growable backing
+before reading options and treat detached fixed buffers as empty. See the
+[exact input control](dom-conformance/text-decoder-shared-input.md).
+
+### Live editability in v0.8.12
+
+The native getter records `designmode-editable-false`. Chrome158 treats a false
+HTML descendant as editable when its document has designMode enabled; strict
+DOM mode retains the linked editable-node rule and returns false. The root HTML
+element remains an editing host in strict mode. The [direct control and scope](evidence/dom-conformance-v0.8.12/editable-designmode/README.md)
+cover live attributes, ownership/root changes and designMode transitions.
+This is a native editing decision; it does not claim complete npm editing APIs.
+The additional [focus/editing WPT suite](../harness/dom-wpt/suites/focus-editing/README.md)
+runs npm and Rust in both explicit modes, with a separate pinned Chrome control.
+Its two HTML files are counted separately from the DOM-only WPT inventory.
+
+### Range value spelling in v0.8.12
+
+`range-value-serialization` selects npm range value spelling after the exact
+step-grid decision. Strict mode preserves an already valid in-range value;
+Chrome158 uses the independently measured bounded decimal spelling. Integer
+coefficients and fractional coefficients follow distinct rules. Ordinary
+number inputs and general JS numeric formatting stay unchanged. See the
+[direct control and scope](dom-conformance/range-value-serialization.md).
+The shared native profile table recognizes this fact; this batch does not
+claim a new native range serializer. Additional HTML/Selection WPT counts
+remain separate from the DOM-only inventory.
+
+Candidate `tokenlist-native-mutation-quirks` uses a separate private npm fact.
+Its `readonly-tokenlist-mutations` control is
+`harness/dom-wpt/oracles/tokenlist-index-0812-chrome158-v3.json`.
+Pinned Chrome returns true for quiet Reflect indexed writes/definitions, while
+strict writes and Object.defineProperty throw. Web IDL rejects readonly Reflect
+mutations. Qualified native interceptors support that distinction; the portable
+Proxy fallback remains explicitly unsupported for Chrome's native invariant
+quirk. See the batch7 evidence; no completed issue or portable pass is claimed.
+
+`xml-doctype-id-quotes` keeps Chrome158 raw double-quoted XML doctype IDs while
+strict mode uses apostrophe delimiters for IDs containing double quotes, per the
+current DOM-Parsing algorithm. It follows the real owner document after adoption.
+Both preserve IDs and the existing HTML bare-doctype path; neither promises
+well-formed output for arbitrary invalid ID contents. See
+[the explicit control and scope](dom-conformance/xml-doctype-id-quotes.md).
+
+HTMLCollection own-key enumeration has a distinct
+[`htmlcollection-own-key-enumeration`](dom-conformance/htmlcollection-own-key-enumeration.md)
+decision. Chrome mode follows measured ordinary-string/symbol-before-name
+order and prototype-hidden enumeration. JS spec keeps Web IDL order. Native
+spec expando order and the portable quiet-versus-throwing mutation gap remain
+explicit limitations; this is not full backend parity.

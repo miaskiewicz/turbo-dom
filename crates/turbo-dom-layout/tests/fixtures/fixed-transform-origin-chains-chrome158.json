@@ -1,0 +1,215 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    400,
+    400
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "94f9dd6cea6631c2d6967890bd6f657d0d0e8d57c0c2b698de3d7c132264086a",
+  "cases": [
+    {
+      "id": "rotate-origin-top-left",
+      "owner": "transform:rotate(45deg);transform-origin:left top",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        31.514719009399414,
+        38.48528289794922,
+        21.21320152282715,
+        21.21320343017578
+      ]
+    },
+    {
+      "id": "rotate-origin-center-keyword",
+      "owner": "transform:rotate(45deg);transform-origin:center center",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        74.44364929199219,
+        14.845670700073242,
+        21.21320343017578,
+        21.213205337524414
+      ]
+    },
+    {
+      "id": "rotate-origin-bottom-right",
+      "owner": "transform:rotate(45deg);transform-origin:right bottom",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        117.3725814819336,
+        -8.793939590454102,
+        21.21320343017578,
+        21.21320343017578
+      ]
+    },
+    {
+      "id": "rotate-origin-percentages",
+      "owner": "transform:rotate(30deg);transform-origin:30% 70%",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        67.849365234375,
+        31.064754486083984,
+        22.320510864257812,
+        18.660255432128906
+      ]
+    },
+    {
+      "id": "rotate-origin-lengths-px",
+      "owner": "transform:rotate(60deg);transform-origin:20px 10px",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        46.43782043457031,
+        25.509618759155273,
+        18.660255432128906,
+        22.32050895690918
+      ]
+    },
+    {
+      "id": "scale-origin-calc",
+      "owner": "transform:scale(2);transform-origin:calc(50% - 10px) calc(50% + 5px)",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        10,
+        -1,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "scale-nonuniform-origin-center",
+      "owner": "transform:scale(1.5,2);transform-origin:center center",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        22.5,
+        4,
+        30,
+        20
+      ]
+    },
+    {
+      "id": "translate-origin-center",
+      "owner": "transform:translate(10px,20px);transform-origin:center center",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "id": "chain-translate-then-rotate",
+      "owner": "transform:translate(10px,20px) rotate(30deg);transform-origin:left top",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        45.83012771606445,
+        58.56217956542969,
+        22.320507049560547,
+        18.660255432128906
+      ]
+    },
+    {
+      "id": "chain-rotate-then-scale",
+      "owner": "transform:rotate(30deg) scale(2);transform-origin:center center",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        35.05771255493164,
+        -32.157676696777344,
+        44.64101791381836,
+        37.32050704956055
+      ]
+    },
+    {
+      "id": "chain-triple-tx-rot-scale",
+      "owner": "transform:translate(5px,5px) rotate(15deg) scale(1.5);transform-origin:50% 50%",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        38.72926330566406,
+        9.716385841369629,
+        32.86006164550781,
+        22.253459930419922
+      ]
+    },
+    {
+      "id": "origin-left-with-length",
+      "owner": "transform:rotate(20deg);transform-origin:left 50px",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        55.98512649536133,
+        41.30331802368164,
+        22.214054107666016,
+        16.237327575683594
+      ]
+    },
+    {
+      "id": "origin-top-with-length",
+      "owner": "transform:rotate(20deg);transform-origin:20px top",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        40.090267181396484,
+        31.447546005249023,
+        22.214054107666016,
+        16.237329483032227
+      ]
+    },
+    {
+      "id": "origin-negative-px",
+      "owner": "transform:rotate(25deg);transform-origin:-10px -5px",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        34.29701614379883,
+        42.2149658203125,
+        22.352336883544922,
+        17.515445709228516
+      ]
+    },
+    {
+      "id": "origin-3d-explicit-zero-z",
+      "owner": "transform:rotate(30deg);transform-origin:50% 50% 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        62.52885818481445,
+        18.921161651611328,
+        22.320507049560547,
+        18.660255432128906
+      ]
+    },
+    {
+      "id": "origin-3d-nonzero-z-rejected",
+      "owner": "transform:rotate(30deg);transform-origin:50% 50% 10px",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        62.52885818481445,
+        18.921161651611328,
+        22.320507049560547,
+        18.660255432128906
+      ]
+    },
+    {
+      "id": "matrix-fn-origin-topleft",
+      "owner": "transform:matrix(1,0,0.5,1,0,0);transform-origin:0 0",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        48.5,
+        37,
+        25,
+        10
+      ]
+    },
+    {
+      "id": "skew-origin-center-keyword",
+      "owner": "transform:skew(10deg,5deg);transform-origin:center center",
+      "leaf": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "rect": [
+        39.181209564208984,
+        33.063011169433594,
+        21.76327133178711,
+        11.749771118164062
+      ]
+    }
+  ]
+}

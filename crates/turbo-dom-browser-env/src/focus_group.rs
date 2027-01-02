@@ -479,12 +479,12 @@ fn commit_focus<'s>(
     let previous_frame = previous
         .is_some_and(|previous| document_stream::focus_child_document(scope, previous).is_some());
     if !previous_frame {
-        ACTIVE.with(|active| *active.borrow_mut() = None);
+        set_active(None);
     }
     let sequence = focus_changed();
     let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
     if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
-        ACTIVE.with(|active| *active.borrow_mut() = None);
+        set_active(None);
     }
     if let Some(p) = previous {
         focus_event(scope, p, "blur", Some(node));
@@ -510,7 +510,7 @@ fn commit_focus<'s>(
     }
     let handle = handle_of(scope, node)
         .filter(|&handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))?;
-    ACTIVE.with(|active| *active.borrow_mut() = Some(handle));
+    set_active(Some(handle));
     focus_event(scope, node, "focus", previous);
     if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
         focus_event(scope, node, "focusin", previous);

@@ -203,7 +203,13 @@ fn fullscreen_top() -> Option<Handle> {
 }
 
 /// Report the fullscreen stack to the tree, where the selector engine matches
-/// `:fullscreen` and `:-webkit-full-screen-ancestor` (miaskiewicz/turbo-dom#58).
+/// `:fullscreen` and `:-webkit-full-screen-ancestor` (miaskiewicz/turbo-dom#58),
+/// and mirror the topmost entry into rtdom's fullscreen top-layer chronology
+/// (miaskiewicz/turbo-dom#670). The top-layer entry is Chrome's document-level
+/// `fullscreenElement`: strictly zero or one. A nested fullscreen (an iframe
+/// chain) is modeled as a REPLACEMENT in the top-layer slot — the earlier
+/// element's sequence is dropped and the new one gets a strictly greater one,
+/// so chronology is still provable.
 fn sync_fullscreen_tree() {
     DOM.with(|dom| {
         if let Some(dom) = dom.borrow_mut().as_mut() {
@@ -214,6 +220,15 @@ fn sync_fullscreen_tree() {
                 .map(|entry| entry.node)
                 .collect();
             dom.tree.set_fullscreen_stack(&nodes);
+            match nodes.last().copied() {
+                Some(top) if !dom.tree.is_fullscreen_top_layer_element(top) => {
+                    dom.tree.enter_fullscreen_top_layer(top);
+                }
+                None => {
+                    dom.tree.exit_fullscreen_top_layer();
+                }
+                _ => {}
+            }
             dom.reconcile_top_layer();
         }
     });
@@ -376,7 +391,16 @@ pub(super) fn attribute_changed(scope: &mut v8::PinScope, handle: Handle, name: 
         return;
     };
     let queued = state(|state| {
-        let old = state.details.insert(handle, open).unwrap_or(open);
+        // A details that was observed in another DomScope (e.g. a clone made
+        // under the template contents' inert document, then adopted into
+        // the main document) is unseen in the current state. The initial
+        // observed state is the opposite of the new attribute state: if
+        // `open` just became true, the details was closed before; vice
+        // versa. This matches Chrome's "queue a toggle when the attribute
+        // crosses from the opposite state the first time" behavior
+        // (turbo-dom#131, and the activation-behavior WPT's cloned-template
+        // details).
+        let old = state.details.insert(handle, open).unwrap_or(!open);
         if old == open {
             return None;
         }

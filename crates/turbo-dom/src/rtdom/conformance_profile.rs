@@ -48,6 +48,10 @@ pub enum DomDecision {
     CanvasTrackResize,
     TouchContactBatch,
     TextDecoderFatalReset,
+    TextDecoderSharedInput,
+    DesignModeEditableFalse,
+    WindowNamedFrameOrder,
+    RangeValueSerialization,
 }
 impl DomDecision {
     pub const ALL: &'static [Self] = &[
@@ -89,6 +93,10 @@ impl DomDecision {
         Self::CanvasTrackResize,
         Self::TouchContactBatch,
         Self::TextDecoderFatalReset,
+        Self::TextDecoderSharedInput,
+        Self::DesignModeEditableFalse,
+        Self::WindowNamedFrameOrder,
+        Self::RangeValueSerialization,
     ];
     #[must_use]
     pub fn key(self) -> &'static str {
@@ -131,6 +139,10 @@ impl DomDecision {
             Self::CanvasTrackResize => "canvas-track-resize",
             Self::TouchContactBatch => "touch-contact-batch",
             Self::TextDecoderFatalReset => "text-decoder-fatal-reset",
+            Self::TextDecoderSharedInput => "text-decoder-shared-input",
+            Self::DesignModeEditableFalse => "designmode-editable-false",
+            Self::WindowNamedFrameOrder => "window-named-frame-order",
+            Self::RangeValueSerialization => "range-value-serialization",
         }
     }
     #[must_use]
@@ -174,6 +186,10 @@ impl DomDecision {
             "canvas-track-resize" => Some(Self::CanvasTrackResize),
             "touch-contact-batch" => Some(Self::TouchContactBatch),
             "text-decoder-fatal-reset" => Some(Self::TextDecoderFatalReset),
+            "text-decoder-shared-input" => Some(Self::TextDecoderSharedInput),
+            "designmode-editable-false" => Some(Self::DesignModeEditableFalse),
+            "window-named-frame-order" => Some(Self::WindowNamedFrameOrder),
+            "range-value-serialization" => Some(Self::RangeValueSerialization),
             _ => None,
         }
     }

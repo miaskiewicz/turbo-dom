@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "batch": 13,
+  "url": "/dom/nodes/Node-cloneNode-external-stylesheet-no-bc.sub.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/spec); 1/1 subtests PASS",
+      "subtests": [
+        "cloneNode on a stylesheet link in a browsing-context-less document"
+      ]
+    },
+    "npm-native-chrome-158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (npm/native/chrome-158); 1/1 subtests PASS",
+      "subtests": [
+        "cloneNode on a stylesheet link in a browsing-context-less document"
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Creates a browsing-context-less document via document.implementation.createHTMLDocument, injects an absolute-URL external stylesheet link, and calls cloneNode(true). The .sub.html .sub substitution is served by wpt serve. Deferred per PLAN (noRuntimeOrChromeCapture=true) until document.implementation.createHTMLDocument + stylesheet reference cloning on a BC-less document are supported.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "__inline_eval__",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1019 @@
+{
+  "schema": 1,
+  "slug": "dom-events-body-frameset-event-handlers",
+  "url": "/dom/events/Body-FrameSet-Event-Handlers.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "generated": {
+    "node": "v26.11.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "gitHead": "8c05aa67b4300c16a13306031c077d31ddf4325a",
+    "runnerSha256": "e1c8f232d6efd8d5d13c73b4b76f8b1df5a1f041be659ed31c2fb9adc2b69973"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "native",
+      "conformance": "spec",
+      "rows": [
+        {
+          "name": "Set HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        }
+      ]
+    },
+    "npm/native/chrome": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "native",
+      "conformance": "chrome",
+      "rows": [
+        {
+          "name": "Set HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        }
+      ]
+    },
+    "npm/wasm/spec": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "wasm",
+      "conformance": "spec",
+      "rows": [
+        {
+          "name": "Set HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        }
+      ]
+    },
+    "npm/wasm/chrome": {
+      "outcome": "complete",
+      "reason": null,
+      "completeStatus": 0,
+      "parserKind": "wasm",
+      "conformance": "chrome",
+      "rows": [
+        {
+          "name": "Set HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onblur",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onblur",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onblur to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onerror",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onerror",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onerror to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onfocus",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onfocus",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onfocus to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onload",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onload",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onload to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onscroll",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onscroll",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onscroll to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLBodyElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLBodyElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLBodyElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Set HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Enumerate HTMLFrameSetElement.onresize",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "Reflect HTMLFrameSetElement.onresize",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        },
+        {
+          "name": "Forward HTMLFrameSetElement.onresize to Window",
+          "status": 1,
+          "message": "assert_equals: Convert to function expected \"function\" but got \"object\""
+        }
+      ]
+    },
+    "rust/browser-env/Spec": {
+      "status": "FAIL",
+      "reason": "24/48 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 24 FAIL. 24/48 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "24/48 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 24 FAIL."
+    }
+  }
+}

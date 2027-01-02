@@ -1,0 +1,51 @@
+{
+  "url": "/dom/events/scrolling/scroll-event-not-fired-on-ancestor-style-change.html",
+  "slug": "dom-events-scrolling-scroll-event-not-fired-on-ancestor-style-change",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/no-window-named-access",
+      "hostGapExplanation": "The npm runtime does not expose id-named-globals on window (the WHATWG 'named access on the window object' rule that makes a bare `scroller` resolve to `document.getElementById('scroller')`). The fixture's inline script uses `scroller.scrollTop = 50` as an implicit global; the npm runtime raises ReferenceError. The scroll-event dispatch itself works on the npm lane (see dom-events-scrolling-scroll-event-fired-to-element native-spec PASS); only the window.<id> binding is missing.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Setting and removing 'overflow' on an ancestor fires no scroll event.",
+          "status": 1
+        }
+      ]
+    },
+    "native-chrome158": {
+      "verdict": "FAIL",
+      "hostGap": "host-gap/no-window-named-access",
+      "hostGapExplanation": "Same window.<id> gap as native-spec.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (npm/native/chrome-158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Setting and removing 'overflow' on an ancestor fires no scroll event.",
+          "status": 1
+        }
+      ]
+    },
+    "rust-browser-env-spec": {
+      "verdict": "PASS",
+      "reason": "The V8 host exposes id-named-globals on window (WHATWG named access on the window object), and the parity_probe scroll port on Element.prototype handles scrollTop clamp + coalesced scroll event dispatch. 1/1 subtests PASS."
+    },
+    "rust-browser-env-chrome158": {
+      "verdict": "PASS",
+      "reason": "Same V8 host named-access + probe-side scroll port as rust-browser-env-spec; 1/1 subtests PASS."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "turbo-dom's rtdom (base of the npm wasm lane) still has no scroll port. Out of scope here."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-scroll-event-dispatch",
+      "hostGapExplanation": "turbo-dom's rtdom (base of the npm wasm lane) still has no scroll port. Out of scope here."
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

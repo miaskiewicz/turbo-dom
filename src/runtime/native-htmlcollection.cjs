@@ -14,7 +14,8 @@ function createHTMLCollection(create,getArray,owner,read) {
   const value=named(key);
   return value===null?undefined:{__proto__:null,value,writable:query&&read.isElementStandard(value,'htmlcollection-inherited-name-write'),enumerable:false,configurable:true};
  }
- function visibleNames() {const values=read.names(getArray()),keys=[];for(let i=0;i<values.length;i++)if(read.prototypeOf(wrapper)===null||!read.has(read.prototypeOf(wrapper),values[i]))read.push(keys,values[i]);return keys;}
+ // DOM-DEVIATION:htmlcollection-own-key-enumeration: Chrome enumerates even prototype-hidden names.
+ function visibleNames() {const values=read.names(getArray()),keys=[];if(!read.usesStandard(read.owner(owner),'htmlcollection-own-key-enumeration'))return values;for(let i=0;i<values.length;i++)if(read.prototypeOf(wrapper)===null||!read.has(read.prototypeOf(wrapper),values[i]))read.push(keys,values[i]);return keys;}
  function writeResult(operation,key) {const strict=standard(),present=operation==='define'&&strict?read.namedItem(getArray(),key)!==null:named(key)!==null;return read.index(key)!==null||present?!strict:undefined;}
  function dispatchMutation(operation,key) {
   if(operation==='set'||operation==='define')return writeResult(operation,key);

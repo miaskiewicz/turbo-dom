@@ -1,0 +1,29 @@
+{
+  "base": "c64645c5b9c167266a4249f6fc79e1edf68c239b",
+  "reviewedPrHead": "e17234235e1fc50f00b561ae03ca03a2a24b08d6",
+  "sourceFiles": {
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "d0557b7f5abaa34a3cf7e8c59b96c9a9ba149355883a9666b1b024e116ce8c5b",
+    "crates/turbo-dom-browser-env/src/browser_public_paths_tests.rs": "728b1627d3301407f691f97c8dd59665c93a34029ec8f5b86d5d6fe32a0f99c6",
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "8edbb104c0ed5fb1d212c0dc2dba8543aa7363d6a44c3bba3e58ccb3f37fb737",
+    "crates/turbo-dom-browser-env/src/editing.js": "9b19ebe9bdbfcf20ef4bdf30065d7d75a16f9e16db73e5bb0ad34790fa602242",
+    "crates/turbo-dom-browser-env/src/focus_group.rs": "67f5578d67e90910134750f1df451f8c8a84b7ff376fd7a8b413028f6e39e14f",
+    "crates/turbo-dom-browser-env/src/focus_selector.rs": "588b57faf28e66afe1efdf0d365f381ba6ee4395058fdb0d38559e383c115e71",
+    "crates/turbo-dom-browser-env/src/perf_gates_tests.rs": "025f268fe3491926b517756d334a012b9f150eb46eee0bf1fc73eb0c17502cf9",
+    "crates/turbo-dom-browser-env/src/selection.rs": "9f093e7e4de75bd593f743b3ef1196bd5f2a5ea494d5980fed3e7765789056c4",
+    "crates/turbo-dom-browser-env/src/startup_snapshot.rs": "8e002e7c50ce9c7b20bc974dc49b553c84736da459226a03312f40b2ee2614d8",
+    "crates/turbo-dom/src/rtdom/conformance_profile.rs": "5f8d4f59461a17cf675d93e661116f1e07b4d89cf77671e9f1d04058a5435051",
+    "src/runtime/conformance.mjs": "98dab1d21c3bacccac20cd59c66a8f75b94e9af335d4cde08730fd8dc55d1f72",
+    "src/runtime/dom.mjs": "7d96c08d169c7b30b7952d5db087842c6ccd435cb01556381afdd1a6441743ac",
+    "src/runtime/selectors.mjs": "7c7c49b73a359971413e2720358b3f10e9d64ffe08c956b5d6c7b9132826f64d",
+    "Cargo.lock": "456f9748ebee7258fd117f655f0dc132f6ecbc80dc44324cc711c7e49bfc9ddb",
+    "package-lock.json": "46b127be1c9fb72b00d0366b8cdd559b94736f83021e33ae4974de35528000c7",
+    "crates/turbo-dom-browser-env/examples/parity_probe.rs": "d27bb7f2cf62a4064799a65893de6d6d61c1358f658f740f4f476b48c5daedb1",
+    "crates/turbo-dom-browser-env/examples/wpt_conformance/mod.rs": "d16c1ad28080b4ea7e272eb255abfac2ab8510fe08f5e19e359df2018a3a1cff",
+    "crates/turbo-dom-browser-env/examples/parity_stream_standins.js": "5cae2c1e99a87dea245f9d6a8640754ec911d4a6352726590c5debe245f888ee"
+  },
+  "probeSha256": "0617908bbb082558ea78f916b6daec28228baf3605db17cbab4a670cd5cce48d",
+  "sdkArchiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+  "sdkBindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+  "buildCommand": "cargo +1.98.0 build -p turbo-dom-browser-env --features host-internals,test-support --example parity_probe",
+  "scope": "local Darwin arm64 build; source hashes frozen before final commit; no published or cross-platform artifact claim"
+}

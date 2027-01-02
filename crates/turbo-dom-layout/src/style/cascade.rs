@@ -944,6 +944,7 @@ fn logical_margin_sides(style: &ComputedStyle) -> [usize; 4] {
         WritingMode::HorizontalTb => [0, 2, 3, 1],
         WritingMode::VerticalRl => [1, 3, 0, 2],
         WritingMode::VerticalLr => [3, 1, 0, 2],
+        WritingMode::SidewaysLr => [3, 1, 2, 0],
     };
     if style
         .get("direction")
@@ -971,9 +972,11 @@ fn paragraph_margin_mask(mut origins: [Option<Key>; 8], style: &ComputedStyle) -
 /// the inherited writing mode and direction. Physical declarations remain in
 /// the same competition, including specificity and importance.
 fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
-    let has_logical = cands.iter().any(|cand| {
-        matches!(cand.property.as_str(), "inset-block" | "inset-inline")
-            || logical_box_property(&cand.property, parent).is_some()
+    let has_typed_sizes = cands.iter().any(|cand| {
+        matches!(
+            cand.property.as_str(),
+            "inset-block" | "inset-inline" | "flex-grow" | "flex-shrink" | "flex-basis"
+        ) || logical_box_property(&cand.property, parent).is_some()
             || (physical_box_property(&cand.property)
                 && (may_reference_vars(&cand.value)
                     || matches!(
@@ -984,7 +987,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     let has_flow = cands
         .iter()
         .any(|cand| matches!(cand.property.as_str(), "writing-mode" | "direction"));
-    if !has_logical && !has_flow {
+    if !has_typed_sizes && !has_flow {
         return cands;
     }
     let variables = quad_variable_context(&cands, parent);
@@ -1028,7 +1031,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         }
     });
     resolve_reverts(&mut cands, &["writing-mode", "direction"]);
-    if !has_logical {
+    if !has_typed_sizes {
         return cands;
     }
     let context = cands
@@ -1060,9 +1063,13 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     // Reject malformed specified longhands before ranking. Invalid var()
     // substitutions unset the winning property instead of reviving an older one.
     cands.retain_mut(|cand| {
-        let is_box = logical_box_property(&cand.property, &flow).is_some()
-            || physical_box_property(&cand.property);
-        if !is_box {
+        let is_typed = logical_box_property(&cand.property, &flow).is_some()
+            || physical_box_property(&cand.property)
+            || matches!(
+                cand.property.as_str(),
+                "flex-grow" | "flex-shrink" | "flex-basis"
+            );
+        if !is_typed {
             return true;
         }
         let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
@@ -1310,13 +1317,7 @@ fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'stati
                 "inset-inline-end" => 3,
                 _ => return None,
             };
-            let mut sides = logical_margin_sides(style);
-            if style
-                .get("writing-mode")
-                .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"))
-            {
-                sides.swap(2, 3);
-            }
+            let sides = logical_margin_sides(style);
             return Some(["top", "right", "bottom", "left"][sides[logical]]);
         }
     };

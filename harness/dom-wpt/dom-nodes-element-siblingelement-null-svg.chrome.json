@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "batch": 7,
+  "url": "/dom/nodes/Element-siblingElement-null-svg.svg",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome158": {
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "pinFile": "scripts/agent/chrome-oracle-pin.json",
+    "browserVersion": "158.0.8127.88",
+    "playwrightVersion": "1.64.1-flashwright.12",
+    "viewport": {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1
+    },
+    "forceDeviceScaleFactor": 1
+  },
+  "captureStatus": "CAPTURED",
+  "captureCommand": "CHROME_EXECUTABLE=\"/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing\" PLAYWRIGHT_CORE=/Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core scripts/agent/record-chrome-control.sh wpt-batch-07 harness/dom-wpt/wpt-batch-07.chrome.json",
+  "contentType": "image/svg+xml",
+  "elapsedMs": 94,
+  "rows": [
+    {
+      "index": 0,
+      "name": "Null test",
+      "status": 0,
+      "message": null,
+      "stack": null
+    }
+  ],
+  "done": {
+    "status": 0,
+    "message": null,
+    "stack": null
+  }
+}

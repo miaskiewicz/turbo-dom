@@ -1,0 +1,59 @@
+{
+  "schema": "dom-wpt/chrome/1",
+  "slug": "dom-nodes-moveBefore-focus-within",
+  "url": "/dom/nodes/moveBefore/focus-within.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T02:18:04.544Z",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executable": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "pinOracleProbes": "scripts/agent/chrome-oracle-probes.json",
+    "pinnedMetadata": "scripts/agent/chrome-oracle-pin.json"
+  },
+  "wptserveBindingProvisioned": false,
+  "status": "OK",
+  "harness": {
+    "status": 0,
+    "message": null,
+    "label": "OK"
+  },
+  "tests": [
+    {
+      "name": "focus-within should be updated when reparenting focused element directly",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "focus-within should be updated when reparenting an element that has focus within",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": "focus-within should remain the same when moving to the same parent",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": ":focus-within should be eventually up to date when moving to an inert subtree",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    },
+    {
+      "name": ":focus-within should be eventually up to date when moving to a subtree that would become inert via style",
+      "status": 0,
+      "statusLabel": "PASS",
+      "message": null,
+      "stack": null
+    }
+  ],
+  "note": "testharness status captured via add_completion_callback over a localhost httpd serving the sealed wpt-resources tree"
+}

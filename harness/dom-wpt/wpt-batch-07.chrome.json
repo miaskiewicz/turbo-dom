@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "batch": 7,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome158": {
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "browserVersion": "158.0.8127.88",
+    "playwrightVersion": "1.64.1-flashwright.12",
+    "viewport": {
+      "width": 1280,
+      "height": 800,
+      "deviceScaleFactor": 1
+    },
+    "forceDeviceScaleFactor": 1
+  },
+  "captureStatus": "CAPTURED",
+  "elapsedTotalMs": 1798,
+  "urls": [
+    {
+      "url": "/dom/nodes/Element-firstElementChild-entity.svg",
+      "contentType": "image/svg+xml",
+      "elapsedMs": 260,
+      "rows": [
+        {
+          "index": 0,
+          "name": "Entity References",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/Element-firstElementChild-svg.svg",
+      "contentType": "image/svg+xml",
+      "elapsedMs": 60,
+      "rows": [
+        {
+          "index": 0,
+          "name": "firstElementChild",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/Element-lastElementChild-svg.svg",
+      "contentType": "image/svg+xml",
+      "elapsedMs": 90,
+      "rows": [
+        {
+          "index": 0,
+          "name": "lastElementChild",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/Element-nextElementSibling-svg.svg",
+      "contentType": "image/svg+xml",
+      "elapsedMs": 70,
+      "rows": [
+        {
+          "index": 0,
+          "name": "nextElementSibling",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/Element-previousElementSibling-svg.svg",
+      "contentType": "image/svg+xml",
+      "elapsedMs": 31,
+      "rows": [
+        {
+          "index": 0,
+          "name": "previousElementSibling",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/Element-siblingElement-null-svg.svg",
+      "contentType": "image/svg+xml",
+      "elapsedMs": 94,
+      "rows": [
+        {
+          "index": 0,
+          "name": "Null test",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/MutationObserver-xml-parser.xhtml",
+      "contentType": "application/xhtml+xml",
+      "elapsedMs": 186,
+      "rows": [
+        {
+          "index": 0,
+          "name": "XML parser queues a mutation record for each inserted node",
+          "status": 1,
+          "message": "assert_equals: mutation records must match expected 6 but got 8",
+          "stack": "    at checkRecords (http://127.0.0.1:53234/dom/nodes/mutationobservers.js:31:3)\n    at Test.<anonymous> (http://127.0.0.1:53234/dom/nodes/MutationObserver-xml-parser.xhtml:26:5)\n    at Test.step (http://127.0.0.1:53234/resources/testharness.js:2869:25)\n    at test (http://127.0.0.1:53234/resources/testharness.js:633:30)\n    at http://127.0.0.1:53234/dom/nodes/MutationObserver-xml-parser.xhtml:18:3"
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    },
+    {
+      "url": "/dom/nodes/ProcessingInstruction-escapes-1.xhtml",
+      "contentType": "application/xhtml+xml",
+      "elapsedMs": 56,
+      "rows": [
+        {
+          "index": 0,
+          "name": "ProcessingInstruction numeric escapes",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ],
+      "done": {
+        "status": 0,
+        "message": null,
+        "stack": null
+      }
+    }
+  ]
+}

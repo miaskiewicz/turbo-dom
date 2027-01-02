@@ -2,7 +2,7 @@
 import importlib.util
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("prepare_generated", ROOT / "scripts/prepare-generated.py")
@@ -13,7 +13,9 @@ spec.loader.exec_module(p)
 class PreparationTests(unittest.TestCase):
     def test_both_source_generators_run_and_sdk_policy_is_unchanged(self):
         runner = Mock()
-        p.prepare(False, runner)
+        with patch.object(p, "prepare_taffy") as owned:
+            p.prepare(False, runner)
+        owned.assert_called_once_with(False, runner)
         commands = [call.args[0] for call in runner.call_args_list]
         self.assertEqual([Path(command[1]).relative_to(ROOT).as_posix() for command in commands], list(p.GENERATORS))
         self.assertTrue(all(command[-1] == "--write" and "--download" not in command for command in commands))

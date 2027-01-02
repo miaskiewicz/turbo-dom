@@ -1167,6 +1167,173 @@ mod tests {
     };
 
     #[test]
+    fn counter_0812_math_matches_chrome_at_bounded_depths() {
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/counter-math-0812-chrome158.json"
+        ))
+        .unwrap();
+        let rows = control["results"][0]["result"].as_array().unwrap();
+        let mut mismatches = Vec::new();
+        for row in rows {
+            if row["depth"].as_u64().unwrap() > 60 {
+                continue;
+            }
+            let source = row["input"].as_str().unwrap();
+            let actual = super::parse_counter_descriptor("pad", source).unwrap_or_default();
+            if actual != row["value"].as_str().unwrap() {
+                mismatches.push((source.to_owned(), actual, row["value"].clone()));
+            }
+        }
+        assert!(
+            mismatches.is_empty(),
+            "{} mismatches; first eight: {:?}",
+            mismatches.len(),
+            mismatches.iter().take(8).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn counter_0812_context_math_matches_chrome() {
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/counter-math-context-0812-chrome158.json"
+        ))
+        .unwrap();
+        let mut mismatches = Vec::new();
+        for row in control["results"][0]["result"].as_array().unwrap() {
+            let input = row["input"].as_str().unwrap();
+            let actual = super::parse_counter_descriptor("pad", input).unwrap_or_default();
+            if actual != row["value"].as_str().unwrap() {
+                mismatches.push((row["expression"].clone(), actual, row["value"].clone()));
+            }
+        }
+        assert!(
+            mismatches.is_empty(),
+            "{} mismatches; first eight: {:?}",
+            mismatches.len(),
+            mismatches.iter().take(8).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn counter_0812_guard_math_matches_chrome() {
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/counter-math-guards-0812-chrome158.json"
+        ))
+        .unwrap();
+        let mut mismatches = Vec::new();
+        for row in control["results"][0]["result"].as_array().unwrap() {
+            let actual = super::parse_counter_descriptor("pad", row["input"].as_str().unwrap())
+                .unwrap_or_default();
+            if actual != row["value"].as_str().unwrap() {
+                mismatches.push((row["expression"].clone(), actual, row["value"].clone()));
+            }
+        }
+        assert!(
+            mismatches.is_empty(),
+            "{} mismatches; first eight: {:?}",
+            mismatches.len(),
+            mismatches.iter().take(8).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn counter_0812_retains_old_deep_math_literal_results() {
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("counter_deep_math_chrome158.json")).unwrap();
+        for row in control["result"].as_array().unwrap() {
+            let depth = row[0].as_u64().unwrap() as usize;
+            let input = format!(
+                "{}{}{} \"0\"",
+                "calc(".repeat(depth),
+                row[1].as_str().unwrap(),
+                ")".repeat(depth)
+            );
+            assert_eq!(
+                super::parse_counter_descriptor("pad", &input).unwrap_or_default(),
+                row[2].as_str().unwrap(),
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn counter_0812_descriptor_order_uses_an_explicit_initial_font() {
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/counter-math-descriptor-0812-chrome158.json"
+        ))
+        .unwrap();
+        for row in control["results"][0]["result"].as_array().unwrap() {
+            let field = row["field"].as_str().unwrap();
+            let input = row["input"].as_str().unwrap();
+            let parsed = if field == "system" {
+                super::parse_counter_system(input).map(|(_, text)| text)
+            } else {
+                super::parse_counter_descriptor_with_font(
+                    if field == "additiveSymbols" {
+                        "additive-symbols"
+                    } else {
+                        field
+                    },
+                    input,
+                    16.0,
+                )
+            };
+            assert_eq!(
+                parsed.unwrap_or_else(|| row["before"].as_str().unwrap().to_owned()),
+                row["value"].as_str().unwrap(),
+                "{field}: {input}"
+            );
+        }
+        for invalid in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(super::parse_counter_descriptor_with_font("range", "0 10", invalid).is_none());
+        }
+        for (font, accepted) in [(8.0, true), (16.0, true), (24.0, false)] {
+            assert_eq!(
+                super::parse_counter_descriptor_with_font("range", "calc(1em / 1px) 20", font)
+                    .is_some(),
+                accepted
+            );
+        }
+        assert!(super::parse_counter_descriptor("range", "calc(1em / 1px) 20").is_none());
+        assert!(
+            super::parse_counter_descriptor("additive-symbols", "calc(1em / 1px) \"a\"").is_none()
+        );
+    }
+
+    #[test]
+    fn counter_0812_font_arithmetic_preserves_units_and_contextual_order() {
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../harness/dom-wpt/oracles/counter-math-fonts-0812-chrome158-v2.json"
+        ))
+        .unwrap();
+        for context in control["results"].as_array().unwrap() {
+            let font = context["result"]["initialFontPx"].as_f64().unwrap();
+            if !context["fontPreference"].is_null() {
+                assert_eq!(context["fontPreference"].as_f64().unwrap(), font);
+            }
+            for row in context["result"]["rows"].as_array().unwrap() {
+                let field = row["field"].as_str().unwrap();
+                let actual = super::parse_counter_descriptor_with_font(
+                    if field == "additiveSymbols" {
+                        "additive-symbols"
+                    } else {
+                        field
+                    },
+                    row["input"].as_str().unwrap(),
+                    font,
+                )
+                .unwrap_or_else(|| row["before"].as_str().unwrap().to_owned());
+                assert_eq!(
+                    actual,
+                    row["value"].as_str().unwrap(),
+                    "font {font}: {}",
+                    row["input"]
+                );
+            }
+        }
+    }
+
+    #[test]
     fn counter_nonfinite_fallback_limits_depth_and_work() {
         let many = format!("calc(1 / 0{}) \"x\"", " * 1".repeat(1100));
         assert!(super::parse_counter_descriptor("pad", &many).is_none());
@@ -1176,7 +1343,10 @@ mod tests {
             Some("calc(2) \"x\"")
         );
         let trig = format!("{}sin(1){} \"x\"", "calc(".repeat(13), ")".repeat(13));
-        assert!(super::parse_counter_descriptor("pad", &trig).is_none());
+        assert_eq!(
+            super::parse_counter_descriptor("pad", &trig).as_deref(),
+            Some("calc(0.841471) \"x\"")
+        );
         let within = format!("{}1 / 0{} \"x\"", "calc(".repeat(40), ")".repeat(40));
         assert_eq!(
             super::parse_counter_descriptor("pad", &within).as_deref(),
@@ -1190,7 +1360,7 @@ mod tests {
         let mut parser = cssparser::Parser::new(&mut input);
         let mut work = 8192;
         let mut parsed = 0;
-        while super::counter_integer(&mut parser, &mut work).is_some() {
+        while super::counter_integer(&mut parser, &mut work, None).is_some() {
             parsed += 1;
         }
         assert!(parsed > 0 && parsed < 10, "shared budget: {parsed}");
@@ -1595,6 +1765,9 @@ fn counter_calc_preflight<'i>(
 struct CounterCalcBudget {
     remaining: usize,
     exceptional: bool,
+    serialization: Option<String>,
+    unresolved: bool,
+    initial_font_size: Option<f64>,
 }
 
 // Preserve CSS numeric precision; cssparser exposes a rounded f32 token.
@@ -1652,179 +1825,23 @@ fn counter_calc_extreme(left: f64, right: f64, minimum: bool) -> f64 {
     }
 }
 
+#[path = "counter_math.rs"]
+mod counter_math;
+
 fn counter_calc_value<'i>(
     input: &mut cssparser::Parser<'i, '_>,
     depth: usize,
     budget: &mut CounterCalcBudget,
 ) -> Result<f64, cssparser::ParseError<'i, ()>> {
-    use cssparser::Token;
-    if depth > COUNTER_CALC_DEPTH || budget.remaining == 0 {
-        return Err(input.new_custom_error(()));
-    }
-    budget.remaining -= 1;
-    input.skip_whitespace();
-    let start = input.position();
-    let token = input.next()?.clone();
-    match token {
-        Token::Number { value, .. } => {
-            let raw = counter_numeric_literal(input.slice_from(start)).unwrap_or(f64::from(value));
-            if raw.abs() > f64::from(f32::MAX) {
-                budget.exceptional = true;
-                Ok(f64::from(f32::MAX).copysign(raw))
-            } else {
-                if value == 0.0 && raw != 0.0 {
-                    budget.exceptional = true;
-                }
-                Ok(raw)
-            }
-        }
-        Token::Ident(name) if name.eq_ignore_ascii_case("infinity") => {
-            budget.exceptional = true;
-            Ok(f64::INFINITY)
-        }
-        Token::Ident(name) if name.eq_ignore_ascii_case("-infinity") => {
-            budget.exceptional = true;
-            Ok(f64::NEG_INFINITY)
-        }
-        Token::Ident(name) if name.eq_ignore_ascii_case("nan") => {
-            budget.exceptional = true;
-            Ok(f64::NAN)
-        }
-        Token::Ident(name) if name.eq_ignore_ascii_case("pi") => Ok(std::f64::consts::PI),
-        Token::Ident(name) if name.eq_ignore_ascii_case("e") => Ok(std::f64::consts::E),
-        Token::ParenthesisBlock => input.parse_nested_block(|nested| {
-            let value = counter_calc_sum(nested, depth + 1, budget)?;
-            nested.expect_exhausted()?;
-            Ok(value)
-        }),
-        Token::Function(name) => input.parse_nested_block(|nested| {
-            if name.eq_ignore_ascii_case("calc") {
-                let value = counter_calc_sum(nested, depth + 1, budget)?;
-                nested.expect_exhausted()?;
-                return Ok(value);
-            }
-            if name.eq_ignore_ascii_case("abs") || name.eq_ignore_ascii_case("sign") {
-                let value = counter_calc_sum(nested, depth + 1, budget)?;
-                nested.expect_exhausted()?;
-                return Ok(if name.eq_ignore_ascii_case("abs") {
-                    value.abs()
-                } else if value == 0.0 {
-                    value
-                } else if value > 0.0 {
-                    1.0
-                } else if value < 0.0 {
-                    -1.0
-                } else {
-                    f64::NAN
-                });
-            }
-            if name.eq_ignore_ascii_case("clamp") {
-                let lower = counter_calc_sum(nested, depth + 1, budget)?;
-                nested.expect_comma()?;
-                let preferred = counter_calc_sum(nested, depth + 1, budget)?;
-                nested.expect_comma()?;
-                let upper = counter_calc_sum(nested, depth + 1, budget)?;
-                nested.expect_exhausted()?;
-                return Ok(counter_calc_extreme(
-                    lower,
-                    counter_calc_extreme(preferred, upper, true),
-                    false,
-                ));
-            }
-            if name.eq_ignore_ascii_case("min") || name.eq_ignore_ascii_case("max") {
-                let mut value = counter_calc_sum(nested, depth + 1, budget)?;
-                while nested.try_parse(|p| p.expect_comma()).is_ok() {
-                    let next = counter_calc_sum(nested, depth + 1, budget)?;
-                    value = counter_calc_extreme(value, next, name.eq_ignore_ascii_case("min"));
-                }
-                nested.expect_exhausted()?;
-                return Ok(value);
-            }
-            Err(nested.new_custom_error(()))
-        }),
-        _ => Err(input.new_custom_error(())),
-    }
-}
-
-fn counter_calc_product<'i>(
-    input: &mut cssparser::Parser<'i, '_>,
-    depth: usize,
-    budget: &mut CounterCalcBudget,
-) -> Result<f64, cssparser::ParseError<'i, ()>> {
-    use cssparser::Token;
-    let mut value = counter_calc_value(input, depth, budget)?;
-    loop {
-        let operator = input.try_parse(|parser| match parser.next()?.clone() {
-            Token::Delim(op @ ('*' | '/')) => Ok(op),
-            _ => Err(parser.new_custom_error::<_, ()>(())),
-        });
-        let Ok(operator) = operator else {
-            break;
-        };
-        let rhs = counter_calc_value(input, depth, budget)?;
-        if operator == '/' && rhs == 0.0 {
-            budget.exceptional = true;
-        }
-        value = if operator == '*' {
-            value * rhs
-        } else {
-            value / rhs
-        };
-        if !value.is_finite() {
-            budget.exceptional = true;
-        }
-    }
-    Ok(value)
-}
-
-fn counter_calc_whitespace<'i>(
-    input: &mut cssparser::Parser<'i, '_>,
-    budget: &mut CounterCalcBudget,
-) -> Result<(), cssparser::ParseError<'i, ()>> {
-    loop {
-        if budget.remaining == 0 {
-            return Err(input.new_custom_error(()));
-        }
-        budget.remaining -= 1;
-        match input.next_including_whitespace_and_comments()? {
-            cssparser::Token::WhiteSpace(_) => return Ok(()),
-            cssparser::Token::Comment(_) => {}
-            _ => return Err(input.new_custom_error(())),
-        }
-    }
-}
-
-fn counter_calc_sum<'i>(
-    input: &mut cssparser::Parser<'i, '_>,
-    depth: usize,
-    budget: &mut CounterCalcBudget,
-) -> Result<f64, cssparser::ParseError<'i, ()>> {
-    use cssparser::Token;
-    let mut value = counter_calc_product(input, depth, budget)?;
-    loop {
-        let op = input.try_parse(|parser| {
-            counter_calc_whitespace(parser, budget)?;
-            let op = match parser.next()?.clone() {
-                Token::Delim(op @ ('+' | '-')) => op,
-                _ => return Err(parser.new_custom_error::<_, ()>(())),
-            };
-            counter_calc_whitespace(parser, budget)?;
-            Ok(op)
-        });
-        let Ok(op) = op else {
-            break;
-        };
-        let rhs = counter_calc_product(input, depth, budget)?;
-        value = if op == '+' { value + rhs } else { value - rhs };
-    }
-    Ok(value)
+    counter_math::parse(input, depth, budget)
 }
 
 /// Parse literal or calculated CSS integers, preserving CSSOM's calc serialization.
 fn counter_integer(
     parser: &mut cssparser::Parser<'_, '_>,
     work: &mut usize,
-) -> Option<(i32, String, bool)> {
+    initial_font_size: Option<f64>,
+) -> Option<(Option<i32>, String, bool)> {
     *work = work.checked_sub(1)?;
     use cssparser::Token;
     use lightningcss::traits::Parse;
@@ -1834,7 +1851,7 @@ fn counter_integer(
         Token::Number {
             int_value: Some(value),
             ..
-        } => Some((value, value.to_string(), false)),
+        } => Some((Some(value), value.to_string(), false)),
         Token::Function(_) => {
             parser.reset(&state);
             let mut scan = CounterCalcScan {
@@ -1848,11 +1865,15 @@ fn counter_integer(
             let mut budget = CounterCalcBudget {
                 remaining: COUNTER_CALC_TOKENS,
                 exceptional: false,
+                serialization: None,
+                unresolved: false,
+                initial_font_size,
             };
             let fallback = parser
                 .try_parse(|input| counter_calc_value(input, 0, &mut budget))
                 .ok();
             *work = work.checked_sub(COUNTER_CALC_TOKENS - budget.remaining)?;
+            let serialization = budget.serialization.clone();
             parser.reset(&state);
             let number = if budget.exceptional {
                 counter_calc_value(
@@ -1861,6 +1882,9 @@ fn counter_integer(
                     &mut CounterCalcBudget {
                         remaining: COUNTER_CALC_TOKENS,
                         exceptional: false,
+                        serialization: None,
+                        unresolved: false,
+                        initial_font_size,
                     },
                 )
                 .ok()?
@@ -1874,11 +1898,19 @@ fn counter_integer(
                         &mut CounterCalcBudget {
                             remaining: COUNTER_CALC_TOKENS,
                             exceptional: false,
+                            serialization: None,
+                            unresolved: false,
+                            initial_font_size,
                         },
                     )
                     .ok()?;
-                    let text = counter_css_number(value);
-                    return Some(((value + 0.5).floor() as i32, format!("calc({text})"), true));
+                    let text = serialization
+                        .unwrap_or_else(|| format!("calc({})", counter_css_number(value)));
+                    return Some((
+                        (!budget.unresolved).then_some((value + 0.5).floor() as i32),
+                        text,
+                        true,
+                    ));
                 }
                 *work = work.checked_sub(1usize << scan.max_depth)?;
                 match parser.try_parse(|input| f32::parse(input)).ok() {
@@ -1892,6 +1924,9 @@ fn counter_integer(
                             &mut CounterCalcBudget {
                                 remaining: COUNTER_CALC_TOKENS,
                                 exceptional: false,
+                                serialization: None,
+                                unresolved: false,
+                                initial_font_size,
                             },
                         )
                         .ok()?;
@@ -1900,9 +1935,10 @@ fn counter_integer(
                     None => return None,
                 }
             };
-            let text = counter_css_number(number);
-            let rounded = (number + 0.5).floor() as i32;
-            Some((rounded, format!("calc({text})"), true))
+            let text =
+                serialization.unwrap_or_else(|| format!("calc({})", counter_css_number(number)));
+            let rounded = (!budget.unresolved).then_some((number + 0.5).floor() as i32);
+            Some((rounded, text, true))
         }
         _ => None,
     }
@@ -1921,7 +1957,7 @@ pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
             let integer = if parser.is_exhausted() {
                 "1".to_string()
             } else {
-                counter_integer(&mut parser, &mut work)?.1
+                counter_integer(&mut parser, &mut work, None)?.1
             };
             format!("fixed {integer}")
         }
@@ -1992,12 +2028,38 @@ pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
 
 /// Parse and serialize a counter-style descriptor with Chrome 158's supported symbols.
 pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<String> {
+    parse_counter_descriptor_impl(name, source, None)
+}
+
+/// The caller supplies the native initial font preference, never a page getter.
+/// Only descriptor ordering needs contextual numeric evaluation; serialization
+/// keeps relative-unit calculations instead of pretending they are literals.
+pub(crate) fn parse_counter_descriptor_with_font(
+    name: &str,
+    source: &str,
+    initial_font_size: f64,
+) -> Option<String> {
+    if !initial_font_size.is_finite() || initial_font_size <= 0.0 {
+        return None;
+    }
+    if matches!(name, "range" | "additive-symbols") {
+        parse_counter_descriptor_impl(name, source, Some(initial_font_size))
+    } else {
+        parse_counter_descriptor(name, source)
+    }
+}
+
+fn parse_counter_descriptor_impl(
+    name: &str,
+    source: &str,
+    initial_font_size: Option<f64>,
+) -> Option<String> {
     use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
     #[derive(Debug)]
     enum Part {
         Ident(String),
         String(String),
-        Integer(i32, String, bool),
+        Integer(Option<i32>, String, bool),
         Comma,
     }
     let mut input = ParserInput::new(source);
@@ -2013,7 +2075,8 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
             Token::QuotedString(s) => Part::String(s.to_string()),
             Token::Number { .. } | Token::Function(_) => {
                 parser.reset(&state);
-                let (value, text, calculated) = counter_integer(&mut parser, &mut work)?;
+                let (value, text, calculated) =
+                    counter_integer(&mut parser, &mut work, initial_font_size)?;
                 Part::Integer(value, text, calculated)
             }
             Token::Comma => Part::Comma,
@@ -2042,12 +2105,12 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
         }
         Some(out)
     }
-    fn pair(parts: &[Part]) -> Option<(i32, String, String)> {
+    fn pair(parts: &[Part]) -> Option<(Option<i32>, String, String)> {
         match parts {
             [Part::Integer(n, text, calc), s] | [s, Part::Integer(n, text, calc)]
-                if *calc || *n >= 0 =>
+                if *calc || n.is_some_and(|n| n >= 0) =>
             {
-                Some(((*n).max(0), text.clone(), symbol(s)?))
+                Some((n.map(|n| n.max(0)), text.clone(), symbol(s)?))
             }
             _ => None,
         }
@@ -2085,6 +2148,7 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
             let mut last = None;
             for group in parts.split(|p| matches!(p, Part::Comma)) {
                 let (n, text, s) = pair(group)?;
+                let n = n?;
                 if last.is_some_and(|prev| n >= prev) {
                     return None;
                 }
@@ -2100,10 +2164,11 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
             let mut out = Vec::new();
             for group in parts.split(|p| matches!(p, Part::Comma)) {
                 let bound = |part: &Part, lower: bool| match part {
-                    Part::Integer(n, text, _) => Some((i64::from(*n), text.clone())),
-                    Part::Ident(s) if s.eq_ignore_ascii_case("infinite") => {
-                        Some((if lower { i64::MIN } else { i64::MAX }, "infinite".into()))
-                    }
+                    Part::Integer(n, text, _) => Some((n.map(i64::from), text.clone())),
+                    Part::Ident(s) if s.eq_ignore_ascii_case("infinite") => Some((
+                        Some(if lower { i64::MIN } else { i64::MAX }),
+                        "infinite".into(),
+                    )),
                     _ => None,
                 };
                 let [lo, hi] = group else {
@@ -2111,6 +2176,8 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
                 };
                 let (a, a_text) = bound(lo, true)?;
                 let (b, b_text) = bound(hi, false)?;
+                let a = a?;
+                let b = b?;
                 if a > b {
                     return None;
                 }

@@ -1,0 +1,39 @@
+{
+  "url": "/dom/events/scrolling/scrollIntoView-in-onscroll-to-sticky.html",
+  "slug": "dom-events-scrolling-scrollintoview-in-onscroll-to-sticky",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "Depends on UA-fired scroll + scrollend events delivered after a programmatic scroll (scrollTo / scrollBy / scrollIntoView / snap settle / layout clamp). turbo-dom's npm runtime does not dispatch user-agent scroll or scrollend events from CSSOM-View scroll mutations \u2014 scroll properties are honest geometry memoized against Document.__version, with no raf-synced input/compositor pipeline \u2014 so every scrollend-waiting promise in these tests hangs. turbo-dom-browser-env on both the native and wasm V8 bindings does not fire UA scroll/scrollend either; it also does not implement testdriver's synthetic input RPC that some of these URLs need. Chrome 158 is the real-browser oracle and is captured in dom-wpt-batch-32.chrome158.json; several URLs record Fail or harness Error there too because the probe's static server does not implement testdriver's RPC endpoints \u2014 those are recorded with xfailInOracle=true so a later turbo-dom change cannot silently flip them to PASS against a non-WPT oracle environment."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "Depends on UA-fired scroll + scrollend events delivered after a programmatic scroll (scrollTo / scrollBy / scrollIntoView / snap settle / layout clamp). turbo-dom's npm runtime does not dispatch user-agent scroll or scrollend events from CSSOM-View scroll mutations \u2014 scroll properties are honest geometry memoized against Document.__version, with no raf-synced input/compositor pipeline \u2014 so every scrollend-waiting promise in these tests hangs. turbo-dom-browser-env on both the native and wasm V8 bindings does not fire UA scroll/scrollend either; it also does not implement testdriver's synthetic input RPC that some of these URLs need. Chrome 158 is the real-browser oracle and is captured in dom-wpt-batch-32.chrome158.json; several URLs record Fail or harness Error there too because the probe's static server does not implement testdriver's RPC endpoints \u2014 those are recorded with xfailInOracle=true so a later turbo-dom change cannot silently flip them to PASS against a non-WPT oracle environment."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "Depends on UA-fired scroll + scrollend events delivered after a programmatic scroll (scrollTo / scrollBy / scrollIntoView / snap settle / layout clamp). turbo-dom's npm runtime does not dispatch user-agent scroll or scrollend events from CSSOM-View scroll mutations \u2014 scroll properties are honest geometry memoized against Document.__version, with no raf-synced input/compositor pipeline \u2014 so every scrollend-waiting promise in these tests hangs. turbo-dom-browser-env on both the native and wasm V8 bindings does not fire UA scroll/scrollend either; it also does not implement testdriver's synthetic input RPC that some of these URLs need. Chrome 158 is the real-browser oracle and is captured in dom-wpt-batch-32.chrome158.json; several URLs record Fail or harness Error there too because the probe's static server does not implement testdriver's RPC endpoints \u2014 those are recorded with xfailInOracle=true so a later turbo-dom change cannot silently flip them to PASS against a non-WPT oracle environment."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-ua-scrollend-event-dispatch",
+      "hostGapExplanation": "Depends on UA-fired scroll + scrollend events delivered after a programmatic scroll (scrollTo / scrollBy / scrollIntoView / snap settle / layout clamp). turbo-dom's npm runtime does not dispatch user-agent scroll or scrollend events from CSSOM-View scroll mutations \u2014 scroll properties are honest geometry memoized against Document.__version, with no raf-synced input/compositor pipeline \u2014 so every scrollend-waiting promise in these tests hangs. turbo-dom-browser-env on both the native and wasm V8 bindings does not fire UA scroll/scrollend either; it also does not implement testdriver's synthetic input RPC that some of these URLs need. Chrome 158 is the real-browser oracle and is captured in dom-wpt-batch-32.chrome158.json; several URLs record Fail or harness Error there too because the probe's static server does not implement testdriver's RPC endpoints \u2014 those are recorded with xfailInOracle=true so a later turbo-dom change cannot silently flip them to PASS against a non-WPT oracle environment."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true
+}

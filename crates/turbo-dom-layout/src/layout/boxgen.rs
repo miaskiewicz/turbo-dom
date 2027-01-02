@@ -30,6 +30,10 @@ pub(crate) struct NativeTopLayerBox {
     pub backdrop: bool,
     pub host_rank: Option<usize>,
     pub ranks_applied: bool,
+    /// Host-certified backdrop kind, propagated from the owner's style to both
+    /// the owner box and its backdrop sibling. `None` when the host supplied
+    /// only a rank. This is derived evidence, not a browser paint claim.
+    pub backdrop_kind: Option<crate::NativeTopLayerBackdrop>,
 }
 
 /// A box in the layout tree.
@@ -270,6 +274,7 @@ fn memoized<T: Copy>(
 // item enum or force allocations for boxes that never need measurement caching.
 #[derive(Debug, Clone)]
 struct MeasuredSizes {
+    row_min_content: Option<f32>,
     original_units: Option<std::sync::Arc<crate::layout_snapshot::text_units::NativeUnitMap>>,
     values: Vec<([u32; 6], (f32, f32))>,
 }
@@ -522,6 +527,31 @@ impl LayoutBox {
         }
     }
 
+    /// Row flex content minimum, distinct from the preferred-size contribution.
+    pub(crate) fn row_min_content_cached(&self, calculate: impl FnOnce() -> f32) -> f32 {
+        let cached = self
+            .measure_cache
+            .borrow()
+            .as_ref()
+            .and_then(|cache| cache.row_min_content);
+        if let Some(width) = cached {
+            return width;
+        }
+        // Sizing can reenter this box or its children. Keep no record borrow alive.
+        let width = calculate();
+        self.measure_cache
+            .borrow_mut()
+            .get_or_insert_with(|| {
+                Box::new(MeasuredSizes {
+                    row_min_content: None,
+                    original_units: None,
+                    values: Vec::new(),
+                })
+            })
+            .row_min_content = Some(width);
+        width
+    }
+
     /// Memoize each exact proposed width and resolved padding tuple. Intrinsic
     /// grid probes and final area-relative probes can share a width but not a frame.
     pub(crate) fn measure_cached(
@@ -545,6 +575,7 @@ impl LayoutBox {
         let mut storage = self.measure_cache.borrow_mut();
         let cache = storage.get_or_insert_with(|| {
             Box::new(MeasuredSizes {
+                row_min_content: None,
                 values: Vec::new(),
                 original_units: None,
             })
@@ -648,6 +679,7 @@ impl LayoutBox {
             let mut storage = self.measure_cache.borrow_mut();
             let cache = storage.get_or_insert_with(|| {
                 Box::new(MeasuredSizes {
+                    row_min_content: None,
                     values: Vec::new(),
                     original_units: None,
                 })
@@ -678,6 +710,7 @@ impl LayoutBox {
         {
             *storage = None;
         } else if let Some(cache) = storage.as_mut() {
+            cache.row_min_content = None;
             cache.values.clear();
         }
     }
@@ -2495,21 +2528,45 @@ fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
     for (ordinal, mut element) in layer.into_iter().enumerate() {
         let owner = element.node_id;
         let host_rank = element.style.native_top_layer_order();
+        let backdrop_kind = element.style.native_top_layer_backdrop();
         element.native_top_layer = Some(NativeTopLayerBox {
             ordinal,
             owner,
             backdrop: false,
             host_rank,
             ranks_applied,
+            backdrop_kind,
         });
         element.style.set("z-index", TOP_LAYER_Z.to_string());
-        let mut backdrop = backdrop_box(ids.alloc(), element.style.native_top_layer_backdrop());
+        // A modal `<dialog>` is `position: fixed` in Chrome 158's `dialog:modal`
+        // UA (its `html.css`). We need that side of the UA here so the native
+        // paint sort groups each dialog with its `::backdrop` into the order
+        // Chrome 158 renders: `[backdrop_0, dialog_0, backdrop_1, dialog_1, ...]`
+        // (miaskiewicz/turbo-dom#670). Without it, a dialog whose author style
+        // keeps `position: static` has `paint_z == 0` under a top-layer `z-index`
+        // (`block.rs::build_block_fragment` only applies `z_index` when the box
+        // is positioned), and the painter emits every dialog before every
+        // backdrop. The matching `::backdrop` fragment is already `position:
+        // fixed` from [`backdrop_box`], so the backdrop/dialog pair tie on the
+        // `(paint_z, stacks_as_positioned)` sort key the painter stable-sorts
+        // on and the hoist-push order wins. Fullscreen entries keep their own
+        // UA-supplied `position: fixed` (`fullscreen_user_agent_css`), and
+        // popover entries (`Transparent` backdrop) deliberately stay as the
+        // author style left them so this fix does not perturb their schedule.
+        if matches!(
+            backdrop_kind,
+            Some(crate::NativeTopLayerBackdrop::ModalDialog)
+        ) {
+            element.style.set("position", "fixed".to_string());
+        }
+        let mut backdrop = backdrop_box(ids.alloc(), backdrop_kind);
         backdrop.native_top_layer = Some(NativeTopLayerBox {
             ordinal,
             owner,
             backdrop: true,
             host_rank,
             ranks_applied,
+            backdrop_kind,
         });
         for b in [backdrop, element] {
             // `root` is `build_flow`'s result (`build_root`, the only caller), which is
@@ -2628,6 +2685,38 @@ pub(crate) fn anonymous_box(node_id: NodeId, style: ComputedStyle, kind: BoxKind
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn row_content_cache_keeps_reentrant_measurements_and_clears_with_policy() {
+        let root = build_box_tree(&[]);
+        let calls = std::cell::Cell::new(0);
+        let calculate = || {
+            calls.set(calls.get() + 1);
+            let measured = root.measure_cached([0; 6], || (0.0, 0.0));
+            assert_eq!(measured, (0.0, 0.0));
+            root.min_content_cached(|| 0.0)
+        };
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 1);
+        assert_eq!(
+            root.measure_cached([0; 6], || panic!("retained measurement")),
+            (0.0, 0.0)
+        );
+        root.set_html_layout_policy((true, Some(2.0)));
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 2);
+        let units = std::sync::Arc::new(std::collections::HashMap::new());
+        root.set_original_units(Some(&units));
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 3);
+        root.set_html_layout_policy((false, None));
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 4);
+        root.set_original_units(None);
+        assert_eq!(root.row_min_content_cached(calculate), 0.0);
+        assert_eq!(calls.get(), 5);
+    }
 
     /// miaskiewicz/turbo-dom#265: the inline axis is the height in a vertical writing
     /// mode (the horizontal cases are asserted against Chrome 156 in `live::chrome_tests`).
@@ -3101,8 +3190,11 @@ mod tests {
                     super::super::block::TextLayoutPolicy {
                         auto_min_nodes: std::collections::HashMap::new(),
                         planar_live_enabled: false,
+                        flat_3d_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
+
+                        flex_allocation_witness: None,
                         start: Some((100, true, scale)),
                         original_units: None,
                     },
@@ -3250,8 +3342,11 @@ mod tests {
                     super::super::block::TextLayoutPolicy {
                         auto_min_nodes: std::collections::HashMap::new(),
                         planar_live_enabled: false,
+                        flat_3d_enabled: false,
                         will_change_owner_enabled: false,
                         no_generated_content: false,
+
+                        flex_allocation_witness: None,
                         start: Some((100, true, Some(2.0))),
                         original_units: map,
                     },

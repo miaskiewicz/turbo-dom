@@ -79,7 +79,7 @@ test('raw quoted units and repaired identifier units remain distinct in CSS prog
   assert.throws(() => compileCssSelectorProgram({}), TypeError);
 });
 
-test('CSS focus uses canonical runtime facts without changing DOM resting matching', () => {
+test('CSS focus uses canonical runtime facts and live public matching', () => {
   const { document, target } = setup();
   const liveState = { focusTarget: (doc) => doc.__active };
   const focus = program(':focus');
@@ -91,14 +91,14 @@ test('CSS focus uses canonical runtime facts without changing DOM resting matchi
   assert.equal(matchesCssProgram(target, focus, { liveState }), true);
   assert.equal(matchesCssProgram(document.body, within, { liveState }), true);
   assert.equal(matchesCssProgram(document.body, focus, { liveState }), false);
-  assert.equal(target.matches(':focus'), false);
-  assert.equal(document.querySelector(':focus'), null);
-  const reentrant = { focusTarget: (doc) => { assert.equal(target.matches(':focus'), false); assert.equal(doc.querySelector(':focus'), null); return doc.__active; } };
+  assert.equal(target.matches(':focus'), true);
+  assert.equal(document.querySelector(':focus'), target);
+  const reentrant = { focusTarget: (doc) => { assert.equal(target.matches(':focus'), true); assert.equal(doc.querySelector(':focus'), target); return doc.__active; } };
   assert.equal(matchesCssProgram(target, focus, { liveState: reentrant }), true);
   assert.throws(() => matchesCssProgram(target, focus), /focus state is unavailable/);
   const error = new Error('original state provider error');
   assert.throws(() => matchesCssProgram(target, focus, { liveState: { focusTarget: () => { throw error; } } }), (actual) => actual === error);
-  assert.equal(target.matches(':focus'), false);
+  assert.equal(target.matches(':focus'), true);
   assert.throws(() => matchesCssProgram(target, focus, { liveState: { focusTarget: () => ({}) } }), /invalid CSS focus target/);
   const foreign = createEnvironment('<button></button>').document.querySelector('button');
   assert.throws(() => matchesCssProgram(target, focus, { liveState: { focusTarget: () => foreign } }), /invalid CSS focus target/);

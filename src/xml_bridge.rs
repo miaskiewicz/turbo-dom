@@ -115,6 +115,7 @@ fn flatten_units(tree: &Tree, root: Handle) -> UnitResult {
 }
 
 const MAX_UNIT_WORDS: usize = 16_777_216;
+const MAX_SOURCE_UNITS: usize = 8_388_608;
 fn namespace_code(namespace: Option<&str>) -> Result<u32, &'static str> {
     match namespace {
         None => Ok(0),
@@ -237,14 +238,6 @@ pub fn parse(source: &str) -> XmlResult {
     )
 }
 
-/// Parse an HTML document through the escaped PI transport.
-pub fn parse_html_pi_document(source: &str) -> (XmlResult, &'static str) {
-    let tree = Tree::parse_with_processing_instructions(source);
-    let mode = tree.compat_mode();
-    let result = flatten(&tree, tree.root(), None, true);
-    (result, mode)
-}
-
 /// Parse an HTML fragment with Chrome's processing-instruction tokenizer.
 pub fn parse_html_pi_fragment(
     source: &str,
@@ -274,7 +267,7 @@ pub fn parse_html_pi_fragment_units(
     context_namespace: &str,
     context_encoding: Option<&str>,
 ) -> Result<Vec<u32>, &'static str> {
-    if source.len() > 1_048_576 {
+    if source.len() > MAX_SOURCE_UNITS {
         return Err("PI source too large");
     }
     let (tree, fragment) = pi_fragment_tree(
@@ -290,7 +283,7 @@ pub fn parse_html_pi_fragment_units(
 
 /// Parse an HTML document preserving all input UTF-16 code units.
 pub fn parse_html_pi_document_units(source: &[u16]) -> Result<Vec<u32>, &'static str> {
-    if source.len() > 1_048_576 {
+    if source.len() > MAX_SOURCE_UNITS {
         return Err("PI source too large");
     }
     let tree = Tree::parse_utf16_with_processing_instructions(source);
@@ -355,7 +348,7 @@ mod tests {
         assert_eq!(wire[3], 9);
         assert!(wire.contains(&0xd800));
         assert!(wire.contains(&10));
-        assert!(parse_html_pi_document_units(&vec![0; 1_048_577]).is_err());
+        assert!(parse_html_pi_document_units(&vec![0; MAX_SOURCE_UNITS + 1]).is_err());
     }
 
     #[test]
@@ -369,10 +362,15 @@ mod tests {
         assert_eq!(wire[0], 0x5049_3136);
         assert!(wire.contains(&0xd800));
         assert!(wire.contains(&0xdc00));
-        assert!(
-            parse_html_pi_fragment_units(&vec![0; 1_048_577], false, false, "div", "", None)
-                .is_err()
-        );
+        assert!(parse_html_pi_fragment_units(
+            &vec![0; MAX_SOURCE_UNITS + 1],
+            false,
+            false,
+            "div",
+            "",
+            None
+        )
+        .is_err());
     }
 
     #[test]

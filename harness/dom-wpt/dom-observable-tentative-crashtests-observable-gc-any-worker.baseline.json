@@ -1,0 +1,97 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-35.baseline.v1",
+  "url": "/dom/observable/tentative/crashtests/observable-gc.any.worker.html",
+  "slug": "dom-observable-tentative-crashtests-observable-gc-any-worker",
+  "wave": 4,
+  "batch": 35,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression — fail the gate",
+    "PASS -> UNSUPPORTED": "regression — fail the gate",
+    "UNSUPPORTED -> PASS": "improvement — update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed — fail the gate",
+    "FAIL -> PASS": "improvement — update baseline in same commit"
+  },
+  "lanes": {
+    "node/worker-threads": {
+      "status": "FAIL",
+      "runner": "harness/dom-wpt/worker-lane.mjs",
+      "reason": "Batch 35 Worker lane: runWorkerLaneFromResource('dom/observable/tentative/crashtests/observable-gc.any.js') executes the pinned .any.js body inside a Node worker_threads Worker with the shim's testharness surface on self. Observed 0/8 subtests PASS; 8 FAIL (self.Observable is not a global of Node's worker_threads host, so the Observable-backed subtests throw at construction).",
+      "subtests": [
+        {
+          "name": "toArray(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "forEach(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "first(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "last(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "some(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "every(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "find(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        },
+        {
+          "name": "reduce(): does not crash on observable being GCed",
+          "status": "FAIL",
+          "message": "Observable is not defined"
+        }
+      ]
+    },
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec is the Window lane: the npm runtime's generated-window driver has no Worker realm wrapper for .any.worker.html variants. This URL is a Dedicated Worker variant and is handled by node/worker-threads, not the Window lane."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
+    },
+    "rust/browser-env/Spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
+      "previousStatus": "FAIL",
+      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/8 subtests PASS. 8/8 subtests non-PASS"
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
+      "previousStatus": "FAIL",
+      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/8 subtests PASS. 8/8 subtests non-PASS"
+    },
+    "chrome-158-oracle": {
+      "status": "FAIL",
+      "reason": "0/8 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  }
+}

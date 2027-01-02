@@ -5,9 +5,9 @@ import {parseOfficialManifest,WPT_REVISION} from './official-manifest.mjs';
 import {validateFrozenSelection} from './common-selection.mjs';
 const read=name=>JSON.parse(readFileSync(new URL(name,import.meta.url)));
 test('next50 is distinct official DOM cases and exact union with release401',()=>{
- const old=read('./suites/dom-401/selection.json');
- const extra=read('./suites/dom-next50/selection.json');
- const union=read('./suites/dom-next50/combined-selection.json');
+ const old=read('./dom-401.selection.json');
+ const extra=read('./dom-next50.selection.json');
+ const union=read('./dom-next50.combined-selection.json');
  const manifest=parseOfficialManifest(read('./official-dom-manifest.json'));
  assert.equal(extra.count,50);assert.equal(union.count,451);
  for(const frozen of [extra,union])validateFrozenSelection(frozen,frozen.variants,WPT_REVISION);
@@ -24,8 +24,8 @@ test('next50 is distinct official DOM cases and exact union with release401',()=
  assert.deepEqual(new Set(union.variants.map(key)),new Set([...old.variants,...extra.variants].map(key)));
 });
 test('next50 has exact capability mapping without coverage percentages',()=>{
- const selected=read('./suites/dom-next50/selection.json');
- const mapping=read('./suites/dom-next50/coverage-map.json');
+ const selected=read('./dom-next50.selection.json');
+ const mapping=read('./dom-next50.coverage-map.json');
  const key=x=>`${x.source}\0${x.url}`;
  assert.deepEqual(new Set(mapping.cases.map(key)),new Set(selected.variants.map(key)));
  for(const row of mapping.cases){assert.ok(row.capability);assert.match(row.reference,/^https:\/\/(?:dom\.spec\.whatwg\.org\/#|wicg\.github\.io\/observable\/)/);assert.equal(row.executionEvidence,'External fresh reports; no expected result embedded');assert.equal(row.expectedStatus,undefined);}

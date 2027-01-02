@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 22,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/style-applies.html",
+  "source": "dom/nodes/moveBefore/style-applies.html",
+  "sourceGitBlob": "39f9a5feaac3a006320cc055eab05a887e4e483c",
+  "sourceSha256": "a999d8530c45b2496ff1a0a2145295444d5ba5b690b53bd462090c0e9bfcf1d0",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/nodes/moveBefore/style-applies.html",
+  "hostGroups": [
+    "layout-style",
+    "observer-tasks"
+  ],
+  "prerequisites": [
+    "Real stylesheet load via data: URL, author-origin style application timing, and getComputedStyle after moveBefore()."
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/style-applies.html",
+      "gitBlob": "39f9a5feaac3a006320cc055eab05a887e4e483c",
+      "sha256": "a999d8530c45b2496ff1a0a2145295444d5ba5b690b53bd462090c0e9bfcf1d0"
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    }
+  ]
+}

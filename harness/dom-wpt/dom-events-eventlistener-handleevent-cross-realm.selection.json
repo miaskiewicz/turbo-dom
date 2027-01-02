@@ -1,0 +1,48 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-events-eventlistener-handleevent-cross-realm",
+  "url": "/dom/events/EventListener-handleEvent-cross-realm.html",
+  "sourceFile": "dom/events/EventListener-handleEvent-cross-realm.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks",
+    "realm-owner",
+    "frames-navigation"
+  ],
+  "metaHarness": null,
+  "needs": [
+    "a second realm (child iframe at /dom/events/resources/empty-document.html) with its OWN global, its OWN TypeError constructor, and its OWN DOM report-exception path",
+    "allow_uncaught_exception setup",
+    "testharness test_onload() ordering via genuine window.onload"
+  ],
+  "resources": [
+    {
+      "path": "dom/events/EventListener-handleEvent-cross-realm.html",
+      "sha256": "d8980df24be09305fccc37c74e6845288feb8a0f89cad31dad8ecda38b3d8798",
+      "gitBlob": "663d04213f82bbcfabe420d3b738a706e0fd86e0",
+      "bytes": 3111
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/events/resources/empty-document.html",
+      "sha256": "46b12f16295ca1e336720f37f5873dbb616002ca0d860c0e8a08aa912dc4b2d2",
+      "gitBlob": "b9cd130a07f77ee1a54f4bf54df54dc126fec1ee",
+      "bytes": 46
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md"
+}

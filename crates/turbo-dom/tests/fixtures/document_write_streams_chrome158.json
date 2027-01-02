@@ -1,0 +1,630 @@
+{
+  "schema": 1,
+  "generator": "scripts/document-write-streams-chrome-control.mjs",
+  "collectorSha256": "a8f140cfe7c2ca249381dbb03c7155dfcb6a1174e723c11ea186b5421af2a39e",
+  "probeSha256": "a2f5c9bfe36cb47deb7e62dc488b00c5b246d345fbbbf09cb8c824b2d99e7b32",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright": "1.64.1-flashwright.12",
+  "launch": {
+    "headless": true,
+    "flags": [
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--disable-background-networking"
+    ]
+  },
+  "context": "document.open() + document.write/writeln chunks + document.close(); scripting on",
+  "capturedAt": "2026-12-30T21:24:54.367Z",
+  "result": [
+    {
+      "id": "single-write",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            32,
+            105,
+            100,
+            61,
+            97,
+            62,
+            104,
+            101,
+            108,
+            108,
+            111,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       id=\"a\"\n|       \"hello\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "write-multi-call",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            62
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            104,
+            105
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"hi\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "writeln-newline",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            62,
+            97
+          ],
+          "newline": true
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"a\n\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "split-open-close",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            32,
+            105,
+            100,
+            61,
+            97,
+            62,
+            97,
+            98,
+            99
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            60,
+            47,
+            112,
+            62,
+            60,
+            115,
+            112,
+            97,
+            110,
+            62,
+            98,
+            60,
+            47,
+            115,
+            112,
+            97,
+            110,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       id=\"a\"\n|       \"abc\"\n|     <span>\n|       \"b\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "split-tag-name",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            32,
+            105
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            100,
+            61,
+            115,
+            112,
+            108,
+            105,
+            116,
+            62,
+            111,
+            107,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       id=\"split\"\n|       \"ok\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "split-attribute-value",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            32,
+            99,
+            108,
+            97,
+            115,
+            115,
+            61,
+            34,
+            104,
+            101,
+            108
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            108,
+            111,
+            45,
+            119,
+            111,
+            114,
+            108,
+            100,
+            34,
+            62,
+            111,
+            107,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       class=\"hello-world\"\n|       \"ok\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "split-utf16-surrogate",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            32,
+            105,
+            100,
+            61,
+            117,
+            62,
+            55357
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            56832,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       id=\"u\"\n|       \"😀\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "doctype-then-content",
+      "writes": [
+        {
+          "units": [
+            60,
+            33,
+            100,
+            111,
+            99,
+            116,
+            121,
+            112,
+            101,
+            32,
+            104,
+            116,
+            109,
+            108,
+            62,
+            60,
+            112,
+            62,
+            120,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <!DOCTYPE html>\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"x\"",
+      "compatMode": "CSS1Compat"
+    },
+    {
+      "id": "empty-then-content",
+      "writes": [
+        {
+          "units": [],
+          "newline": false
+        },
+        {
+          "units": [
+            60,
+            112,
+            62,
+            111,
+            110,
+            108,
+            121,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"only\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "writeln-of-tag",
+      "writes": [
+        {
+          "units": [
+            60,
+            98,
+            62,
+            98,
+            111,
+            108,
+            100
+          ],
+          "newline": true
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <b>\n|       \"bold\n\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "multi-writeln",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            62,
+            111,
+            110,
+            101
+          ],
+          "newline": true
+        },
+        {
+          "units": [
+            116,
+            119,
+            111,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": true
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"one\ntwo\"\n|     \"\n\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "write-numeric-entity",
+      "writes": [
+        {
+          "units": [
+            60,
+            112,
+            62,
+            38,
+            35,
+            54,
+            53,
+            59,
+            38,
+            97,
+            109,
+            112,
+            59,
+            66,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"A&B\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "nested-elements-across-writes",
+      "writes": [
+        {
+          "units": [
+            60,
+            100,
+            105,
+            118,
+            62,
+            60,
+            112,
+            62
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            111,
+            110,
+            101
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            60,
+            47,
+            112,
+            62,
+            60,
+            47,
+            100,
+            105,
+            118,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|   <body>\n|     <div>\n|       <p>\n|         \"one\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "second-doctype-ignored",
+      "writes": [
+        {
+          "units": [
+            60,
+            33,
+            100,
+            111,
+            99,
+            116,
+            121,
+            112,
+            101,
+            32,
+            104,
+            116,
+            109,
+            108,
+            62,
+            60,
+            112,
+            62,
+            102,
+            105,
+            114,
+            115,
+            116,
+            60,
+            47,
+            112,
+            62,
+            60,
+            33,
+            100,
+            111,
+            99,
+            116,
+            121,
+            112,
+            101,
+            32,
+            104,
+            116,
+            109,
+            108,
+            62,
+            60,
+            112,
+            62,
+            115,
+            101,
+            99,
+            111,
+            110,
+            100,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <!DOCTYPE html>\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"first\"\n|     <p>\n|       \"second\"",
+      "compatMode": "CSS1Compat"
+    },
+    {
+      "id": "comment-split",
+      "writes": [
+        {
+          "units": [
+            60,
+            33,
+            45,
+            45,
+            112,
+            97,
+            114,
+            116,
+            32,
+            97
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            32,
+            97,
+            110,
+            100,
+            32,
+            112,
+            97,
+            114,
+            116,
+            32,
+            98,
+            45,
+            45,
+            62,
+            60,
+            112,
+            62,
+            97,
+            102,
+            116,
+            101,
+            114,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <!-- part a and part b -->\n| <html>\n|   <head>\n|   <body>\n|     <p>\n|       \"after\"",
+      "compatMode": "BackCompat"
+    },
+    {
+      "id": "script-text-across-writes",
+      "writes": [
+        {
+          "units": [
+            60,
+            115,
+            99,
+            114,
+            105,
+            112,
+            116,
+            62
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            97,
+            108,
+            101,
+            114,
+            116,
+            40,
+            34,
+            120,
+            34,
+            41,
+            60,
+            47,
+            115,
+            99,
+            114
+          ],
+          "newline": false
+        },
+        {
+          "units": [
+            105,
+            112,
+            116,
+            62,
+            60,
+            112,
+            62,
+            97,
+            102,
+            116,
+            101,
+            114,
+            60,
+            47,
+            112,
+            62
+          ],
+          "newline": false
+        }
+      ],
+      "dump": "| <html>\n|   <head>\n|     <script>\n|       \"alert(\"x\")\"\n|   <body>\n|     <p>\n|       \"after\"",
+      "compatMode": "BackCompat"
+    }
+  ]
+}

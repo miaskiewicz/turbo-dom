@@ -1,0 +1,42 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "92953edaf0651a16f2c26a69ed7d7080a3911ff4b33d899435fff643c7e0c388",
+  "manifestSha256": "58bde1eb559ccf7797f25748f7c8493147c2f3713e6e95a3211c99354aa5026c",
+  "harnessSuffixSha256": "5a89ab03dfd50348333eacfd7fd0b435440c0c0f2448708c9bf27f5f4db3171d",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+    "source": "dom/nodes/insertion-removing-steps/Node-append-form-and-script-from-fragment.html",
+    "kind": "html",
+    "sourceSha256": "2ae684741602d9d0cf11ae50347e6c4a366eea96b6392cf6c2628ec1b1c1624d",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [],
+    "pageErrors": [],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "When adding a script+form in a fragment and the form matches an associated element, the script that checks whether the button is associated to the form should run after inserting the form",
+          "status": 0,
+          "message": null,
+          "stack": null
+        }
+      ]
+    }
+  }
+}

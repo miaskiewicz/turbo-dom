@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "batch": 14,
+  "url": "/dom/nodes/node-realm-adoption-after-frame-removal.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js, removes an iframe after capturing contentWindow and adopts nodes across the detached realm. Needs real cross-realm iframe retirement semantics. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js, removes an iframe after capturing contentWindow and adopts nodes across the detached realm. Needs real cross-realm iframe retirement semantics. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js, removes an iframe after capturing contentWindow and adopts nodes across the detached realm. Needs real cross-realm iframe retirement semantics. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js, removes an iframe after capturing contentWindow and adopts nodes across the detached realm. Needs real cross-realm iframe retirement semantics. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js, removes an iframe after capturing contentWindow and adopts nodes across the detached realm. Needs real cross-realm iframe retirement semantics. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 3/3 subtests PASS",
+      "subtests": [
+        "Never-wrapped node keeps its creation realm: subtree detached, iframe removed, then adopted",
+        "Never-wrapped node keeps its creation realm: iframe removed before adoption (subtree not pre-detached)",
+        "Node reached through the adopting document still reports its creation realm (frame removed before adoption)"
+      ]
+    },
+    "rust-chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 3/3 subtests PASS",
+      "subtests": [
+        "Never-wrapped node keeps its creation realm: subtree detached, iframe removed, then adopted",
+        "Never-wrapped node keeps its creation realm: iframe removed before adoption (subtree not pre-detached)",
+        "Node reached through the adopting document still reports its creation realm (frame removed before adoption)"
+      ]
+    }
+  }
+}

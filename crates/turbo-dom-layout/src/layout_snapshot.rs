@@ -15,7 +15,27 @@
 
 #[cfg(test)]
 mod caret_inline_provenance_tests;
+pub mod container_queries;
 pub(crate) mod fixed_containing;
+pub mod grid_auto_height;
+pub mod grid_auto_repeat;
+pub mod grid_template_areas;
+pub mod transform_origin;
+pub use transform_origin::{
+    parse_transform_origin, transform_with_origin, Length as TransformOriginLength,
+    Mat3x3 as TransformMat3x3, IDENTITY as TRANSFORM_IDENTITY,
+};
+pub mod individual_transforms;
+pub mod perspective;
+pub mod preserve_3d;
+pub mod will_change_promotion;
+pub use preserve_3d::{
+    classify_preserve_3d, compose_preserve_3d, Mat3x3 as Preserve3dMat3x3,
+    Mat4x4 as Preserve3dMat4x4, PreserveClassification, TransformStyle as Preserve3dTransformStyle,
+    IDENTITY_4X4 as PRESERVE_3D_IDENTITY_4X4,
+};
+pub mod focus_ring;
+pub use focus_ring::{BorderStyle, FocusRingGeometry};
 mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
@@ -24,9 +44,16 @@ pub use frame_layers::{
     HostFrameCaptureError, HostFrameDescriptor, HostFrameLayerSnapshot, HostFrameProjection,
     HostFrameTransform, HostFrameViewport, HostFrameViewportIntersection,
 };
+pub mod aria;
 mod geometry;
 mod hit_geometry;
+pub use aria::AriaHidden;
+pub mod aria_disabled;
+pub use aria_disabled::AriaDisabled;
+mod interactivity;
+pub use interactivity::{DisabledReason, InertReason, Interactivity};
 mod layer_clip_cubic;
+mod tab_order;
 pub use layer_clip_cubic::{
     NativeLayerCubicClipInput, NativeLayerCubicClipPoint, NativeLayerCubicClipPointBatch,
     NativeLayerCubicClipPointError, NativeLayerCubicPointRelation,
@@ -85,18 +112,36 @@ pub use structural::{
 };
 mod layer_stack;
 pub use layer_stack::{
-    LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
-    LayerItem, LayerNativeTopLayerBox, LayerNativeVisibility, LayerNativeZIndexApplicability,
-    LayerNativeZIndexStyle, LayerStackSnapshot, LayerUnavailable,
+    LayerBackdropKind, LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason,
+    LayerFragmentKind, LayerItem, LayerNativeTopLayerBox, LayerNativeVisibility,
+    LayerNativeZIndexApplicability, LayerNativeZIndexStyle, LayerStackSnapshot, LayerUnavailable,
 };
+mod modal_dialog_backdrop;
+pub use modal_dialog_backdrop::{
+    ModalDialogBackdropEvidence, ModalDialogBackdropPair, ModalDialogBackdropUnavailable,
+};
+mod fullscreen_backdrop;
+pub use fullscreen_backdrop::{
+    FullscreenBackdropEvidence, FullscreenBackdropPair, FullscreenBackdropUnavailable,
+};
+mod frame_census;
+pub use frame_census::FramePlaceholder;
 mod metrics;
+mod occludes;
 mod paint_metadata;
+mod paint_order;
 mod paint_stack;
 pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
+pub use paint_order::{PaintOrderEntry, StackingLayer};
 pub use paint_stack::{PaintStack, PaintStackItem};
 mod range_projection;
 #[cfg(test)]
 mod scroll_provenance_tests;
+pub mod scroll_restriction;
+pub use scroll_restriction::{
+    ContainFlags, OverscrollBehavior, ScrollContainment, ScrollEdges, ScrollSnapType, SnapAxis,
+    SnapStrictness,
+};
 pub(crate) mod sources;
 mod svg_viewports;
 pub(crate) mod text;
@@ -123,6 +168,7 @@ pub use text_ranges::{SourceRangeBox, TextGeometryError};
 
 /// A stable identity from the caller's source tree, independent of its position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct SourceId(pub u64);
 
 /// A node identity at a path in this immutable forest (root index, child index,
@@ -257,12 +303,27 @@ pub(crate) struct WillChangeCertificate {
     pub(crate) siblings: Vec<(SourceId, SourceId, ComputedStyle)>,
 }
 
+/// Classify newly modeled 3D transform paint forms on one computed style.
+/// Matrix3d, rotateX/Y/3d, translateZ, scaleZ and perspective functions are
+/// unavailable; translate3d/scale3d retain the existing literal planar grammar.
+/// `RotateZ` and pure 2D functions retain their existing contract. This does not
+/// classify individual transforms, the perspective property, or every legacy
+/// paint limitation. False is not a general CSS or browser-pixel certificate.
+#[must_use]
+pub fn has_unavailable_3d_transform_paint(style: &ComputedStyle) -> bool {
+    fixed_containing::has_unavailable_3d_transform_paint(style)
+}
+
 pub struct LayoutSnapshot {
     will_change_owners: BTreeMap<SourceId, WillChangeCertificate>,
     grid_owner_evidence: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
     native_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
+    flat_3d_source_tags: BTreeMap<SourceId, String>,
+    flat_3d_projection: bool,
+    flat_3d_hit_precision_available: bool,
+    unavailable_3d_paint: bool,
     native_context_reasons: BTreeMap<u32, NativeBoxContextInfo>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
@@ -282,14 +343,123 @@ pub struct LayoutSnapshot {
     unsupported_svg_sources: std::collections::BTreeSet<SourceId>,
     svg_without_css_box: std::collections::BTreeSet<SourceId>,
     svg_text_simple: BTreeMap<SourceId, (crate::svg_text_sources::SvgTextSimpleGeometry, Vec<f64>)>,
+    /// Chrome 158's `SVGGraphicsElement.getCTM()` composed from the styled
+    /// forest for every SVG graphics source the admission could certify
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_ctm: BTreeMap<SourceId, [f64; 6]>,
+    /// Chrome 158 `SVGAnimatedLength` reflections for the SVG geometry
+    /// attributes in [`crate::live::svg_animated_length::SVG_LENGTH_ATTRS`]
+    /// (turbo-dom#667 bounded slice). Keyed by `(source, static attr name)`.
+    svg_animated_lengths:
+        BTreeMap<(SourceId, &'static str), crate::live::svg_animated_length::SvgAnimatedLength>,
+    /// Chrome 158's `SVGPathElement.getTotalLength()` for every live `<path>`
+    /// whose `d` attribute parsed
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_path_length: BTreeMap<SourceId, f64>,
+    /// Chrome 158's parsed `<pattern patternTransform=...>` matrix for every
+    /// live `<pattern>` whose attribute parsed
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    /// The entry is Chrome's
+    /// `patternTransform.baseVal.consolidate().matrix` — the `patternUnits`
+    /// bbox composition stays at the caller because it depends on the
+    /// referencing element.
+    svg_pattern_transform: BTreeMap<SourceId, [f64; 6]>,
+    /// Chrome 158's chain-resolved `baseline-shift` / `dominant-baseline`
+    /// per live `<tspan>` source
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_baseline_shift: BTreeMap<SourceId, crate::live::svg_baseline::SvgBaselineShift>,
+    /// Chrome 158's `<foreignObject>` content box geometry per live source
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    /// Each entry carries the element's `x` / `y` / `width` / `height` attribute
+    /// values (user units) plus the parent-to-nearest-viewport CTM; an embedder
+    /// multiplies the rect through the CTM to get the content box in viewport
+    /// space. HTML inside lays out at the local SVG scale.
+    svg_foreign_object: BTreeMap<SourceId, crate::live::svg_foreignobject::SvgForeignObjectLayout>,
+    /// Chrome 158's resolved `<filter>` pass for every live `<filter>` whose
+    /// primitive chain the engine admits
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_filter_pass: BTreeMap<SourceId, crate::live::svg_filter_pass::SvgFilterPass>,
+    /// Why a live `<filter>`'s primitive chain declined (see
+    /// [`crate::live::svg_filter_pass::FilterPassRejection`]). An admitted
+    /// entry in `svg_filter_pass` never appears here.
+    svg_filter_pass_rejection:
+        BTreeMap<SourceId, crate::live::svg_filter_pass::FilterPassRejection>,
+    /// Chrome 158's `<text>` bounding rectangle for admitted elements
+    /// under [`crate::live::svg_text_anchor`] (text-anchor start / middle /
+    /// end, per-character `x` / `y` lists, `textLength` with
+    /// `lengthAdjust` spacing / spacingAndGlyphs). Keyed by the `<text>`
+    /// element's [`SourceId`].
+    svg_text_anchor: BTreeMap<SourceId, Rect>,
+    /// Captured SMIL animation descriptors per target, sampled on demand by
+    /// [`LayoutSnapshot::svg_smil_sample`] ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    svg_smil: crate::live::svg_smil::Animations,
+    svg_gradients: BTreeMap<SourceId, crate::live::svg_gradient::SvgGradient>,
     unsupported_inline_sources: BTreeMap<SourceId, SnapshotError>,
     /// The fragments of list markers (miaskiewicz/turbo-dom#128) -> their list item.
     list_markers: BTreeMap<usize, SourceId>,
+    /// Every generated-content fragment the layout pass produced (`::before`,
+    /// `::after`, `::marker`) keyed by its [`SnapshotFragment::index`], mapped
+    /// to the source element it was generated for (miaskiewicz/turbo-dom#670).
+    /// `::marker` entries mirror [`LayoutSnapshot::list_marker_owner`]; the
+    /// engine does not yet emit `::before`/`::after` fragments, so for those
+    /// pseudos this map contains no entries today. A hit-test that lands on a
+    /// generated fragment can still blame its owner source from here without
+    /// having to special-case the marker kind.
+    generated_origin: BTreeMap<usize, SourceId>,
     /// Each `position: sticky` source's layout node and constraints (#295).
     sticky: BTreeMap<SourceId, (NodeId, crate::layout::sticky::StickyConstraint)>,
+    /// The host-attested modal-dialog top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670). Each entry pairs a dialog's
+    /// `SourceId` with the monotonic sequence it got on `showModal`, preserved
+    /// across later tree mutations. Empty unless the capture path plumbs it from
+    /// the live `Tree`.
+    modal_dialog_stack: Vec<(SourceId, u64)>,
+    /// The host-attested popover top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670 wave 4). Each entry pairs a
+    /// popover element's `SourceId` with the monotonic sequence it got on
+    /// `showPopover`, and the `PopoverKind` it was opened as (0 auto, 1 manual,
+    /// 2 hint, mirroring [`turbo_dom::PopoverKind`] as `u8`). Preserved across
+    /// later tree mutations.
+    popover_stack: Vec<(SourceId, u64, u8)>,
+    /// The host-attested frame census with its monotonic lifecycle epoch at
+    /// capture time (miaskiewicz/turbo-dom#670 wave 5). Captured only on
+    /// live-tree paths that plumb it from the native `Tree`; static/styled-tree
+    /// snapshots see the fresh `FrameCensus::new()` default (root entry only).
+    frame_census: std::sync::Arc<turbo_dom::FrameCensus>,
+    /// Per-source `disabled`/`inert` effective evidence; absence means
+    /// [`Interactivity::Interactive`].
+    interactivity: BTreeMap<SourceId, Interactivity>,
+    /// Chrome 158 Tab traversal order over the captured sources, computed
+    /// once from the styled tree plus [`Self::interactivity`]. Positive
+    /// `tabindex` first (asc, doc order), then zero/naturally focusable
+    /// sources in document order; `tabindex=-1`, inert, disabled, and
+    /// unfocusable elements are excluded (miaskiewicz/turbo-dom#670).
+    tab_order: Vec<SourceId>,
+    /// Per-source `aria-hidden` effective evidence; absence means
+    /// [`AriaHidden::Visible`].
+    aria_hidden: BTreeMap<SourceId, AriaHidden>,
+    /// Per-source `aria-disabled` effective evidence; absence means
+    /// [`AriaDisabled::Enabled`]. Unlike [`Self::aria_hidden`] this does not
+    /// remove descendants from the accessibility tree; it reports the
+    /// nearest-ancestor-or-self `aria-disabled` propagation only.
+    aria_disabled: BTreeMap<SourceId, AriaDisabled>,
+    /// Pure scroll / overscroll / snap / contain style per identity
+    /// (miaskiewicz/turbo-dom#670).
+    scroll_containment: BTreeMap<SourceId, ScrollContainment>,
+    /// Outline longhands for each source whose `outline-style` is admitted as
+    /// a focus-ring style (miaskiewicz/turbo-dom#670). The ring rectangle is
+    /// resolved against the source's border-box at query time.
+    focus_rings: BTreeMap<SourceId, focus_ring::OutlineInfo>,
 }
 
 impl LayoutSnapshot {
+    /// Original 3D group paint is unavailable for this immutable capture.
+    /// Geometry remains usable; a paint consumer must reject this capability.
+    #[must_use]
+    pub fn has_unavailable_3d_transform_paint(&self) -> bool {
+        self.unavailable_3d_paint
+    }
+
     pub(crate) fn will_change_owner_certificate(
         &self,
         id: SourceId,
@@ -332,6 +502,239 @@ impl LayoutSnapshot {
         self.svg_text_simple = values;
     }
 
+    /// Chrome 158's `SVGGraphicsElement.getCTM()` for `source`. Returns the
+    /// row-major 2D affine `[a, b, c, d, e, f]` when the admission could compose
+    /// the entire ancestor chain, `None` for an unadmitted or unknown source
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_ctm(&self, source: SourceId) -> Option<[f64; 6]> {
+        self.svg_ctm.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_ctm(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
+        self.svg_ctm = values;
+    }
+
+    /// 2D affine inverse of the CTM Chrome 158's `DOMMatrix.inverse()` would
+    /// produce for `source`. Returns `None` when the element has no composed
+    /// CTM (same shape as [`LayoutSnapshot::svg_ctm`]) or when the CTM is
+    /// singular (|det| < [`crate::live::svg_matrix_ops::SINGULAR_DETERMINANT_FLOOR`]).
+    #[must_use]
+    pub fn svg_matrix_inverse(&self, source: SourceId) -> Option<[f64; 6]> {
+        self.svg_ctm(source)
+            .and_then(|m| crate::live::svg_matrix_ops::inverse(&m))
+    }
+
+    /// CSS Transforms 1 §B.2 2D unmatrix decomposition of the CTM for
+    /// `source` (translate / rotate / scale / skew), matching the shape
+    /// Blink's `TransformationMatrix::Decompose2D` returns. `None` when the
+    /// element has no composed CTM.
+    #[must_use]
+    pub fn svg_matrix_decompose(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_matrix_ops::MatrixDecomposition> {
+        self.svg_ctm(source)
+            .map(|m| crate::live::svg_matrix_ops::decompose(&m))
+    }
+
+    /// Chrome 158 `SVGAnimatedLength` reflection for `source.attr`, if the
+    /// capture path produced one (the attribute is one of
+    /// [`crate::live::svg_animated_length::SVG_LENGTH_ATTRS`], the element is
+    /// an admitted SVG element and the value parsed with resolvable units).
+    #[must_use]
+    pub fn svg_animated_length(
+        &self,
+        source: SourceId,
+        attr: &str,
+    ) -> Option<crate::live::svg_animated_length::SvgAnimatedLength> {
+        let canonical = crate::live::svg_animated_length::SVG_LENGTH_ATTRS
+            .iter()
+            .copied()
+            .find(|canonical| *canonical == attr)?;
+        self.svg_animated_lengths.get(&(source, canonical)).copied()
+    }
+
+    pub(crate) fn set_svg_animated_lengths(
+        &mut self,
+        values: BTreeMap<
+            (SourceId, &'static str),
+            crate::live::svg_animated_length::SvgAnimatedLength,
+        >,
+    ) {
+        self.svg_animated_lengths = values;
+    }
+
+    /// Chrome 158's `SVGPathElement.getTotalLength()` for `source`. Returns the
+    /// total arc length in user units when the element is a live `<path>` with
+    /// a parseable `d` attribute, `None` otherwise
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_path_length(&self, source: SourceId) -> Option<f64> {
+        self.svg_path_length.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_path_length(&mut self, values: BTreeMap<SourceId, f64>) {
+        self.svg_path_length = values;
+    }
+
+    /// Chrome 158's parsed `<pattern patternTransform=...>` matrix for
+    /// `source`. Returns the row-major 2D affine `[a, b, c, d, e, f]` when the
+    /// element is a live `<pattern>` with a parseable `patternTransform` (or
+    /// an absent / empty attribute, which admits the identity). Callers that
+    /// hold a referencing element's bounding box compose the final
+    /// pattern-to-user-space matrix through
+    /// [`crate::live::svg_pattern_transform::compute_pattern_matrix`]
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_pattern_transform(&self, source: SourceId) -> Option<[f64; 6]> {
+        self.svg_pattern_transform.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_pattern_transform(&mut self, values: BTreeMap<SourceId, [f64; 6]>) {
+        self.svg_pattern_transform = values;
+    }
+
+    /// Chrome 158's chain-resolved `baseline-shift` / `dominant-baseline` for
+    /// a live `<tspan>` source. Returns [`None`] for an element that is not a
+    /// live `<tspan>` (the `<text>` root is not emitted today — a caller that
+    /// needs its baseline table looks the value up on the first descendant
+    /// tspan). The chain sums every ancestor tspan's resolved px shift and
+    /// walks the same ancestors for `dominant-baseline`, defaulting to
+    /// `Alphabetic` at the text root
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_baseline_shift(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_baseline::SvgBaselineShift> {
+        self.svg_baseline_shift.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_baseline_shift(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_baseline::SvgBaselineShift>,
+    ) {
+        self.svg_baseline_shift = values;
+    }
+
+    /// The Chrome 158 geometry of a live `<foreignObject>` source: its
+    /// `x` / `y` / `width` / `height` attribute values (SVG user units) plus the
+    /// parent-to-nearest-viewport CTM (Chrome's
+    /// `foreignObject.parentNode.getCTM()`). An embedder multiplies
+    /// `(x, y, width, height)` through the CTM to get the content box in
+    /// viewport user units; HTML inside the foreignObject lays out with CSS
+    /// pixels at the local SVG scale the CTM encodes
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    /// `None` means the source is not a live `<foreignObject>` or its ancestor
+    /// chain declined under
+    /// [`crate::live::svg_foreignobject::collect`]'s admission rules.
+    #[must_use]
+    pub fn svg_foreign_object(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_foreignobject::SvgForeignObjectLayout> {
+        self.svg_foreign_object.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_foreign_object(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_foreignobject::SvgForeignObjectLayout>,
+    ) {
+        self.svg_foreign_object = values;
+    }
+
+    /// Chrome 158's resolved `<filter>` pass for `source` — the filter
+    /// region, its unit systems, and the ordered chain of narrow
+    /// primitives (feGaussianBlur, feOffset, feColorMatrix,
+    /// feComponentTransfer, feMerge, feFlood, feComposite, feBlend,
+    /// feImage). Returns `None` when `source` is not an admitted
+    /// `<filter>`, or when the chain declined on a rejected primitive
+    /// (feConvolveMatrix, feDiffuseLighting, feSpecularLighting,
+    /// feDisplacementMap, feMorphology, feTurbulence). The decline
+    /// reason is available on [`Self::svg_filter_pass_rejection`]
+    /// ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_filter_pass(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::live::svg_filter_pass::SvgFilterPass> {
+        self.svg_filter_pass.get(&source)
+    }
+
+    /// Why `source`'s `<filter>` chain declined, when
+    /// [`Self::svg_filter_pass`] returned `None` because of a rejected
+    /// primitive. `None` for an admitted chain or a non-filter source.
+    #[must_use]
+    pub fn svg_filter_pass_rejection(
+        &self,
+        source: SourceId,
+    ) -> Option<crate::live::svg_filter_pass::FilterPassRejection> {
+        self.svg_filter_pass_rejection.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_filter_pass(
+        &mut self,
+        admitted: BTreeMap<SourceId, crate::live::svg_filter_pass::SvgFilterPass>,
+        rejected: BTreeMap<SourceId, crate::live::svg_filter_pass::FilterPassRejection>,
+    ) {
+        self.svg_filter_pass = admitted;
+        self.svg_filter_pass_rejection = rejected;
+    }
+
+    /// Chrome 158's `<text>` bounding rectangle for `source`, accounting
+    /// for `text-anchor` (start / middle / end), per-character `x` and `y`
+    /// lists, and `textLength` paired with `lengthAdjust` (`spacing` or
+    /// `spacingAndGlyphs`). Returns `None` for an element the admission
+    /// could not certify (unknown source, complex tspan tree, non-ASCII
+    /// text, non-certified font, uncertified style, or `textLength` on a
+    /// multi-chunk run) ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_text_anchor_rect(&self, source: SourceId) -> Option<Rect> {
+        self.svg_text_anchor.get(&source).copied()
+    }
+
+    pub(crate) fn set_svg_text_anchor(&mut self, values: BTreeMap<SourceId, Rect>) {
+        self.svg_text_anchor = values;
+    }
+
+    /// Sample this document's static SMIL animations on `source` at `t_seconds`
+    /// (document-local seconds). Returns the per-attribute sampled values when
+    /// the target has at least one admitted animation that contributes at `t`,
+    /// matching Chrome 158's paused-timeline `getComputedStyle()` output for
+    /// the supported cases ([miaskiewicz/turbo-dom#667](https://github.com/miaskiewicz/turbo-dom/issues/667)).
+    #[must_use]
+    pub fn svg_smil_sample(
+        &self,
+        source: SourceId,
+        t_seconds: f64,
+    ) -> Option<crate::live::svg_smil::SvgSmilSample> {
+        self.svg_smil.sample(source, t_seconds)
+    }
+
+    pub(crate) fn set_svg_smil(&mut self, animations: crate::live::svg_smil::Animations) {
+        self.svg_smil = animations;
+    }
+
+    /// Resolved stops, units, transform, spread method and endpoints of an SVG
+    /// `<linearGradient>` or `<radialGradient>` element captured from the live
+    /// styled tree (miaskiewicz/turbo-dom#667). Non-gradient sources, and sources
+    /// in any other document, return `None`.
+    #[must_use]
+    pub fn svg_gradient_stops(
+        &self,
+        source: SourceId,
+    ) -> Option<&crate::live::svg_gradient::SvgGradient> {
+        self.svg_gradients.get(&source)
+    }
+
+    pub(crate) fn set_svg_gradients(
+        &mut self,
+        values: BTreeMap<SourceId, crate::live::svg_gradient::SvgGradient>,
+    ) {
+        self.svg_gradients = values;
+    }
+
     /// Paint evidence captured from the complete styled forest before layout.
     /// Incomplete source provenance cannot certify component isolation.
     #[must_use]
@@ -346,6 +749,19 @@ impl LayoutSnapshot {
         self.list_markers.get(&fragment_index).copied()
     }
 
+    /// The source element a generated-content fragment belongs to, or `None`
+    /// when `fragment_index` is not a generated fragment (miaskiewicz/turbo-dom#670).
+    ///
+    /// The engine today emits only `::marker` fragments in this family, so an
+    /// entry matches [`LayoutSnapshot::list_marker_owner`]. As `::before` and
+    /// `::after` fragments join the galley they land in the same map, which
+    /// lets an embedder's hit test attribute them back to the owner element
+    /// without having to special-case the pseudo kind.
+    #[must_use]
+    pub fn generated_fragment_origin(&self, fragment_index: usize) -> Option<SourceId> {
+        self.generated_origin.get(&fragment_index).copied()
+    }
+
     /// A `position: sticky` source's layout node and the constraints layout resolved
     /// for it (miaskiewicz/turbo-dom#295), if it is one.
     #[must_use]
@@ -354,6 +770,70 @@ impl LayoutSnapshot {
         source: SourceId,
     ) -> Option<&(NodeId, crate::layout::sticky::StickyConstraint)> {
         self.sticky.get(&source)
+    }
+
+    /// The host-attested modal-dialog top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670). Later entries sit above earlier
+    /// ones; a `close()` of an earlier entry does not renumber the later ones,
+    /// so "dialog B is in front of dialog A" is provable from this stack alone.
+    /// Captured only on live-tree paths that plumb it from the native `Tree`;
+    /// static/styled-tree snapshots see an empty stack.
+    #[must_use]
+    pub fn modal_dialog_stack(&self) -> &[(SourceId, u64)] {
+        &self.modal_dialog_stack
+    }
+
+    /// The topmost modal dialog in the capture, if any.
+    #[must_use]
+    pub fn top_modal_dialog(&self) -> Option<SourceId> {
+        self.modal_dialog_stack.last().map(|&(id, _)| id)
+    }
+
+    pub(crate) fn set_modal_dialog_stack(&mut self, stack: Vec<(SourceId, u64)>) {
+        self.modal_dialog_stack = stack;
+    }
+
+    /// The host-attested popover top layer with chronology at capture time,
+    /// bottom first (miaskiewicz/turbo-dom#670 wave 4). Later entries sit above
+    /// earlier ones; a `hidePopover()` of an earlier entry does not renumber
+    /// the later ones, so "popover B is in front of popover A" is provable from
+    /// this stack alone. Each entry carries its popover kind as a `u8` (0 auto,
+    /// 1 manual, 2 hint). Captured only on live-tree paths that plumb it from
+    /// the native `Tree`; static/styled-tree snapshots see an empty stack.
+    #[must_use]
+    pub fn popover_stack(&self) -> &[(SourceId, u64, u8)] {
+        &self.popover_stack
+    }
+
+    /// The topmost popover in the capture, if any.
+    #[must_use]
+    pub fn top_popover(&self) -> Option<SourceId> {
+        self.popover_stack.last().map(|&(id, _, _)| id)
+    }
+
+    pub(crate) fn set_popover_stack(&mut self, stack: Vec<(SourceId, u64, u8)>) {
+        self.popover_stack = stack;
+    }
+
+    /// The host-attested frame census captured at snapshot time, with the
+    /// document's monotonic lifecycle epoch. A browserless/static capture
+    /// returns the fresh `FrameCensus::new()` default (root frame only).
+    #[must_use]
+    pub fn frame_census(&self) -> &std::sync::Arc<turbo_dom::FrameCensus> {
+        &self.frame_census
+    }
+
+    pub(crate) fn set_frame_census(&mut self, census: std::sync::Arc<turbo_dom::FrameCensus>) {
+        self.frame_census = census;
+    }
+
+    /// The pure scroll-containment style this source authored
+    /// (miaskiewicz/turbo-dom#670): axis-wise overscroll chaining, snap type,
+    /// scroll padding / margin and `contain` axes. Absent when the identity
+    /// walk exceeded its budget.
+    #[must_use]
+    pub fn scroll_containment(&self, source: SourceId) -> Option<&ScrollContainment> {
+        self.scroll_containment.get(&source)
     }
 
     /// Global native affine coefficients retain double precision. Native box and
@@ -494,6 +974,73 @@ impl LayoutSnapshot {
             .is_some_and(|captured| captured.same_storage(style))
     }
 
+    pub(crate) fn verify_flat_3d_hit_domain(&self) -> Result<(), String> {
+        if self.flat_3d_hit_precision_available {
+            Ok(())
+        } else {
+            Err("flat 3D hit precision unavailable".into())
+        }
+    }
+
+    pub(crate) fn verify_flat_3d_styles(
+        &self,
+        styles: &crate::cssom_view::scroll::SourceStyles,
+    ) -> Result<(), String> {
+        if !self.flat_3d_projection {
+            return Ok(());
+        }
+        if self.native_hit_style_proofs.is_empty()
+            || !self.native_hit_style_proofs.keys().eq(styles.keys())
+        {
+            return Err("flat 3D source evidence missing".into());
+        }
+        // Both maps are built from the same validated SourceIdentity set.
+        let paths: std::collections::BTreeMap<_, _> = self
+            .native_hit_style_proofs
+            .keys()
+            .map(|id| {
+                let source = &self.sources[self.source_index[id]];
+                (source.path.as_slice(), *id)
+            })
+            .collect();
+        for (id, proof) in &self.native_hit_style_proofs {
+            let entry = &styles[id];
+            let parent = self.flat_source_parent(*id, &paths);
+            if !self.matches_flat_source(*id, proof, entry, parent) {
+                return Err("flat 3D source context changed".into());
+            }
+        }
+        Ok(())
+    }
+
+    fn matches_flat_source(
+        &self,
+        id: SourceId,
+        proof: &ComputedStyle,
+        entry: &crate::cssom_view::scroll::SourceStyle,
+        parent: Option<SourceId>,
+    ) -> bool {
+        proof.same_storage(&entry.style)
+            && entry.parent == parent
+            && entry.tag == self.flat_3d_source_tags[&id]
+            && entry.zoom == 1.0
+    }
+
+    fn flat_source_parent(
+        &self,
+        id: SourceId,
+        paths: &BTreeMap<&[usize], SourceId>,
+    ) -> Option<SourceId> {
+        let mut path = self.sources[self.source_index[&id]].path.as_slice();
+        loop {
+            let (_, ancestor) = path.split_last()?;
+            path = ancestor;
+            if let Some(parent) = paths.get(path) {
+                return Some(*parent);
+            }
+        }
+    }
+
     /// Mapped native text before whitespace collapse; empty for box-only snapshots.
     #[must_use]
     pub fn text_sources(&self) -> &[SnapshotTextSource] {
@@ -531,6 +1078,111 @@ impl LayoutSnapshot {
     #[must_use]
     pub fn source(&self, id: SourceId) -> Option<&SnapshotSource> {
         self.source_index.get(&id).map(|&i| &self.sources[i])
+    }
+
+    /// Effective `inert` / `disabled` state for the given captured source.
+    ///
+    /// Returns [`Interactivity::Interactive`] when the source is unknown or
+    /// when it is neither inert nor disabled. The rules mirror HTML's
+    /// attribute-level propagation: `inert` propagates to descendants, a modal
+    /// `<dialog>` in the top layer inerts every non-top-layer source, and
+    /// `disabled` on `<fieldset>` propagates to form-associated descendants
+    /// except those in the fieldset's first `<legend>` child. The seam does
+    /// no focus or hit-test work; use [`Self::source`] for the matching
+    /// identity record.
+    #[must_use]
+    pub fn interactivity(&self, id: SourceId) -> Interactivity {
+        self.interactivity
+            .get(&id)
+            .copied()
+            .unwrap_or(Interactivity::Interactive)
+    }
+
+    /// Non-`Interactive` captured sources, in source-id order.
+    pub fn non_interactive_sources(&self) -> impl Iterator<Item = (SourceId, Interactivity)> + '_ {
+        self.interactivity.iter().map(|(id, state)| (*id, *state))
+    }
+
+    /// Chrome 158 sequential focus navigation order over the captured
+    /// sources, as a slice of [`SourceId`]s.
+    ///
+    /// The vec reports what a keyboard-driven Tab/Shift-Tab walk would land
+    /// on under Chrome's `FocusController`: positive-tabindex sources first
+    /// (sorted by ascending `tabindex` then by document order), then
+    /// naturally-focusable or `tabindex="0"` sources in document order.
+    /// `tabindex="-1"` elements are excluded (they remain reachable only
+    /// via scripted `.focus()`), as are elements the engine reports as
+    /// `Inert` or `Disabled` through [`Self::interactivity`], and
+    /// `<input type="hidden">`. See [`tab_order`](self::tab_order) for the
+    /// full rule set (miaskiewicz/turbo-dom#670).
+    #[must_use]
+    pub fn tab_order(&self) -> &[SourceId] {
+        &self.tab_order
+    }
+
+    /// Focus stop the user would land on if they pressed `Tab` while
+    /// `from` is the current focus. Wraps around to the first stop at the
+    /// end of the list; returns `None` when `from` is not one of the
+    /// captured focusable sources or the list is empty.
+    #[must_use]
+    pub fn next_focusable(&self, from: SourceId) -> Option<SourceId> {
+        tab_order::next_after(&self.tab_order, from)
+    }
+
+    /// Focus stop the user would land on if they pressed `Shift+Tab` while
+    /// `from` is the current focus. Wraps to the last stop at the start of
+    /// the list; returns `None` under the same conditions as
+    /// [`Self::next_focusable`].
+    #[must_use]
+    pub fn prev_focusable(&self, from: SourceId) -> Option<SourceId> {
+        tab_order::prev_before(&self.tab_order, from)
+    }
+
+    /// Effective `aria-hidden` state for the given captured source.
+    ///
+    /// Returns [`AriaHidden::Visible`] when the source is unknown or when no
+    /// element in the nearest-ancestor-or-self chain carries
+    /// `aria-hidden="true"`. `aria-hidden="false"` on any element reinstates
+    /// its subtree (acts as a reset for closer descendants, per the DOM-level
+    /// ARIA rule); Chrome's accessibility tree is stricter (once an ancestor
+    /// hides the subtree it stays hidden in `getFullAXTree`), so the matching
+    /// Chrome 158 fixture records both the DOM-derived state (this seam) and
+    /// the AX observation side by side.
+    #[must_use]
+    pub fn aria_hidden_from(&self, id: SourceId) -> AriaHidden {
+        self.aria_hidden
+            .get(&id)
+            .copied()
+            .unwrap_or(AriaHidden::Visible)
+    }
+
+    /// Non-`Visible` aria-hidden sources, in source-id order.
+    pub fn aria_hidden_sources(&self) -> impl Iterator<Item = (SourceId, AriaHidden)> + '_ {
+        self.aria_hidden.iter().map(|(id, state)| (*id, *state))
+    }
+
+    /// Effective `aria-disabled` state for the given captured source.
+    ///
+    /// Returns [`AriaDisabled::Enabled`] when the source is unknown or when
+    /// no element in the nearest-ancestor-or-self chain carries
+    /// `aria-disabled="true"`. `aria-disabled="false"` on any element
+    /// reinstates its subtree (acts as a reset for closer descendants, per
+    /// the DOM-level ARIA rule). Unlike [`Self::aria_hidden_from`] this does
+    /// not remove descendants from the accessibility tree; it reports the
+    /// DOM-derived disabled propagation only. The native HTML `disabled`
+    /// attribute is a separate seam
+    /// (see [`Self::interactivity`] / [`DisabledReason`]).
+    #[must_use]
+    pub fn aria_disabled_from(&self, id: SourceId) -> AriaDisabled {
+        self.aria_disabled
+            .get(&id)
+            .copied()
+            .unwrap_or(AriaDisabled::Enabled)
+    }
+
+    /// Non-`Enabled` aria-disabled sources, in source-id order.
+    pub fn aria_disabled_sources(&self) -> impl Iterator<Item = (SourceId, AriaDisabled)> + '_ {
+        self.aria_disabled.iter().map(|(id, state)| (*id, *state))
     }
 }
 
@@ -711,7 +1363,7 @@ pub fn snapshot_html_styled_tree_with_svg_viewports(
         diags,
         Some(true),
         Some(plan),
-        (&[], false, false),
+        (&[], false, false, None),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -725,7 +1377,12 @@ pub fn snapshot_html_styled_tree_with_native_text(
     diags: &mut Diagnostics,
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     snapshot_html_styled_tree_with_native_text_evidence(
-        styled, identities, options, inputs, diags, false, false,
+        styled,
+        identities,
+        options,
+        inputs,
+        diags,
+        (false, false, None),
     )
 }
 
@@ -735,8 +1392,11 @@ pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
     options: &NativeTextOptions<'_>,
     inputs: &SnapshotInputs,
     diags: &mut Diagnostics,
-    no_generated_content: bool,
-    grid_live_evidence: bool,
+    (no_generated_content, grid_live_evidence, flex_allocation_witness): (
+        bool,
+        bool,
+        Option<std::sync::Arc<crate::live::flex_witness::Witness>>,
+    ),
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     validate_native_viewport(inputs)?;
     text::validate_source_budget(styled)?;
@@ -757,6 +1417,7 @@ pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
             options.original_text,
             no_generated_content,
             grid_live_evidence,
+            flex_allocation_witness,
         ),
     )?;
     checked_svg_capture(snapshot, exceeded)
@@ -820,7 +1481,7 @@ fn capture_styled(
         diags,
         html_text_metrics,
         None,
-        (&[], false, false),
+        (&[], false, false, None),
     )
 }
 
@@ -853,17 +1514,55 @@ fn validate_capture_viewport(
     }
 }
 
+// Hit boxes use signed 26.6 offsets, extents and ends. Geometry keeps its range.
+fn flat_hit_bounds_available(fragments: &[SnapshotFragment], transforms: &[[f64; 6]]) -> bool {
+    fragments.iter().all(|fragment| {
+        if fragment.rect.width <= 0.0 || fragment.rect.height <= 0.0 {
+            return true;
+        }
+        // geometry::collect supplies a matching world frame for every fragment.
+        let [a, b, c, d, e, f] = transforms[fragment.index];
+        let quad = geometry::rect_quad(fragment.rect).map(|p| {
+            let (x, y) = (f64::from(p.x), f64::from(p.y));
+            [a * x + c * y + e, b * x + d * y + f]
+        });
+        [0, 1].into_iter().all(|axis| {
+            let units = quad.map(|p| p[axis] * 64.0);
+            let starts = units.map(f64::floor);
+            let ends = units.map(f64::ceil);
+            let signed = f64::from(i32::MIN)..=f64::from(i32::MAX);
+            // Ordered finite bounds reject NaN/Inf; never cast or saturate.
+            if !(starts.iter().all(|n| signed.contains(n))
+                && ends.iter().all(|n| signed.contains(n)))
+            {
+                return false;
+            }
+            let start = starts.into_iter().fold(f64::INFINITY, f64::min);
+            let end = ends.into_iter().fold(f64::NEG_INFINITY, f64::max);
+            (0.0..=f64::from(i32::MAX)).contains(&(end - start))
+        })
+    })
+}
+
 // Bounded identity evidence for the narrow native cubic-hit path.
+#[derive(Default)]
+struct NativeHitProofs {
+    styles: BTreeMap<SourceId, ComputedStyle>,
+    tags: BTreeMap<SourceId, String>,
+}
+
 fn native_hit_style_proofs(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
-) -> BTreeMap<SourceId, crate::ComputedStyle> {
+    capture_tags: bool,
+) -> NativeHitProofs {
     fn walk(
         nodes: &[StyledNode],
         path: &mut Vec<usize>,
         ids: &BTreeMap<&[usize], SourceId>,
-        out: &mut BTreeMap<SourceId, crate::ComputedStyle>,
+        out: &mut NativeHitProofs,
         count: &mut usize,
+        capture_tags: bool,
     ) -> bool {
         if path.len() > 64 {
             // tarpaulin::unreachable: identity paths are capped at 64 before recursion
@@ -879,8 +1578,15 @@ fn native_hit_style_proofs(
                 let Some(&id) = ids.get(path.as_slice()) else {
                     return false;
                 };
-                out.insert(id, element.style.clone());
-                if !walk(&element.children, path, ids, out, count) {
+                out.styles.insert(id, element.style.clone());
+                if capture_tags {
+                    let tag = match &element.tag {
+                        crate::Tag::Html(tag) => tag.clone(),
+                        crate::Tag::Marker(_) => String::new(),
+                    };
+                    out.tags.insert(id, tag);
+                }
+                if !walk(&element.children, path, ids, out, count, capture_tags) {
                     return false;
                 }
             }
@@ -898,15 +1604,23 @@ fn native_hit_style_proofs(
             })
             .is_none_or(|n| n > 65_536)
     {
-        return BTreeMap::new();
+        return NativeHitProofs::default();
     }
     let ids = identities
         .iter()
         .map(|identity| (identity.path.as_slice(), identity.id))
         .collect();
-    let mut out = BTreeMap::new();
-    if !walk(styled, &mut Vec::new(), &ids, &mut out, &mut 0) {
-        out.clear();
+    let mut out = NativeHitProofs::default();
+    if !walk(
+        styled,
+        &mut Vec::new(),
+        &ids,
+        &mut out,
+        &mut 0,
+        capture_tags,
+    ) {
+        out.styles.clear();
+        out.tags.clear();
     }
     out
 }
@@ -1024,6 +1738,41 @@ fn prepare_auto_keys(
     }
 }
 
+fn layout_capture_tree(
+    tree: &crate::layout::boxgen::LayoutBox,
+    inputs: &SnapshotInputs,
+    diags: &mut Diagnostics,
+    policy: block::TextLayoutPolicy,
+    refinements: &std::collections::HashSet<NodeId>,
+) -> Result<block::LiveLayout, SnapshotError> {
+    let flat = policy.flat_3d_enabled;
+    let output = if refinements.is_empty() {
+        block::layout_tree_live(
+            tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+        )
+    } else {
+        block::layout_tree_live_refined(
+            tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+            refinements,
+        )
+        .ok_or(SnapshotError::UnsupportedFixedContainingBlock)?
+    };
+    if flat && !block::flat_projection_available(tree, &output.3) {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(output)
+}
+
 fn capture_styled_with_plan(
     styled: &[StyledNode],
     identities: &[SourceIdentity],
@@ -1031,21 +1780,31 @@ fn capture_styled_with_plan(
     diags: &mut Diagnostics,
     html_text_metrics: Option<bool>,
     plan: Option<svg_viewports::Plan>,
-    (original_text, no_generated_content, grid_live_evidence): (&[SourceTextUnits<'_>], bool, bool),
+    (original_text, no_generated_content, grid_live_evidence, flex_allocation_witness): (
+        &[SourceTextUnits<'_>],
+        bool,
+        bool,
+        Option<std::sync::Arc<crate::live::flex_witness::Witness>>,
+    ),
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
     if crate::style::has_variable_failure(styled) {
         return Err(SnapshotError::VariableComputation);
     }
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    let (planar_live_enabled, will_change_owners, grid_owner_evidence) =
-        fixed_containing::validate(
-            styled,
-            identities,
-            false,
-            no_generated_content,
-            grid_live_evidence,
-        )?;
+    let fixed_containing::ValidationEvidence {
+        planar_live_enabled,
+        will_change_owners,
+        grid_owner_evidence,
+        flat_3d_projection,
+        unavailable_3d_paint,
+    } = fixed_containing::validate(
+        styled,
+        identities,
+        false,
+        no_generated_content,
+        grid_live_evidence,
+    )?;
     let grid_owner_evidence = grid_owner_evidence.unwrap_or_default();
     let will_change_owner_enabled = will_change_owners.is_some();
     let will_change_owners = will_change_owners.unwrap_or_default();
@@ -1065,6 +1824,7 @@ fn capture_styled_with_plan(
     );
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
+    let focus_rings = focus_ring::capture(styled, &build_sources);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
     let text_sources = std::mem::take(&mut build_sources.text_sources);
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
@@ -1074,34 +1834,17 @@ fn capture_styled_with_plan(
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
     let policy = block::TextLayoutPolicy {
+        flex_allocation_witness,
         no_generated_content,
         planar_live_enabled,
+        flat_3d_enabled: flat_3d_projection,
         will_change_owner_enabled,
         auto_min_nodes,
         start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
         original_units: native_units,
     };
-    let (galley, metrics, text, transforms, sticky) = if auto_refinement_nodes.is_empty() {
-        block::layout_tree_live(
-            &tree,
-            (inputs.width, inputs.height),
-            inputs.fonts,
-            inputs.images,
-            diags,
-            policy,
-        )
-    } else {
-        block::layout_tree_live_refined(
-            &tree,
-            (inputs.width, inputs.height),
-            inputs.fonts,
-            inputs.images,
-            diags,
-            policy,
-            &auto_refinement_nodes,
-        )
-        .ok_or(SnapshotError::UnsupportedFixedContainingBlock)?
-    };
+    let (galley, metrics, text, transforms, sticky) =
+        layout_capture_tree(&tree, inputs, diags, policy, &auto_refinement_nodes)?;
     text::alias_sources(text.as_ref(), &mut records);
     let collapsed_text_sources = text
         .as_ref()
@@ -1115,6 +1858,10 @@ fn capture_styled_with_plan(
         range_projection::collect(&fragments, &transforms, font_layout_scale.is_some());
     let source_index = sources.iter().enumerate().map(|(i, s)| (s.id, i)).collect();
     let list_markers = sources::list_markers(&fragments, &records);
+    // Today only `::marker` fragments are emitted, so the generated-content
+    // origin map is a superset-safe copy of the marker owners (miaskiewicz/
+    // turbo-dom#670). `::before` and `::after` will insert here when they land.
+    let generated_origin: BTreeMap<usize, SourceId> = list_markers.clone();
     let sticky = sticky
         .into_iter()
         .filter_map(|(node, constraint)| Some((records.get(&node)?.id?, (node, constraint))))
@@ -1124,12 +1871,19 @@ fn capture_styled_with_plan(
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
     let has_vector_clip = has_native_vector_clip(styled);
+    let hit_proofs = native_hit_style_proofs(styled, identities, flat_3d_projection);
+    let flat_3d_hit_precision_available =
+        !flat_3d_projection || flat_hit_bounds_available(&fragments, &native_hit_transforms);
     let mut snapshot = LayoutSnapshot {
         will_change_owners,
         grid_owner_evidence,
         paint_metadata: None,
         has_vector_clip,
-        native_hit_style_proofs: native_hit_style_proofs(styled, identities),
+        native_hit_style_proofs: hit_proofs.styles,
+        flat_3d_source_tags: hit_proofs.tags,
+        flat_3d_projection,
+        flat_3d_hit_precision_available,
+        unavailable_3d_paint,
         native_context_reasons,
         galley,
         fragments,
@@ -1149,10 +1903,34 @@ fn capture_styled_with_plan(
         unsupported_svg_sources,
         svg_without_css_box: std::collections::BTreeSet::new(),
         svg_text_simple: BTreeMap::new(),
+        svg_ctm: BTreeMap::new(),
+        svg_animated_lengths: BTreeMap::new(),
+        svg_path_length: BTreeMap::new(),
+        svg_pattern_transform: BTreeMap::new(),
+        svg_baseline_shift: BTreeMap::new(),
+        svg_foreign_object: BTreeMap::new(),
+        svg_filter_pass: BTreeMap::new(),
+        svg_filter_pass_rejection: BTreeMap::new(),
+        svg_text_anchor: BTreeMap::new(),
+        svg_smil: crate::live::svg_smil::Animations::default(),
+        svg_gradients: BTreeMap::new(),
         unsupported_inline_sources,
         list_markers,
+        generated_origin,
         sticky,
+        modal_dialog_stack: Vec::new(),
+        popover_stack: Vec::new(),
+        frame_census: std::sync::Arc::new(turbo_dom::FrameCensus::new()),
+        interactivity: interactivity::capture(styled, identities),
+        tab_order: Vec::new(),
+        aria_hidden: aria::capture(styled, identities),
+        aria_disabled: aria_disabled::capture(styled, identities),
+        scroll_containment: scroll_restriction::collect(styled, identities),
+        focus_rings,
     };
+    // tab_order depends on the finalized interactivity map, so it is filled
+    // after the snapshot is constructed.
+    snapshot.tab_order = tab_order::capture(styled, identities, &snapshot.interactivity);
     range_projection::place_boxes(&mut snapshot);
     validate_fixed_snapshot(styled, &snapshot)?;
     Ok((snapshot, exceeded))
@@ -1275,6 +2053,245 @@ mod focused_context_budget_tests {
             if allowed {
                 assert_eq!(context.len(), 10_000);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "native_hit_public_input_gap_tests.rs"]
+mod native_hit_public_input_gap_tests;
+
+#[cfg(test)]
+mod final_flat_3d_real_source_gap_tests {
+    use super::*;
+
+    fn identities(nodes: &[StyledNode], path: &mut Vec<usize>, out: &mut Vec<SourceIdentity>) {
+        for (index, node) in nodes.iter().enumerate() {
+            path.push(index);
+            let source = match node {
+                StyledNode::Element(element) => element.source,
+                StyledNode::Text(text) => text.source,
+            };
+            if let Some(source) = source {
+                out.push(SourceIdentity {
+                    id: SourceId(u64::from(source.raw())),
+                    path: path.clone(),
+                });
+            }
+            if let StyledNode::Element(element) = node {
+                identities(&element.children, path, out);
+            }
+            path.pop();
+        }
+    }
+
+    #[test]
+    fn affine_flat_3d_optional_hidden_identity_retains_explicit_missing_proof_error() {
+        let tree = turbo_dom::Tree::parse("<body><div id=owner></div><div id=hidden></div></body>");
+        let input = crate::style::StyleInput {
+            view: crate::style::TreeView::new(&tree),
+            roots: crate::style::Roots::Document,
+        };
+        let cascade = crate::build_cascade("", "html,body{display:block;margin:0}head{display:none}#owner{display:block;width:20px;height:12px;transform:rotateX(0deg)}#hidden{display:none}", crate::style::TokenSet::default());
+        let styled = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let mut ids = Vec::new();
+        identities(&styled, &mut Vec::new(), &mut ids);
+        let hidden = tree.get_element_by_id("hidden").unwrap();
+        ids.retain(|entry| entry.id != SourceId(u64::from(hidden.raw())));
+        let fonts = crate::test_support::fixture_fonts();
+        let images = crate::ImageCtx {
+            resolver: &crate::NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 320.,
+            height: 240.,
+            fonts: &fonts,
+            images: &images,
+        };
+        let snapshot = snapshot_html_styled_tree_with_native_text(
+            &styled,
+            &ids,
+            &NativeTextOptions {
+                original_text: &[],
+                svg_viewports: &[],
+                layout_scale: 1.,
+            },
+            &inputs,
+            &mut crate::Diagnostics::default(),
+        )
+        .unwrap();
+        assert!(snapshot.has_unavailable_3d_transform_paint());
+        assert_eq!(
+            snapshot.verify_flat_3d_styles(&std::collections::BTreeMap::new()),
+            Err("flat 3D source evidence missing".into())
+        );
+    }
+
+    #[test]
+    fn affine_flat_3d_real_marker_tags_are_captured_without_forging_proofs() {
+        let tree = turbo_dom::Tree::parse(
+            "<body><div id=owner></div><t-marker style='display:block'></t-marker></body>",
+        );
+        let classify = |name: &str| {
+            (name == "t-marker").then_some(crate::MarkerKind {
+                id: 7,
+                inline: false,
+            })
+        };
+        let input = crate::style::StyleInput {
+            view: crate::style::TreeView::new(&tree).markers(&classify),
+            roots: crate::style::Roots::Document,
+        };
+        let cascade = crate::build_cascade("", "html,body{display:block;margin:0}head{display:none}#owner{display:block;width:20px;height:12px;transform:rotateX(0deg)}", crate::style::TokenSet::default());
+        let styled = crate::style_input(&input, &cascade, &crate::style::StyleOptions::default());
+        let mut ids = Vec::new();
+        identities(&styled, &mut Vec::new(), &mut ids);
+        let fonts = crate::test_support::fixture_fonts();
+        let images = crate::ImageCtx {
+            resolver: &crate::NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 320.,
+            height: 240.,
+            fonts: &fonts,
+            images: &images,
+        };
+        let snapshot = snapshot_html_styled_tree_with_native_text(
+            &styled,
+            &ids,
+            &NativeTextOptions {
+                original_text: &[],
+                svg_viewports: &[],
+                layout_scale: 1.,
+            },
+            &inputs,
+            &mut crate::Diagnostics::default(),
+        )
+        .unwrap();
+        assert!(snapshot.has_unavailable_3d_transform_paint());
+        assert!(snapshot
+            .fragments()
+            .iter()
+            .any(|fragment| fragment.kind == GeometryKind::Marker));
+    }
+}
+
+#[cfg(test)]
+mod generated_origin_tests {
+    use super::*;
+
+    use crate::{build_cascade, parse_html_tree, Diagnostics, ImageCtx, NoImages, Roots, TreeView};
+
+    fn snapshot_with(html: &str, identities: &[SourceIdentity]) -> LayoutSnapshot {
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let tree = parse_html_tree(html);
+        snapshot_live_tree(
+            &StyleInput {
+                view: TreeView::new(&tree).markers(&|_: &str| None),
+                roots: Roots::Document,
+            },
+            identities,
+            &build_cascade("", "", crate::style::TokenSet::default()),
+            &SnapshotInputs {
+                width: 800.0,
+                height: 600.0,
+                fonts: &fonts,
+                images: &images,
+            },
+            &mut Diagnostics::default(),
+        )
+        .expect("snapshot_live_tree")
+    }
+
+    #[test]
+    fn generated_origin_empty_without_any_generated_fragment() {
+        // A plain paragraph produces no `::before`/`::after`/`::marker` fragments.
+        let snapshot = snapshot_with("<!doctype html><html><body><p>plain</p></body></html>", &[]);
+        for fragment in snapshot.fragments() {
+            assert!(
+                snapshot.generated_fragment_origin(fragment.index).is_none(),
+                "fragment {} should have no generated origin",
+                fragment.index
+            );
+        }
+    }
+
+    #[test]
+    fn generated_origin_matches_list_marker_owner_on_marker_fragments() {
+        // Two `<li>` siblings, each with a `data-sid` -> `SourceId`. The engine
+        // emits one `::marker` text run per item. Both maps must agree.
+        let html = "<!doctype html><html><body>\
+            <ol data-sid=\"1\">\
+                <li data-sid=\"2\">a</li>\
+                <li data-sid=\"3\">b</li>\
+            </ol>\
+        </body></html>";
+        // The styled body sits at [0, 1, 0] (html/body/ol); items are children 0, 1.
+        let identities = vec![
+            SourceIdentity {
+                id: SourceId(2),
+                path: vec![0, 1, 0, 0],
+            },
+            SourceIdentity {
+                id: SourceId(3),
+                path: vec![0, 1, 0, 1],
+            },
+        ];
+        let snapshot = snapshot_with(html, &identities);
+        let mut marker_fragments = 0;
+        for fragment in snapshot.fragments() {
+            let generated = snapshot.generated_fragment_origin(fragment.index);
+            let marker = snapshot.list_marker_owner(fragment.index);
+            assert_eq!(
+                generated, marker,
+                "fragment {} generated_origin disagrees with list_marker_owner",
+                fragment.index
+            );
+            if generated.is_some() {
+                marker_fragments += 1;
+            }
+        }
+        assert!(
+            marker_fragments >= 2,
+            "expected at least one marker fragment per item, got {marker_fragments}",
+        );
+    }
+
+    #[test]
+    fn generated_origin_unknown_fragment_index_returns_none() {
+        let snapshot = snapshot_with("<!doctype html><html><body><p>plain</p></body></html>", &[]);
+        assert!(snapshot.generated_fragment_origin(usize::MAX).is_none());
+    }
+
+    #[test]
+    fn generated_origin_empty_for_unimplemented_before_after_pseudos() {
+        // `::before`/`::after` are not yet emitted by the engine. A document
+        // declaring `content` on these pseudos must therefore have an empty
+        // generated-origin map: the accessor refuses to invent origins we did
+        // not actually lay out, so an embedder cannot be misled.
+        let html = "<!doctype html><html><head>\
+            <style>\
+                p[data-sid=\"1\"]::before { content: 'B '; }\
+                p[data-sid=\"1\"]::after  { content: ' A'; }\
+            </style></head><body>\
+                <p data-sid=\"1\">text</p>\
+            </body></html>";
+        let identities = vec![SourceIdentity {
+            id: SourceId(1),
+            path: vec![0, 1, 0],
+        }];
+        let snapshot = snapshot_with(html, &identities);
+        for fragment in snapshot.fragments() {
+            assert!(
+                snapshot.generated_fragment_origin(fragment.index).is_none(),
+                "no generated origin expected while ::before/::after are unimplemented",
+            );
         }
     }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@miaskiewicz/turbo-dom",
-  "version": "0.8.11",
+  "version": "0.8.12",
   "description": "Faster, more spec-correct DOM for test runners \u2014 native html5ever (Rust/WASM) parser + lazy copy-on-write DOM. A drop-in-style alternative to jsdom/happy-dom for vitest & jest.",
   "license": "MIT",
   "main": "index.js",
@@ -124,6 +124,8 @@
     "conformance": "node harness/conformance.mjs",
     "conformance:dom:check": "node harness/dom-wpt/release-suite.mjs",
     "conformance:dom:release": "python3 harness/dom-wpt/full-run-controller.py",
+    "conformance:fixed-origin": "node harness/dom-wpt/fixed-static-origin-run.mjs",
+    "conformance:vertical-position": "node harness/dom-wpt/vertical-position-run.mjs",
     "conformance:delta": "node harness/delta.mjs",
     "bench": "node bench/parse.mjs",
     "bench:construct": "node bench/construct.mjs",

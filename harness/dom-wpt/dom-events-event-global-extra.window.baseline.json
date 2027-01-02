@@ -1,0 +1,95 @@
+{
+  "schema": "dom-wpt/baseline/1",
+  "slug": "dom-events-event-global-extra.window",
+  "url": "/dom/events/event-global-extra.window.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "capturedAt": "2026-12-31T00:45:35.058732Z",
+  "regressionGateSemantics": {
+    "passStaysPass": true,
+    "failStaysFail": true,
+    "driftFailsGate": true,
+    "improvementsUpdateBaseline": "Promoting an UNSUPPORTED* status to PASS/FAIL requires the capability-landing fix in the SAME commit.",
+    "unsupportedIsNotAFailure": "UNSUPPORTED / UNSUPPORTED_PENDING_HOST_CONTROL / UNSUPPORTED_PENDING_WPTSERVE are plan-mandated outcomes until positive host controls / wptserve bindings land."
+  },
+  "sourceSha256": "7eead4179d56cfa0ceda2568cabbb7a9631a6a3ca86655ed71b290c8dd2657bc",
+  "lanes": {
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "note": "iframe.contentWindow reuses host window; otherWindow[constructorName] resolves to the host's constructor. window.event legacy accessor not modeled."
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same; chrome-158 profile does not add a second realm."
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "note": "Same."
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "note": "browser-env has per-iframe HTMLDocument but shares V8 Context; cross-realm constructor identity not provisioned.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.event for constructors from another global: EventTarget",
+          "status": 1
+        },
+        {
+          "name": "window.event for constructors from another global: XMLHttpRequest",
+          "status": 1
+        },
+        {
+          "name": "window.event and element from another document",
+          "status": 1
+        },
+        {
+          "name": "window.event and moving an element post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "window.event should not be affected by nodes moving post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "Listener from a different global",
+          "status": 1
+        }
+      ]
+    },
+    "rust-chrome-158": {
+      "status": "FAIL",
+      "note": "Same.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/6 subtests PASS. 6/6 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "window.event for constructors from another global: EventTarget",
+          "status": 1
+        },
+        {
+          "name": "window.event for constructors from another global: XMLHttpRequest",
+          "status": 1
+        },
+        {
+          "name": "window.event and element from another document",
+          "status": 1
+        },
+        {
+          "name": "window.event and moving an element post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "window.event should not be affected by nodes moving post-dispatch",
+          "status": 1
+        },
+        {
+          "name": "Listener from a different global",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

@@ -34,18 +34,19 @@ pub(crate) enum WritingMode {
     HorizontalTb,
     VerticalRl,
     VerticalLr,
+    SidewaysLr,
 }
 
 /// Physical sides in CSS order.
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 
 impl WritingMode {
-    /// The computed `writing-mode` of `style` (the `sideways-*` modes lay out as their
-    /// `vertical-*` counterparts; the legacy SVG `tb*` / `rl` keywords map as Chrome).
+    /// The computed writing mode. Sideways-lr reverses the vertical inline axis.
     pub(crate) fn of(style: &ComputedStyle) -> WritingMode {
         match style.get("writing-mode").map(str::trim) {
             Some("vertical-rl" | "sideways-rl" | "tb-rl" | "tb") => WritingMode::VerticalRl,
-            Some("vertical-lr" | "sideways-lr") => WritingMode::VerticalLr,
+            Some("vertical-lr") => WritingMode::VerticalLr,
+            Some("sideways-lr") => WritingMode::SidewaysLr,
             _ => WritingMode::HorizontalTb,
         }
     }
@@ -61,6 +62,7 @@ impl WritingMode {
             WritingMode::HorizontalTb => [0, 1, 2, 3],
             WritingMode::VerticalRl => [1, 2, 3, 0],
             WritingMode::VerticalLr => [3, 2, 1, 0],
+            WritingMode::SidewaysLr => [3, 0, 1, 2],
         }
     }
 
@@ -314,23 +316,25 @@ fn spread_shorthand(style: &mut ComputedStyle, shorthand: &str, longhand: &str) 
 type Rect = (f32, f32, f32, f32);
 
 /// `rect` of a box laid out in the space of `mode` (relative to the root's origin, the
-/// root's block size being `block`) in physical coordinates relative to the root's
+/// root's logical size being `size`) in physical coordinates relative to the root's
 /// physical top-left.
-fn to_physical(mode: WritingMode, (x, y, w, h): Rect, block: f32) -> Rect {
+fn to_physical(mode: WritingMode, (x, y, w, h): Rect, size: (f32, f32)) -> Rect {
     match mode {
         WritingMode::HorizontalTb => (x, y, w, h),
         WritingMode::VerticalLr => (y, x, h, w),
-        WritingMode::VerticalRl => (block - y - h, x, h, w),
+        WritingMode::VerticalRl => (size.1 - y - h, x, h, w),
+        WritingMode::SidewaysLr => (y, size.0 - x - w, h, w),
     }
 }
 
 /// The inverse of [`to_physical`] for the parent space of `mode`, local to a root
-/// whose physical width is `width`.
-fn from_physical(mode: WritingMode, (x, y, w, h): Rect, width: f32) -> Rect {
+/// whose physical size is `size`.
+fn from_physical(mode: WritingMode, (x, y, w, h): Rect, size: (f32, f32)) -> Rect {
     match mode {
         WritingMode::HorizontalTb => (x, y, w, h),
         WritingMode::VerticalLr => (y, x, h, w),
-        WritingMode::VerticalRl => (y, width - x - w, h, w),
+        WritingMode::VerticalRl => (y, size.0 - x - w, h, w),
+        WritingMode::SidewaysLr => (size.1 - y - h, x, h, w),
     }
 }
 
@@ -342,6 +346,7 @@ pub(crate) fn physical_in(mode: WritingMode, outer: Rect, (x, y, w, h): Rect) ->
     let (lx, ly) = (x - outer.0, y - outer.1);
     let (px, py) = match mode {
         WritingMode::VerticalRl => (outer.3 - ly - h, lx),
+        WritingMode::SidewaysLr => (ly, outer.2 - lx - w),
         _ => (ly, lx),
     };
     (outer.0 + px, outer.1 + py, h, w)
@@ -352,6 +357,7 @@ fn logical_in(mode: WritingMode, outer: Rect, (x, y, w, h): Rect) -> Rect {
     let (px, py) = (x - outer.0, y - outer.1);
     let (lx, ly) = match mode {
         WritingMode::VerticalRl => (py, outer.3 - px - w),
+        WritingMode::SidewaysLr => (outer.2 - py - h, px),
         _ => (py, px),
     };
     (outer.0 + lx, outer.1 + ly, h, w)
@@ -370,13 +376,13 @@ pub(crate) fn layers_to_logical(mode: WritingMode, outer: Rect, frags: &mut [Fra
 /// Map a root's fragment tree (laid out at the origin of the space of `mode`) into
 /// the space of `parent`, local to the root's top-left there.
 fn map_tree(frag: &mut Fragment, mode: WritingMode, parent: WritingMode) {
-    let block = frag.height;
+    let size = (frag.width, frag.height);
     walk(frag, &mut |f| {
-        move_fragment(f, |r| to_physical(mode, r, block), mode);
+        move_fragment(f, |r| to_physical(mode, r, size), mode);
     });
-    let width = frag.width;
+    let size = (frag.width, frag.height);
     walk(frag, &mut |f| {
-        move_fragment(f, |r| from_physical(parent, r, width), parent);
+        move_fragment(f, |r| from_physical(parent, r, size), parent);
     });
     let relabel = Relabel::between(mode, parent);
     walk(frag, &mut |f| {
@@ -677,8 +683,11 @@ fn measure_orthogonal_extent(lb: &super::boxgen::LayoutBox, fonts: &crate::FontR
         live_geometry: html_font_metrics,
         planar_static_safe: false,
         planar_live_enabled: false,
+        flat_3d_enabled: false,
         will_change_owner_enabled: false,
         no_generated_content: false,
+
+        flex_allocation_witness: None,
         fixed_descendants: std::collections::HashMap::new(),
         used_metrics: None,
         text_capture: None,
@@ -737,7 +746,7 @@ mod tests {
             ("tb-rl", WritingMode::VerticalRl),
             ("tb", WritingMode::VerticalRl),
             ("vertical-lr", WritingMode::VerticalLr),
-            ("sideways-lr", WritingMode::VerticalLr),
+            ("sideways-lr", WritingMode::SidewaysLr),
             ("horizontal-tb", WritingMode::HorizontalTb),
             ("lr", WritingMode::HorizontalTb),
         ] {
@@ -748,6 +757,38 @@ mod tests {
             );
         }
         assert_eq!(WritingMode::of(&style(&[])), WritingMode::HorizontalTb);
+    }
+
+    #[test]
+    fn sideways_lr_axes_and_rectangles_round_trip() {
+        let mode = WritingMode::SidewaysLr;
+        assert_eq!(mode.logical_sides(), [3, 0, 1, 2]);
+        assert_eq!(mode.physical_sides(), [1, 2, 3, 0]);
+        for side in 0..4 {
+            assert_eq!(mode.top_or_left(side), matches!(side, 0 | 1));
+        }
+        let logical = (7.0, 11.0, 13.0, 17.0);
+        let physical = to_physical(mode, logical, (100.0, 80.0));
+        assert_eq!(physical, (11.0, 80.0, 17.0, 13.0));
+        assert_eq!(from_physical(mode, physical, (80.0, 100.0)), logical);
+        let outer = (3.0, 5.0, 100.0, 80.0);
+        let local = (10.0, 16.0, 13.0, 17.0);
+        let physical = physical_in(mode, outer, local);
+        assert_eq!(physical, (14.0, 85.0, 17.0, 13.0));
+        assert_eq!(logical_in(mode, outer, physical), local);
+        let source = style(&[("margin", "1px 2px 3px 4px")]);
+        let mapped = Relabel::between(WritingMode::HorizontalTb, mode).style(&source);
+        for (name, value) in [
+            ("top", "4px"),
+            ("right", "1px"),
+            ("bottom", "2px"),
+            ("left", "3px"),
+        ] {
+            assert_eq!(mapped.get(&format!("margin-{name}")), Some(value));
+        }
+        let restored = Relabel::between(mode, WritingMode::HorizontalTb).style(&mapped);
+        assert_eq!(restored.get("margin-top"), Some("1px"));
+        assert_eq!(restored.get("margin-left"), Some("4px"));
     }
 
     /// Physical sides name their logical counterparts: in vertical-rl the block-start

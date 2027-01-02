@@ -8,18 +8,87 @@ import { documentUsesStandard, conformanceUsesStandard } from './conformance.mjs
 // The embedder clock is shared with window.performance; capture host methods
 // before page code can replace them. The clock is shared across windows; on
 // hosts without performance.now, Date.now uses epoch time instead.
+// Inline event-handler content attribute support. The embedder (per-url-runner,
+// browser-env binding, …) installs a compiler via `setInlineEventHandlerCompiler`
+// on a Document; the compiler takes (sourceCode, element) and returns a Function
+// in the embedder's own realm (so that handler scope resolves the test harness's
+// globals). `invoke` compiles lazily, right before snapshotting listeners for a
+// node, so on<type> attributes written by the parser or by setAttribute are
+// picked up without a document-wide pre-scan.
+const inlineHandlerCompilers = new WeakMap();
+const inlineHandlerCompiledSlots = new WeakMap();
+let inlineHandlerAnyRegistered = false;
+export function setInlineEventHandlerCompiler(document, compiler) {
+  if (compiler === null || compiler === undefined) inlineHandlerCompilers.delete(document);
+  else { inlineHandlerCompilers.set(document, compiler); inlineHandlerAnyRegistered = true; }
+}
+export function getInlineEventHandlerCompiler(document) { return inlineHandlerCompilers.get(document) || null; }
+function resolveInlineCompiler(node) {
+  if (typeof node.hasAttribute !== 'function' || typeof node.getAttribute !== 'function') return null;
+  const doc = node.ownerDocument || node;
+  return inlineHandlerCompilers.get(doc) || null;
+}
+function readInlineHandlerSource(node, type) {
+  const attrName = 'on' + type;
+  return node.hasAttribute(attrName) ? node.getAttribute(attrName) : null;
+}
+function cachedInlineFn(node, type, src) {
+  let compiled = inlineHandlerCompiledSlots.get(node);
+  if (!compiled) { compiled = new Map(); inlineHandlerCompiledSlots.set(node, compiled); }
+  const seen = compiled.get(type);
+  return { compiled, fresh: seen?.src === src };
+}
+function swapInlineListener(node, type, prev, fn) {
+  const slot = '__on_' + type;
+  if (prev) { try { node.removeEventListener(type, prev); } catch { /* ignore */ } }
+  node[slot] = fn;
+  if (fn) { try { node.addEventListener(type, fn); } catch { /* ignore */ } }
+}
+function compileInlineForNode(node, type) {
+  if (!inlineHandlerAnyRegistered || !node) return;
+  try {
+    const compiler = resolveInlineCompiler(node);
+    if (!compiler) return;
+    const src = readInlineHandlerSource(node, type);
+    if (src === null) return;
+    const { compiled, fresh } = cachedInlineFn(node, type, src);
+    if (fresh) return;
+    let fn;
+    try { fn = compiler(src, node, type); } catch { fn = null; }
+    const finalFn = typeof fn === 'function' ? fn : null;
+    compiled.set(type, { src, fn: finalFn });
+    swapInlineListener(node, type, node['__on_' + type], finalFn);
+  } catch { /* proxied node that disallows getAttribute from a non-script
+                 caller — fall through without compiling */ }
+}
+export function maybeCompileInlineForNode(node, type) { compileInlineForNode(node, type); }
+
 const eventHostPerformance = globalThis.performance;
 const eventHostNow = eventHostPerformance?.now;
 const eventHostDateNow = Date.now;
 const eventHostTime = typeof eventHostNow === 'function' ? eventHostNow.bind(eventHostPerformance) : eventHostDateNow;
 const eventFinite = Number.isFinite;
+// Chrome 158 coarsens Event.timeStamp to a 5-microsecond grid so cross-origin
+// authors cannot microprobe the wall clock through an Event (same policy that
+// coarsens performance.now). Event.timeStamp sources its clock from the bound
+// host method (captured at module load; later reassignment of globalThis
+// .performance.now must NOT affect Event — see test/event-timestamp-chrome158)
+// so we coarsen inside eventTimestamp itself instead of delegating to
+// window.mjs's now(). A configured clock (injected via setEventClock, e.g. a
+// virtual-time render tier) is assumed to already land on the coarsening grid;
+// we pass its value through unchanged.
+const EVENT_TIMESTAMP_COARSEN_MS = 0.005;
 let configuredEventClock = null;
 export function setEventClock(fn) { configuredEventClock = fn; }
 export function eventTimestamp() {
   if (configuredEventClock) {
     try { const value = configuredEventClock(); if (typeof value === 'number' && eventFinite(value)) return value; } catch {}
   }
-  try { const value = eventHostTime(); return typeof value === 'number' && eventFinite(value) ? value : 0; } catch { return 0; }
+  try {
+    const value = eventHostTime();
+    if (typeof value !== 'number' || !eventFinite(value)) return 0;
+    return Math.floor(value / EVENT_TIMESTAMP_COARSEN_MS) * EVENT_TIMESTAMP_COARSEN_MS;
+  } catch { return 0; }
 }
 
 const PHASE_NONE = 0;
@@ -651,6 +720,9 @@ function runDefaultAction(target, event) {
   }
 }
 function hasListenerFor(node, type) {
+  // Lazy-compile the on<type> content attribute to a listener if the embedder
+  // installed a compiler. Keeps path walk's listener-less fast-skip honest.
+  compileInlineForNode(node, type);
   node = eventApply(trustGet, windowEventTargets, [node]) || node;
   const l = node.__listeners && node.__listeners.get(type);
   return !!(l && l.length);
@@ -778,6 +850,10 @@ function listenerSnapshot(list) {
 }
 // Run `node`'s listeners for `event` in `phase`.
 function invoke(event, node, phase, shadowTarget, relatedTarget, captureFilter = null) {
+  // Lazy compile of on<type> content attribute into a listener. Zero cost when
+  // no compiler is installed (one WeakMap miss per node); otherwise the
+  // compiled fn is added via addEventListener and lives on the usual list.
+  compileInlineForNode(node, event.type);
   const storage = eventApply(trustGet, windowEventTargets, [node]) || node;
   const list = storage.__listeners && storage.__listeners.get(event.type);
   if (!list || list.length === 0) return;
@@ -811,8 +887,8 @@ function retargetForListener(event, shadowTarget, relatedTarget, node) {
 function finishActivation(target, event, activation) {
   if (event.defaultPrevented) activation.undo();
   else if (activation.fireChange && target.isConnected) {
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    target.dispatchEvent(new Event('change', { bubbles: true }));
+    dispatchTrustedEvent(target, new Event('input', { bubbles: true, composed: true }));
+    dispatchTrustedEvent(target, new Event('change', { bubbles: true }));
   }
 }
 
@@ -828,6 +904,7 @@ const ON_EVENTS = [
   'touchmove', 'animationstart', 'animationend', 'transitionend', 'paste', 'copy',
   'cut', 'drop', 'dragstart', 'dragover', 'dragend', 'select', 'invalid', 'beforeinput',
   'abort', 'loadstart', 'loadend', 'progress', 'readystatechange',
+  'toggle', 'beforetoggle', 'cancel', 'close',
 ];
 for (const type of ON_EVENTS) {
   const slot = '__on_' + type;

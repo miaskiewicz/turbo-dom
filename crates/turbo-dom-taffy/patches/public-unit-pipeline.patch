@@ -1,0 +1,863 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -122,3 +122,9 @@
+ pub use crate::style::*;
+ pub use crate::tree::*;
+ pub use crate::util::*;
++
++// Public Style pipeline controls must test this UNIT object, not another library.
++#[cfg(all(test, feature = "css-unit-flex"))]
++extern crate self as taffy;
++#[cfg(all(test, feature = "css-unit-flex"))]
++mod css_unit_pipeline_tests;
+--- a/src/compute/flexbox/css_units.rs
++++ b/src/compute/flexbox/css_units.rs
+@@ -440,10 +440,14 @@
+         if violation == 0 {
+             return Some(());
+         }
++        // A nonzero integer sum has a like-signed active violation.
++        // Under the admitted finite budget, this call must freeze an item.
+         if !freeze_violations(items, violation) {
+             return None;
+         }
+     }
++    // Each non-returning pass freezes an item. The inclusive count+1 bound
++    // includes the final all-frozen check; admitted inputs cannot fall through.
+     None
+ }
+ 
+@@ -575,3 +579,25 @@
+         assert!(!input_budget(&row, 6400, 0));
+     }
+ }
++
++#[cfg(test)]
++mod bounded_math_controls {
++    use super::*;
++
++    #[test]
++    fn fractional_factor_never_amplifies_smaller_remaining_space() {
++        assert_eq!(limited_space(20, 100, 0.5), 20);
++        assert_eq!(limited_space(-20, -100, 0.5), -20);
++        assert_eq!(limited_space(100, 100, 0.5), 50);
++        assert_eq!(limited_space(100, 100, 0.0), 100);
++    }
++    #[test]
++    fn negative_scalar_bases_are_rejected_without_engine_state() {
++        // Test the scalar precondition, not a fabricated validated FlexItem.
++        assert!(!consistent_base(-1, 0, 0, 0));
++        assert!(!consistent_base(0, -1, 0, 0));
++        assert!(consistent_base(0, 0, 0, 0));
++    }
++
++
++}
+--- /dev/null
++++ b/src/css_unit_pipeline_tests.rs
+@@ -0,0 +1,805 @@
++//! Public-Style low-level tree controls. No production/native certificate adapter.
++#[cfg(feature = "css-unit-flex")]
++use taffy::geometry::Line;
++use taffy::prelude::*;
++#[cfg(feature = "css-unit-flex")]
++use taffy::tree::RequestedAxis;
++use taffy::tree::{LayoutInput, LayoutOutput};
++use taffy::{compute_flexbox_layout, compute_leaf_layout, compute_root_layout, Layout};
++
++#[derive(Clone)]
++struct Node {
++    style: Style,
++    children: Vec<NodeId>,
++    layout: Layout,
++}
++
++struct Probe {
++    nodes: Vec<Node>,
++    requested: bool,
++    requests: Vec<(NodeId, LayoutInput)>,
++    outcomes: Vec<(NodeId, LayoutInput, bool)>,
++    measures: Vec<(NodeId, Size<Option<f32>>)>,
++}
++
++impl Probe {
++    fn new(container: Style, children: &[Style], requested: bool) -> Self {
++        let root = Node {
++            style: container,
++            children: (1..=children.len()).map(NodeId::from).collect(),
++            layout: Layout::with_order(0),
++        };
++        let mut nodes = vec![root];
++        nodes.extend(children.iter().map(|style| Node {
++            style: style.clone(),
++            children: Vec::new(),
++            layout: Layout::with_order(0),
++        }));
++        Self {
++            nodes,
++            requested,
++            requests: Vec::new(),
++            outcomes: Vec::new(),
++            measures: Vec::new(),
++        }
++    }
++
++    fn run(&mut self) {
++        compute_root_layout(self, NodeId::from(0usize), Size::MAX_CONTENT);
++    }
++
++    fn layouts(&self) -> Vec<Layout> {
++        self.nodes.iter().map(|node| node.layout).collect()
++    }
++
++    #[cfg(feature = "css-unit-flex")]
++    fn widths(&self) -> Vec<f32> {
++        self.nodes[1..]
++            .iter()
++            .map(|node| node.layout.size.width)
++            .collect()
++    }
++}
++
++impl taffy::TraversePartialTree for Probe {
++    type ChildIter<'a> = std::iter::Copied<std::slice::Iter<'a, NodeId>>;
++    fn child_ids(&self, node: NodeId) -> Self::ChildIter<'_> {
++        self.nodes[usize::from(node)].children.iter().copied()
++    }
++    fn child_count(&self, node: NodeId) -> usize {
++        self.nodes[usize::from(node)].children.len()
++    }
++    fn get_child_id(&self, node: NodeId, index: usize) -> NodeId {
++        self.nodes[usize::from(node)].children[index]
++    }
++}
++
++impl taffy::LayoutPartialTree for Probe {
++    type CoreContainerStyle<'a> = &'a Style;
++    fn get_core_container_style(&self, node: NodeId) -> Self::CoreContainerStyle<'_> {
++        &self.nodes[usize::from(node)].style
++    }
++    fn set_unrounded_layout(&mut self, node: NodeId, layout: &Layout) {
++        self.nodes[usize::from(node)].layout = *layout;
++    }
++    fn resolve_calc_value(&self, _value: *const (), _basis: f32) -> f32 {
++        panic!("These controls do not fabricate an opaque calc resolver")
++    }
++    fn compute_child_layout(&mut self, node: NodeId, inputs: LayoutInput) -> LayoutOutput {
++        self.requests.push((node, inputs));
++        if usize::from(node) == 0 {
++            return compute_flexbox_layout(self, node, inputs);
++        }
++        let style = self.nodes[usize::from(node)].style.clone();
++        compute_leaf_layout(
++            inputs,
++            &style,
++            |_value, _basis| 0.0,
++            |known, _available| {
++                self.measures.push((node, known));
++                Size::ZERO
++            },
++        )
++    }
++}
++
++impl taffy::LayoutFlexboxContainer for Probe {
++    type FlexboxContainerStyle<'a> = &'a Style;
++    type FlexboxItemStyle<'a> = &'a Style;
++    fn get_flexbox_container_style(&self, node: NodeId) -> Self::FlexboxContainerStyle<'_> {
++        &self.nodes[usize::from(node)].style
++    }
++    fn get_flexbox_child_style(&self, node: NodeId) -> Self::FlexboxItemStyle<'_> {
++        &self.nodes[usize::from(node)].style
++    }
++    #[cfg(feature = "css-unit-flex")]
++    fn flex_allocation_policy(&self, _node: NodeId) -> taffy::style::FlexAllocationPolicy {
++        if self.requested {
++            taffy::style::FlexAllocationPolicy::CssPixels64NoWrap
++        } else {
++            taffy::style::FlexAllocationPolicy::Floating
++        }
++    }
++    #[cfg(feature = "css-unit-flex")]
++    fn record_flex_allocation_outcome(
++        &mut self,
++        node: NodeId,
++        derived: LayoutInput,
++        outcome: taffy::style::FlexAllocationOutcome,
++    ) {
++        self.outcomes.push((
++            node,
++            derived,
++            outcome == taffy::style::FlexAllocationOutcome::Applied,
++        ));
++    }
++}
++
++fn row(width: f32) -> Style {
++    Style {
++        size: Size {
++            width: Dimension::length(width),
++            height: Dimension::length(80.0),
++        },
++        align_items: Some(AlignItems::FlexStart),
++        ..Default::default()
++    }
++}
++
++fn child(grow: f32) -> Style {
++    Style {
++        size: Size {
++            width: Dimension::auto(),
++            height: Dimension::length(20.0),
++        },
++        min_size: Size {
++            width: Dimension::length(0.0),
++            height: Dimension::auto(),
++        },
++        flex_basis: Dimension::length(0.0),
++        flex_grow: grow,
++        flex_shrink: 1.0,
++        ..Default::default()
++    }
++}
++
++fn stock(container: &Style, children: &[Style]) -> Vec<Layout> {
++    let mut tree = TaffyTree::<()>::new();
++    tree.disable_rounding();
++    let ids = children
++        .iter()
++        .map(|style| tree.new_leaf(style.clone()).unwrap())
++        .collect::<Vec<_>>();
++    let root = tree.new_with_children(container.clone(), &ids).unwrap();
++    tree.compute_layout(root, Size::MAX_CONTENT).unwrap();
++    std::iter::once(root)
++        .chain(ids)
++        .map(|id| *tree.layout(id).unwrap())
++        .collect()
++}
++
++#[test]
++fn floating_matches_complete_stock_tree_layouts() {
++    for (width, count, reverse) in [
++        (100.0, 3, false),
++        (101.0, 3, false),
++        (100.0, 5, true),
++        (100.0, 64, false),
++    ] {
++        let mut container = row(width);
++        if reverse {
++            container.flex_direction = FlexDirection::RowReverse;
++        }
++        let children = vec![child(1.0); count];
++        let mut probe = Probe::new(container.clone(), &children, false);
++        assert!(!probe.requested);
++        probe.run();
++        let layouts = probe.layouts();
++        assert_eq!(layouts, stock(&container, &children));
++        println!(
++            "CSS64-FLOATING-CASE widthBits={} count={count} reverse={reverse} layouts={layouts:?}",
++            width.to_bits()
++        );
++        assert!(probe.outcomes.is_empty());
++    }
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn explicit_rows_and_reverse_keep_logical_item_identity() {
++    for reverse in [false, true] {
++        let mut container = row(100.0);
++        if reverse {
++            container.flex_direction = FlexDirection::RowReverse;
++        }
++        let mut probe = Probe::new(container, &vec![child(1.0); 3], true);
++        probe.run();
++        assert_eq!(
++            probe.widths(),
++            [2133.0 / 64.0, 2134.0 / 64.0, 2133.0 / 64.0]
++        );
++        assert_eq!(probe.outcomes.len(), 1);
++        assert!(probe.outcomes[0].2);
++        let xs = probe.nodes[1..]
++            .iter()
++            .map(|node| node.layout.location.x)
++            .collect::<Vec<_>>();
++        assert_eq!(
++            xs,
++            if reverse {
++                vec![4267.0 / 64.0, 2133.0 / 64.0, 0.0]
++            } else {
++                vec![0.0, 2133.0 / 64.0, 4267.0 / 64.0]
++            }
++        );
++    }
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn odd_and_unequal_rows_use_conserving_targets() {
++    let mut odd = Probe::new(row(101.0), &vec![child(1.0); 3], true);
++    odd.run();
++    assert_eq!(odd.widths(), [2154.0 / 64.0, 2155.0 / 64.0, 2155.0 / 64.0]);
++    let mut unequal = Probe::new(row(100.0), &[child(1.0), child(2.0), child(3.0)], true);
++    unequal.run();
++    assert_eq!(unequal.widths(), [1067.0 / 64.0, 2133.0 / 64.0, 50.0]);
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn refusal_preserves_stock_output_for_real_public_styles() {
++    let mut cases = Vec::new();
++    let mut wrap = row(100.0);
++    wrap.flex_wrap = FlexWrap::Wrap;
++    cases.push((wrap, vec![child(1.0); 3]));
++    let mut column = row(100.0);
++    column.flex_direction = FlexDirection::Column;
++    cases.push((column, vec![child(1.0); 3]));
++    for alignment in [AlignItems::Stretch, AlignItems::Baseline] {
++        let mut container = row(100.0);
++        container.align_items = Some(alignment);
++        cases.push((container, vec![child(1.0); 3]));
++    }
++    let mut percent_gap = row(100.0);
++    percent_gap.gap.width = LengthPercentage::percent(0.0);
++    cases.push((percent_gap, vec![child(1.0); 3]));
++    let mut changed = Vec::new();
++    let mut basis = child(1.0);
++    basis.flex_basis = Dimension::percent(0.0);
++    changed.push(basis);
++    let mut auto = child(1.0);
++    auto.min_size.width = Dimension::auto();
++    changed.push(auto);
++    let mut min_percent = child(1.0);
++    min_percent.min_size.width = Dimension::percent(0.0);
++    changed.push(min_percent);
++    let mut margin = child(1.0);
++    margin.margin.left = LengthPercentageAuto::auto();
++    changed.push(margin);
++    let mut fractional = child(1.0);
++    fractional.flex_basis = Dimension::length(1.0 / 128.0);
++    changed.push(fractional);
++    let mut frame = child(1.0);
++    frame.flex_basis = Dimension::length(5.0);
++    frame.box_sizing = BoxSizing::BorderBox;
++    frame.padding.left = LengthPercentage::length(5.0);
++    frame.padding.right = LengthPercentage::length(5.0);
++    changed.push(frame);
++    for item in changed {
++        cases.push((row(100.0), vec![item, child(1.0), child(1.0)]));
++    }
++    assert_eq!(cases.len(), 11);
++    for (container, children) in cases {
++        let mut probe = Probe::new(container.clone(), &children, true);
++        probe.run();
++        assert_eq!(probe.layouts(), stock(&container, &children));
++        assert_eq!(probe.outcomes.len(), 1);
++        assert!(!probe.outcomes[0].2);
++    }
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn item_count_bounds_are_real_tree_outcomes() {
++    for (count, admitted) in [(0, false), (64, true), (65, false)] {
++        let children = vec![child(1.0); count];
++        let mut probe = Probe::new(row(100.0), &children, true);
++        probe.run();
++        assert_eq!(probe.outcomes.len(), 1);
++        assert_eq!(probe.outcomes[0].2, admitted);
++        if !admitted {
++            assert_eq!(probe.layouts(), stock(&row(100.0), &children));
++        }
++    }
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn actual_cross_measure_receives_allocated_main_size() {
++    let mut item = child(1.0);
++    item.size.height = Dimension::auto();
++    let mut probe = Probe::new(row(100.0), &vec![item; 3], true);
++    probe.run();
++    for (index, width) in [2133.0 / 64.0, 2134.0 / 64.0, 2133.0 / 64.0]
++        .into_iter()
++        .enumerate()
++    {
++        assert!(probe
++            .measures
++            .iter()
++            .any(|(node, known)| usize::from(*node) == index + 1 && known.width == Some(width)));
++    }
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn callback_derived_input_is_not_original_request() {
++    use taffy::LayoutPartialTree;
++    let mut container = row(100.0);
++    container.size.height = Dimension::auto();
++    let mut probe = Probe::new(container, &vec![child(1.0); 3], true);
++    let original = LayoutInput {
++        run_mode: taffy::RunMode::PerformLayout,
++        sizing_mode: taffy::SizingMode::InherentSize,
++        axis: RequestedAxis::Both,
++        known_dimensions: Size::NONE,
++        parent_size: Size::NONE,
++        available_space: Size::MAX_CONTENT,
++        vertical_margins_are_collapsible: Line::FALSE,
++    };
++    probe.compute_child_layout(NodeId::from(0usize), original);
++    assert_eq!(probe.requests[0].1.known_dimensions, Size::NONE);
++    assert_eq!(probe.outcomes[0].1.known_dimensions.width, Some(100.0));
++    assert_ne!(probe.outcomes[0].1, original);
++    assert!(probe.outcomes[0].2);
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn actual_gap_factor_and_max_freeze_trees_keep_bounds() {
++    let mut container = row(100.0);
++    container.gap.width = LengthPercentage::length(16.0);
++    let mut gap = Probe::new(container, &[child(0.25), child(0.25)], true);
++    gap.run();
++    assert_eq!(gap.widths(), [21.0, 21.0]);
++    let mut capped = child(1.0);
++    capped.max_size.width = Dimension::length(20.0);
++    let mut max = Probe::new(row(100.0), &[capped, child(1.0), child(1.0)], true);
++    max.run();
++    assert_eq!(max.widths(), [20.0, 40.0, 40.0]);
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn content_and_border_frames_keep_content_shrink_weights() {
++    for (sizing, basis) in [(BoxSizing::ContentBox, 90.0), (BoxSizing::BorderBox, 100.0)] {
++        let mut framed = child(0.0);
++        framed.box_sizing = sizing;
++        framed.flex_basis = Dimension::length(basis);
++        framed.padding.left = LengthPercentage::length(5.0);
++        framed.padding.right = LengthPercentage::length(5.0);
++        let mut plain = child(0.0);
++        plain.flex_basis = Dimension::length(100.0);
++        let mut probe = Probe::new(row(120.0), &[framed, plain], true);
++        probe.run();
++        assert_eq!(probe.widths(), [3975.0 / 64.0, 3705.0 / 64.0]);
++        assert!(probe.outcomes[0].2);
++    }
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn min_over_max_and_zero_content_frames_keep_bounds() {
++    let mut capped = child(1.0);
++    capped.min_size.width = Dimension::length(40.0);
++    capped.max_size.width = Dimension::length(20.0);
++    let mut min_wins = Probe::new(row(100.0), &[capped, child(1.0), child(1.0)], true);
++    min_wins.run();
++    assert_eq!(min_wins.widths(), [40.0, 30.0, 30.0]);
++    assert!(min_wins.outcomes[0].2);
++    let mut framed = child(0.0);
++    framed.box_sizing = BoxSizing::BorderBox;
++    framed.flex_basis = Dimension::length(10.0);
++    framed.padding.left = LengthPercentage::length(5.0);
++    framed.padding.right = LengthPercentage::length(5.0);
++    let mut zero = Probe::new(row(10.0), &[framed.clone(), framed], true);
++    zero.run();
++    assert_eq!(zero.widths(), [10.0, 10.0]);
++    assert!(zero.outcomes[0].2);
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn real_budget_edge_and_final_refusal_preserve_stock() {
++    let maximum = ((1u32 << 24) - 1) as f32 / 64.0;
++    let children = vec![child(1.0)];
++    let mut exact = Probe::new(row(maximum), &children, true);
++    exact.run();
++    assert_eq!(exact.widths(), [maximum]);
++    assert!(exact.outcomes[0].2);
++    let beyond = row(262144.0);
++    let mut refused = Probe::new(beyond.clone(), &children, true);
++    refused.run();
++    assert!(!refused.outcomes[0].2);
++    assert_eq!(refused.layouts(), stock(&beyond, &children));
++    let negative = -(((1u32 << 23) - 1) as f32 / 64.0);
++    let mut margin = child(1.0);
++    margin.margin.left = LengthPercentageAuto::length(negative);
++    let children = vec![margin];
++    let mut final_check = Probe::new(row(100.0), &children, true);
++    final_check.run();
++    assert!(!final_check.outcomes[0].2);
++    assert_eq!(final_check.layouts(), stock(&row(100.0), &children));
++}
++
++#[cfg(feature = "css-unit-flex")]
++fn layout_bits(layouts: &[Layout]) -> Vec<Vec<u32>> {
++    layouts
++        .iter()
++        .map(|value| {
++            let mut bits = vec![
++                value.order,
++                value.location.x.to_bits(),
++                value.location.y.to_bits(),
++                value.size.width.to_bits(),
++                value.size.height.to_bits(),
++                value.scrollbar_size.width.to_bits(),
++                value.scrollbar_size.height.to_bits(),
++                value.border.left.to_bits(),
++                value.border.right.to_bits(),
++                value.border.top.to_bits(),
++                value.border.bottom.to_bits(),
++                value.padding.left.to_bits(),
++                value.padding.right.to_bits(),
++                value.padding.top.to_bits(),
++                value.padding.bottom.to_bits(),
++                value.margin.left.to_bits(),
++                value.margin.right.to_bits(),
++                value.margin.top.to_bits(),
++                value.margin.bottom.to_bits(),
++            ];
++            #[cfg(feature = "content_size")]
++            bits.extend([
++                value.content_size.width.to_bits(),
++                value.content_size.height.to_bits(),
++            ]);
++            bits
++        })
++        .collect()
++}
++
++#[test]
++#[cfg(feature = "css-unit-flex")]
++fn nonfinite_public_factors_refuse_without_new_semantics() {
++    // Rust public Style boundary only; NaN/Inf are not admitted CSS values.
++    for factor in [f32::NAN, f32::INFINITY] {
++        let mut invalid = child(1.0);
++        invalid.flex_grow = factor;
++        let children = vec![invalid, child(1.0), child(1.0)];
++        let mut probe = Probe::new(row(100.0), &children, true);
++        probe.run();
++        assert!(!probe.outcomes[0].2);
++        let actual = layout_bits(&probe.layouts());
++        assert_eq!(actual, layout_bits(&stock(&row(100.0), &children)));
++        println!(
++            "CSS64-NONFINITE-BOUNDARY factorBits={} layoutsBits={actual:?}",
++            factor.to_bits()
++        );
++    }
++}
++
++#[test]
++fn extra_public_style_guards_refuse_with_complete_floating_parity() {
++    let mut cases = Vec::new();
++    let mut padding = row(100.0);
++    padding.padding.left = LengthPercentage::percent(0.0);
++    cases.push((padding, vec![child(1.0); 3]));
++    let mut inset = row(100.0);
++    inset.inset.left = LengthPercentageAuto::length(0.0);
++    cases.push((inset, vec![child(1.0); 3]));
++    let mut aspect = row(100.0);
++    aspect.aspect_ratio = Some(2.0);
++    cases.push((aspect, vec![child(1.0); 3]));
++    let mut centered = row(100.0);
++    centered.justify_content = Some(JustifyContent::Center);
++    cases.push((centered, vec![child(1.0); 3]));
++    let mut auto = row(100.0);
++    auto.size.width = Dimension::auto();
++    cases.push((auto, vec![child(1.0); 3]));
++    let mut aligned = child(1.0);
++    aligned.align_self = Some(AlignItems::Stretch);
++    cases.push((row(100.0), vec![aligned, child(1.0)]));
++    let mut large = child(1.0);
++    large.flex_basis = Dimension::length(262143.75);
++    cases.push((row(100.0), vec![large]));
++    for (container, children) in cases {
++        let mut probe = Probe::new(container.clone(), &children, true);
++        probe.run();
++        assert_eq!(probe.layouts(), stock(&container, &children));
++        assert_eq!(probe.outcomes.len(), 1);
++        assert!(!probe.outcomes[0].2);
++    }
++}
++
++#[test]
++fn public_layout_request_modes_and_multiline_refuse_css_allocation() {
++    for (run_mode, sizing_mode) in [
++        (
++            taffy::RunMode::PerformLayout,
++            taffy::SizingMode::ContentSize,
++        ),
++        (
++            taffy::RunMode::PerformHiddenLayout,
++            taffy::SizingMode::InherentSize,
++        ),
++    ] {
++        let mut probe = Probe::new(row(100.0), &vec![child(1.0); 3], true);
++        let request = LayoutInput {
++            run_mode,
++            sizing_mode,
++            axis: RequestedAxis::Both,
++            known_dimensions: Size {
++                width: Some(100.0),
++                height: Some(80.0),
++            },
++            parent_size: Size::NONE,
++            available_space: Size::MAX_CONTENT,
++            vertical_margins_are_collapsible: Line::FALSE,
++        };
++        taffy::LayoutPartialTree::compute_child_layout(&mut probe, NodeId::from(0usize), request);
++        assert_eq!(probe.outcomes.len(), 1);
++        assert!(!probe.outcomes[0].2);
++    }
++    let mut wrap = row(30.0);
++    wrap.flex_wrap = FlexWrap::Wrap;
++    let mut item = child(1.0);
++    item.flex_basis = Dimension::length(20.0);
++    let children = vec![item; 3];
++    let mut probe = Probe::new(wrap.clone(), &children, true);
++    probe.run();
++    assert_eq!(probe.layouts(), stock(&wrap, &children));
++    assert!(!probe.outcomes[0].2);
++}
++
++#[test]
++fn zero_public_growth_freezes_every_item_before_distribution() {
++    let mut probe = Probe::new(row(100.0), &vec![child(0.0); 3], true);
++    probe.run();
++    assert!(probe.outcomes[0].2);
++    assert_eq!(probe.widths(), [0.0; 3]);
++}
++
++// A real public view can select two stable immutable Styles across phases.
++struct PhaseView {
++    probe: Probe,
++    after_container: Style,
++    after_item: Option<Style>,
++    phase: std::cell::Cell<bool>,
++    request: bool,
++}
++impl taffy::TraversePartialTree for PhaseView {
++    type ChildIter<'a> = std::iter::Copied<std::slice::Iter<'a, NodeId>>;
++    fn child_ids(&self, node: NodeId) -> Self::ChildIter<'_> {
++        self.probe.child_ids(node)
++    }
++    fn child_count(&self, node: NodeId) -> usize {
++        self.probe.child_count(node)
++    }
++    fn get_child_id(&self, node: NodeId, index: usize) -> NodeId {
++        self.probe.get_child_id(node, index)
++    }
++}
++impl taffy::LayoutPartialTree for PhaseView {
++    type CoreContainerStyle<'a> = &'a Style;
++    fn get_core_container_style(&self, node: NodeId) -> Self::CoreContainerStyle<'_> {
++        &self.probe.nodes[usize::from(node)].style
++    }
++    fn set_unrounded_layout(&mut self, node: NodeId, layout: &Layout) {
++        self.probe.nodes[usize::from(node)].layout = *layout;
++    }
++    fn resolve_calc_value(&self, value: *const (), basis: f32) -> f32 {
++        taffy::LayoutPartialTree::resolve_calc_value(&self.probe, value, basis)
++    }
++    fn compute_child_layout(&mut self, node: NodeId, inputs: LayoutInput) -> LayoutOutput {
++        if usize::from(node) == 0 {
++            compute_flexbox_layout(self, node, inputs)
++        } else {
++            taffy::LayoutPartialTree::compute_child_layout(&mut self.probe, node, inputs)
++        }
++    }
++}
++impl taffy::LayoutFlexboxContainer for PhaseView {
++    type FlexboxContainerStyle<'a> = &'a Style;
++    type FlexboxItemStyle<'a> = &'a Style;
++    fn get_flexbox_container_style(&self, node: NodeId) -> Self::FlexboxContainerStyle<'_> {
++        if self.phase.get() {
++            &self.after_container
++        } else {
++            &self.probe.nodes[usize::from(node)].style
++        }
++    }
++    fn get_flexbox_child_style(&self, node: NodeId) -> Self::FlexboxItemStyle<'_> {
++        if self.phase.get() {
++            if let Some(style) = &self.after_item {
++                return style;
++            }
++        }
++        &self.probe.nodes[usize::from(node)].style
++    }
++    fn flex_allocation_policy(&self, _: NodeId) -> taffy::style::FlexAllocationPolicy {
++        self.phase.set(true);
++        if self.request {
++            taffy::style::FlexAllocationPolicy::CssPixels64NoWrap
++        } else {
++            taffy::style::FlexAllocationPolicy::Floating
++        }
++    }
++    fn record_flex_allocation_outcome(
++        &mut self,
++        node: NodeId,
++        input: LayoutInput,
++        outcome: taffy::style::FlexAllocationOutcome,
++    ) {
++        self.probe.outcomes.push((
++            node,
++            input,
++            outcome == taffy::style::FlexAllocationOutcome::Applied,
++        ));
++    }
++}
++fn phase_view(before: Style, after: Style, item: Option<Style>, request: bool) -> PhaseView {
++    PhaseView {
++        probe: Probe::new(before, &vec![child(1.0); 3], true),
++        after_container: after,
++        after_item: item,
++        phase: std::cell::Cell::new(false),
++        request,
++    }
++}
++#[test]
++fn public_phase_style_changes_refuse_without_private_item_edits() {
++    let mut cases = Vec::new();
++    let mut reverse = row(100.0);
++    reverse.flex_direction = FlexDirection::RowReverse;
++    cases.push((row(100.0), reverse, None));
++    let mut column = row(100.0);
++    column.flex_direction = FlexDirection::Column;
++    cases.push((column, row(100.0), None));
++    let mut wrap = row(100.0);
++    wrap.flex_wrap = FlexWrap::Wrap;
++    cases.push((wrap, row(100.0), None));
++    let mut negative_gap = row(100.0);
++    negative_gap.gap.width = LengthPercentage::length(-1.0);
++    cases.push((negative_gap, row(100.0), None));
++    let mut changed_basis = child(1.0);
++    changed_basis.flex_basis = Dimension::length(1.0);
++    cases.push((row(100.0), row(100.0), Some(changed_basis)));
++    for (before, after, item) in cases {
++        let mut candidate = phase_view(before.clone(), after.clone(), item.clone(), true);
++        let mut floating = phase_view(before, after, item, false);
++        compute_root_layout(&mut candidate, NodeId::from(0usize), Size::MAX_CONTENT);
++        compute_root_layout(&mut floating, NodeId::from(0usize), Size::MAX_CONTENT);
++        assert_eq!(candidate.probe.outcomes.len(), 1);
++        assert!(!candidate.probe.outcomes[0].2);
++        assert_eq!(candidate.probe.layouts(), floating.probe.layouts());
++    }
++}
++
++struct DefaultReceipt(Probe);
++impl taffy::TraversePartialTree for DefaultReceipt {
++    type ChildIter<'a> = std::iter::Copied<std::slice::Iter<'a, NodeId>>;
++    fn child_ids(&self, node: NodeId) -> Self::ChildIter<'_> {
++        self.0.child_ids(node)
++    }
++    fn child_count(&self, node: NodeId) -> usize {
++        self.0.child_count(node)
++    }
++    fn get_child_id(&self, node: NodeId, index: usize) -> NodeId {
++        self.0.get_child_id(node, index)
++    }
++}
++impl taffy::LayoutPartialTree for DefaultReceipt {
++    type CoreContainerStyle<'a> = &'a Style;
++    fn get_core_container_style(&self, node: NodeId) -> Self::CoreContainerStyle<'_> {
++        &self.0.nodes[usize::from(node)].style
++    }
++    fn set_unrounded_layout(&mut self, node: NodeId, layout: &Layout) {
++        self.0.nodes[usize::from(node)].layout = *layout;
++    }
++    fn resolve_calc_value(&self, value: *const (), basis: f32) -> f32 {
++        taffy::LayoutPartialTree::resolve_calc_value(&self.0, value, basis)
++    }
++    fn compute_child_layout(&mut self, node: NodeId, inputs: LayoutInput) -> LayoutOutput {
++        if usize::from(node) == 0 {
++            compute_flexbox_layout(self, node, inputs)
++        } else {
++            taffy::LayoutPartialTree::compute_child_layout(&mut self.0, node, inputs)
++        }
++    }
++}
++impl taffy::LayoutFlexboxContainer for DefaultReceipt {
++    type FlexboxContainerStyle<'a> = &'a Style;
++    type FlexboxItemStyle<'a> = &'a Style;
++    fn get_flexbox_container_style(&self, node: NodeId) -> Self::FlexboxContainerStyle<'_> {
++        &self.0.nodes[usize::from(node)].style
++    }
++    fn get_flexbox_child_style(&self, node: NodeId) -> Self::FlexboxItemStyle<'_> {
++        &self.0.nodes[usize::from(node)].style
++    }
++    fn flex_allocation_policy(&self, _: NodeId) -> taffy::style::FlexAllocationPolicy {
++        taffy::style::FlexAllocationPolicy::CssPixels64NoWrap
++    }
++}
++#[test]
++fn default_public_outcome_callback_does_not_change_real_layout() {
++    let mut tree = DefaultReceipt(Probe::new(row(100.0), &vec![child(1.0); 3], true));
++    compute_root_layout(&mut tree, NodeId::from(0usize), Size::MAX_CONTENT);
++    assert_eq!(
++        tree.0.widths(),
++        [2133.0 / 64.0, 2134.0 / 64.0, 2133.0 / 64.0]
++    );
++    assert!(tree.0.outcomes.is_empty());
++}
++
++#[test]
++fn public_stale_frame_and_float_roundtrip_refuse_before_allocation_commit() {
++    let mut negative = child(0.0);
++    negative.flex_basis = Dimension::length(10.0);
++    negative.box_sizing = BoxSizing::ContentBox;
++    negative.padding.left = LengthPercentage::length(-20.0);
++    let mut clean = child(0.0);
++    clean.flex_basis = Dimension::length(10.0);
++    clean.box_sizing = BoxSizing::ContentBox;
++    let maximum = ((1u32 << 24) - 1) as f32 / 64.0;
++    let large_edge = ((1u32 << 24) - 2) as f32 / 64.0;
++    let mut cancellation = child(1.0);
++    cancellation.flex_basis = Dimension::length(maximum);
++    cancellation.box_sizing = BoxSizing::ContentBox;
++    cancellation.padding.left = LengthPercentage::length(-large_edge);
++    cancellation.border.left = LengthPercentage::length(large_edge);
++    let mut clean_large = child(1.0);
++    clean_large.flex_basis = Dimension::length(maximum);
++    clean_large.box_sizing = BoxSizing::ContentBox;
++    for (before, after) in [(negative, clean), (cancellation, clean_large)] {
++        let make = |request| PhaseView {
++            probe: Probe::new(row(100.0), std::slice::from_ref(&before), true),
++            after_container: row(100.0),
++            after_item: Some(after.clone()),
++            phase: std::cell::Cell::new(false),
++            request,
++        };
++        let mut candidate = make(true);
++        let mut floating = make(false);
++        compute_root_layout(&mut candidate, NodeId::from(0usize), Size::MAX_CONTENT);
++        compute_root_layout(&mut floating, NodeId::from(0usize), Size::MAX_CONTENT);
++        assert_eq!(candidate.probe.outcomes.len(), 1);
++        assert!(!candidate.probe.outcomes[0].2);
++        assert_eq!(candidate.probe.layouts(), floating.probe.layouts());
++    }
++}
++
++#[test]
++fn public_negative_known_size_and_exact_shrink_remainder_keep_contracts() {
++    let mut probe = Probe::new(row(100.0), &vec![child(1.0); 3], true);
++    let request = LayoutInput {
++        run_mode: taffy::RunMode::PerformLayout,
++        sizing_mode: taffy::SizingMode::InherentSize,
++        axis: RequestedAxis::Both,
++        known_dimensions: Size {
++            width: Some(-1.0),
++            height: Some(80.0),
++        },
++        parent_size: Size::NONE,
++        available_space: Size::MAX_CONTENT,
++        vertical_margins_are_collapsible: Line::FALSE,
++    };
++    taffy::LayoutPartialTree::compute_child_layout(&mut probe, NodeId::from(0usize), request);
++    assert!(!probe.outcomes[0].2);
++    let mut minimum = child(1.0);
++    minimum.min_size.width = Dimension::length(100.0);
++    let mut exact = Probe::new(row(100.0), &[minimum, child(1.0), child(1.0)], true);
++    exact.run();
++    assert_eq!(exact.widths(), [100.0, 0.0, 0.0]);
++    assert!(exact.outcomes[0].2);
++}

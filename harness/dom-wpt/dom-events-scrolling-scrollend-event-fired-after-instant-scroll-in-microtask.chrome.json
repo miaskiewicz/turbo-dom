@@ -1,0 +1,29 @@
+{
+  "url": "/dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html",
+  "slug": "dom-events-scrolling-scrollend-event-fired-after-instant-scroll-in-microtask",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "156.0.8078.4",
+    "executablePath": "/Users/grzegorz/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "scrolling state is false at the end of the test",
+        "status": "Pass",
+        "message": "Asserts runPassassert_equals(false, false)\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html:48:3)"
+      },
+      {
+        "name": "assert_equals(false, false)\n    at Test.<anonymous> ( /dom/events/scrolling/scrollend-event-fired-after-instant-scroll-in-microtask.html:48:3)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-32-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-32.chrome158.json"
+}

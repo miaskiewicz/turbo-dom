@@ -1,0 +1,48 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.selection.v1",
+  "url": "/dom/events/Event-timestamp-cross-realm-getter.html",
+  "slug": "dom-events-event-timestamp-cross-realm-getter",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "wptHostGroup": "realm-owner",
+  "mime": "text/html",
+  "xmlParserRequired": false,
+  "sourcePath": "dom/events/Event-timestamp-cross-realm-getter.html",
+  "sourceGitBlob": "45823de26b27f963d3a5b594e8c2e5f3946d6693",
+  "sourceSha256": "eed730a208609292db3c145cca10d7da3e7e5cad5bb3d51f261dcfef3bc91192",
+  "hostNeeds": [
+    "iframe with its own browsing context and distinct Event prototype",
+    "Event.prototype.timeStamp getter resolving relative to the event's relevant global",
+    "iframe.contentWindow.eval() returning Event instance with iframe-realm timeStamp"
+  ],
+  "testAssertions": [
+    "get.call(eventDelayed) ~= iframe-realm `new Event('foo').timeStamp` (\u00b15ms)",
+    "after Object.setPrototypeOf: eventDelayed.timeStamp still ~= iframe-realm timeStamp"
+  ],
+  "resources": [
+    {
+      "literal": "dom/events/Event-timestamp-cross-realm-getter.html",
+      "resource": "wpt-resources/dom/events/Event-timestamp-cross-realm-getter.html",
+      "resourceKind": "test source bytes"
+    },
+    {
+      "literal": "/resources/testharness.js",
+      "resource": "wpt-resources/resources/testharness.js",
+      "resourceKind": "testharness core"
+    },
+    {
+      "literal": "/resources/testharnessreport.js",
+      "resource": "wpt-resources/resources/testharnessreport.js",
+      "resourceKind": "testharness report shim"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome-158",
+    "npm/wasm/spec",
+    "npm/wasm/chrome-158",
+    "rust/browser-env/Spec",
+    "rust/browser-env/Chrome158",
+    "chrome-158-oracle"
+  ]
+}

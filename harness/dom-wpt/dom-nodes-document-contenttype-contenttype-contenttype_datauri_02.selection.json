@@ -1,0 +1,16 @@
+{
+  "schema": "dom-wpt/selection/v1",
+  "slug": "dom-nodes-document-contenttype-contenttype-contenttype_datauri_02",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "variant": {
+    "source": "dom/nodes/Document-contentType/contentType/contenttype_datauri_02.html",
+    "url": "/dom/nodes/Document-contentType/contentType/contenttype_datauri_02.html",
+    "wrapper": "plain HTML + testharness.js"
+  },
+  "sourceSha256": "a378e34d996d3a2317dc6c630da5f35ca4da6340b9ae98b4de41152887be7447",
+  "localSource": "harness/dom-wpt/wpt-resources/dom/nodes/Document-contentType/contentType/contenttype_datauri_02.html",
+  "requires": [
+    "data: URL iframe navigation",
+    "cross-frame postMessage"
+  ]
+}

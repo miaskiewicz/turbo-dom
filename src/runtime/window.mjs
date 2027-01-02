@@ -1,3 +1,4 @@
+import {createProfileTextDecoder,isProfileTextDecoder} from './text-decoder-profile.mjs';
 import {Touch,TouchList} from './touch-device.mjs';
 import {OffscreenCanvas, MediaStream, MediaStreamTrack, CanvasCaptureMediaStreamTrack, canvasClone} from './canvas.mjs';
 import {takeOwnedGlobalWindow} from './owned-global-window.mjs';
@@ -28,7 +29,7 @@ import { isCssHostProxy } from './css-host-identity.mjs';
 
 import {
   Storage, makeMatchMedia,
-  IntersectionObserver, ResizeObserver,
+  makeIntersectionObserver, ResizeObserver,
   FileReader as FileReaderBase,
   makeLocation, makeHistory,
 } from './stubs.mjs';
@@ -95,6 +96,12 @@ class DataTransfer {
 }
 class ClipboardEvent extends Event {
   constructor(type, init = {}) { super(type, init); this.clipboardData = init.clipboardData ?? new DataTransfer(); }
+}
+// Gamepad API is a stub surface (no live device), but `new GamepadEvent('x', init)`
+// must construct so WPT's Event-timestamp-high-resolution (and any author code
+// that feature-tests the constructor) works.
+class GamepadEvent extends Event {
+  constructor(type, init = {}) { super(type, init); this.gamepad = init.gamepad ?? null; }
 }
 
 // FormData that preserves File/Blob identity. Node's global FormData clones
@@ -371,7 +378,6 @@ function conformanceMessageChannelConstructor(document) {
 const SHARED_LAZY = {
   localStorage: () => new Storage(),
   sessionStorage: () => new Storage(),
-  IntersectionObserver: () => IntersectionObserver,
   ResizeObserver: () => ResizeObserver,
   // rAF: schedule via the LIVE setTimeout (so a render tier that swaps in a timer
   // queue catches the reschedule) with a non-zero frame delay, and stamp the
@@ -452,7 +458,7 @@ export function unbindNativeCssInstalledWindow(document,target){
 }
 function originalBaseCodec(base,name){
  const own=cssWindowDescriptor(base,name),value=own??cssWindowDescriptor(STATIC_BASE,name);
- return !!value&&cssWindowOwn(value,'value')&&originalTextCodecValue(name,value.value);
+ return !!value&&cssWindowOwn(value,'value')&&(originalTextCodecValue(name,value.value)||(name==='TextDecoder'&&isProfileTextDecoder(value.value)));
 }
 export function nativeCssInstalledCodecSafe(name,field){
   const entry=cssWindowApply(cssWindowGet,cssInstalledTargets,[globalThis]);
@@ -623,14 +629,15 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   // file). The Proxy below reads base first, then STATIC_BASE, then lazy; a
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
   const {scopedProfile,legacyDomError,observableScope,abortConstructors,WindowEventTarget,messageConstructors,textRealm}=windowRealms(document,observable,ownedRequest);
-  const pendingTextRealm={__proto__:null,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
+  const pendingTextRealm={__proto__:null,TextDecoder:true,Text:true,Comment:true,CDATASection:true,Document:true,HTMLDocument:true,XMLDocument:true,DOMParser:true,DOMTokenList:true,HTMLDirectoryElement:true,HTMLFontElement:true,HTMLFrameElement:true,HTMLFrameSetElement:true,HTMLParamElement:true,HTMLUnknownElement:true};
   const materializeTextRealm=(target,key) => {
     if(pendingTextRealm[key]) {
       pendingTextRealm[key]=false;
-      windowDefine(target,key,{__proto__:null,value:textRealm[key],writable:true,configurable:true,enumerable:false});
+      windowDefine(target,key,{__proto__:null,value:key==='TextDecoder'?createProfileTextDecoder(documentUsesStandard(document,'text-decoder-fatal-reset'),documentUsesStandard(document,'text-decoder-shared-input')):textRealm[key],writable:true,configurable:true,enumerable:false});
     }
   };
   const base = {
+    TextDecoder: STATIC_BASE.TextDecoder,
     document,
     EventTarget: WindowEventTarget,
     AbortController: abortConstructors ? abortConstructors.Controller : AbortController, AbortSignal: abortConstructors ? abortConstructors.Signal : AbortSignal,
@@ -639,7 +646,7 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     // Each constructor keeps the document of its own window.
     Range: textRealm.Range,
     HTMLDirectoryElement:undefined,HTMLFontElement:undefined,HTMLFrameElement:undefined,HTMLFrameSetElement:undefined,HTMLParamElement:undefined,HTMLUnknownElement:undefined,
-    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined,
+    Text:undefined, Comment:undefined, CDATASection:undefined, Document:undefined, HTMLDocument:undefined, XMLDocument:undefined, DOMParser:undefined, DOMTokenList:undefined,
     // Installed from the document's text realm below.
     DocumentFragment: undefined,
     name: '',
@@ -681,10 +688,10 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
   // not re-allocated per test file) — see below. None constructed until touched.
   function queueNavigationEvent(event) {
     (globalThis.setTimeout || hostSetTimeout)(() => {
+      // The Window's on<type> handler accessor (installBodyWindowEventHandlers
+      // in body-window-events.mjs) installs a proper event listener, so
+      // dispatchWindowEvent fires it exactly once — no direct call needed.
       dispatchWindowEvent(windowProxy, event);
-      const view = document.defaultView;
-      const listener = view['on' + event.type];
-      if (typeof listener === 'function') listener.call(view, event);
     }, 0);
   }
   const lazy = {
@@ -700,6 +707,9 @@ function createWindowInternal(document,{url,cssBackend,cssResultProtocol,cssRequ
     history: () => makeHistory(windowProxy.location),
     // per-env so matchMedia can evaluate queries against THIS window's viewport
     matchMedia: () => makeMatchMedia(windowProxy),
+    // per-env so the observer reads THIS window's innerWidth / innerHeight for
+    // the viewport rootBounds when `root` is null.
+    IntersectionObserver: () => makeIntersectionObserver(windowProxy),
     // the document's custom element registry (custom-elements.mjs), built on first access
     customElements: () => makeCustomElements(document),
   };
@@ -847,7 +857,20 @@ const performanceNow = typeof hostPerformance?.now === 'function'
 // stays defined regardless of where setClock is called. (Date.now is the embedder's
 // to override — turbo-dom never shadows it.)
 let __clock = null;
-function now() { return __clock ? __clock() : performanceNow(); }
+// Chrome 158 coarsens performance.now() and every Event.timeStamp to 5 microseconds
+// to prevent timing-attack sidechannels. Floor-coarsen to the same 200 Hz grid on
+// every read so the clock stays monotonic and both web-observable surfaces (the
+// perf.now reads + the Event constructor's captured timestamp) see the same
+// resolution. Coarsening the raw source before either surface reads it preserves
+// the inequality `before <= event.timeStamp <= after` that WPT's
+// Event-timestamp-high-resolution + safe-resolution gates assert, and leaves the
+// monotonic advance visible to rAF frame drivers (5 µs << 16 ms frame).
+const EVENT_CLOCK_COARSENING_MS = 0.005;
+function coarsen(t) {
+  if (typeof t !== 'number' || !Number.isFinite(t)) return t;
+  return Math.floor(t / EVENT_CLOCK_COARSENING_MS) * EVENT_CLOCK_COARSENING_MS;
+}
+function now() { return coarsen(__clock ? __clock() : performanceNow()); }
 export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; setEventClock(__clock); }
 
 // base64 without depending on the Node `Buffer` global — prefer the platform
@@ -1087,6 +1110,7 @@ const STATIC_BASE = {
   Event, ErrorEvent, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
   CompositionEvent, WheelEvent, Touch, TouchList, TouchEvent, DragEvent, ProgressEvent, ClipboardEvent,
+  GamepadEvent,
   DataTransfer,
   // Tag aliases retain their namespace-specific base prototype.
   DOMTokenList, SVGElement, SVGAElement, MathMLElement,

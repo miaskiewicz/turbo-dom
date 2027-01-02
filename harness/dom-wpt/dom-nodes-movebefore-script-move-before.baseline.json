@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "url": "/dom/nodes/moveBefore/script-move-before.html",
+  "source": "dom/nodes/moveBefore/script-move-before.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "baselineRun": {
+    "at": "2026-12-31T01:22:47.037Z",
+    "note": "records this run per-lane status; downgrade from these counts fails the gate; improvements update the baseline and the fix in one commit"
+  },
+  "lanes": {
+    "npm-native-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 2,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 2
+      },
+      "elapsedMs": 376,
+      "failingTests": [
+        {
+          "name": "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        },
+        {
+          "name": "Synchronous script execution in SVGScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        }
+      ]
+    },
+    "npm-native-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 2,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 2
+      },
+      "elapsedMs": 21,
+      "failingTests": [
+        {
+          "name": "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        },
+        {
+          "name": "Synchronous script execution in SVGScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        }
+      ]
+    },
+    "npm-wasm-spec": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 2,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 2
+      },
+      "elapsedMs": 24,
+      "failingTests": [
+        {
+          "name": "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        },
+        {
+          "name": "Synchronous script execution in SVGScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        }
+      ]
+    },
+    "npm-wasm-chrome": {
+      "status": "OK",
+      "harnessCompletion": {
+        "status": "INCOMPLETE",
+        "message": ""
+      },
+      "summary": {
+        "pass": 0,
+        "fail": 2,
+        "timeout": 0,
+        "notrun": 0,
+        "precondition": 0,
+        "total": 2
+      },
+      "elapsedMs": 78,
+      "failingTests": [
+        {
+          "name": "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        },
+        {
+          "name": "Synchronous script execution in SVGScriptElement during moveBefore should be blocked",
+          "status": "FAIL",
+          "messagePrefix": "Cannot read properties of null (reading 'moveBefore')"
+        }
+      ]
+    },
+    "rust-browser-env-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 2/2 subtests PASS",
+      "subtests": [
+        "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+        "Synchronous script execution in SVGScriptElement during moveBefore should be blocked"
+      ]
+    },
+    "rust-browser-env-chrome": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 2/2 subtests PASS",
+      "subtests": [
+        "Synchronous script execution in HTMLScriptElement during moveBefore should be blocked",
+        "Synchronous script execution in SVGScriptElement during moveBefore should be blocked"
+      ]
+    }
+  }
+}

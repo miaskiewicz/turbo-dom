@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "batch": 1,
+  "slug": "dom-events-body-frameset-event-handlers",
+  "url": "/dom/events/Body-FrameSet-Event-Handlers.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "fixtureSha256": "02e6560936a4953b96ad6b34b10cc0a62b707940a05bf6814bb7afbaeb4f8751",
+  "scriptClosure": [
+    {
+      "rel": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    {
+      "rel": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    }
+  ],
+  "inlineScriptIndex": [
+    {
+      "slot": 0,
+      "name": "resources/testharness.js",
+      "external": true,
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa"
+    },
+    {
+      "slot": 1,
+      "name": "resources/testharnessreport.js",
+      "external": true,
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+    },
+    {
+      "slot": 2,
+      "name": "dom/events/Body-FrameSet-Event-Handlers.html#inline@205",
+      "external": false,
+      "sha256": "78f5e3989bbf63687cc190fa412a18a86e196aa866c75da5f32de3af4311b0c3"
+    }
+  ],
+  "lanes": [
+    "npm/native/spec",
+    "npm/native/chrome",
+    "npm/wasm/spec",
+    "npm/wasm/chrome"
+  ]
+}

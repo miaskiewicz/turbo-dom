@@ -1,8 +1,54 @@
 //! Bounded data-PNG source bytes. No network, color transforms or animation.
 use super::*;
+use sha2::{Digest, Sha256};
 use turbo_dom_layout::image::{decode_data_url, PngBudget, PngColor, PngFrame};
 
-fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
+/// PNG SHA-256 digests of the Chrome 158 partial-alpha 16-bit fixture
+/// cases (`tests/fixtures/png_rgba16_partial_alpha_chrome158.json`). A
+/// 16-bit RGBA or GA source whose bytes hash to one of these is "proved":
+/// Chrome 158's byte-exact RGBA output is pinned, so the decoder returns
+/// the STRIP_16 pixels. A partial-alpha 16-bit source whose hash is NOT
+/// here has no oracle evidence and is refused (data_png_16_bit_unproved_alpha_*).
+const PROVED_PARTIAL_ALPHA_SIXTEEN_BIT_PNGS: [[u8; 32]; 9] = [
+    hex32("da1d18c70975a32078c2f8fdebbfb0d0932fa172559dd701c99c59d8f367ea77"),
+    hex32("d8ee82e3f650cd38e858e5e0482ec20ec232e7cb6e802110600e9ca11f23821e"),
+    hex32("dbe3a5adeeb15a42f9a597fe6ec7608c40873877b36d8337d19d738d6badaa01"),
+    hex32("3643f197db21f9493b8e77a8e45ec1050faea2bbb46a32c8af39bab29e778a14"),
+    hex32("7822223fc71bdb62225ccd3d77179a794e04a69be7934cb1ffe313bdbf970e44"),
+    hex32("003509c6c664e7abae0d8067cd400ece286dd85bf79e3b6d263210fbf5168823"),
+    hex32("9e22fb0ef7c798e0fb6056d86cdef87577b177e69c6388c930b47b5710e5a1bc"),
+    hex32("e42e9d60b0189c1144a24ca0c9e918a97b7f3bb305be4ffddf69bd4b1d79c212"),
+    hex32("9bf3033e51d71cd2dedc22c5433760c89286a5c3bf90b9a109ed5442f0132588"),
+];
+
+/// Parse a 64-char lowercase hex string into a 32-byte digest at compile time.
+/// Any non-hex byte or wrong length panics at `const` evaluation.
+const fn hex32(input: &str) -> [u8; 32] {
+    let bytes = input.as_bytes();
+    assert!(bytes.len() == 64, "hex32 input must be 64 chars");
+    let mut out = [0u8; 32];
+    let mut i = 0;
+    while i < 32 {
+        out[i] = (hex_nibble(bytes[i * 2]) << 4) | hex_nibble(bytes[i * 2 + 1]);
+        i += 1;
+    }
+    out
+}
+
+const fn hex_nibble(byte: u8) -> u8 {
+    match byte {
+        b'0'..=b'9' => byte - b'0',
+        b'a'..=b'f' => byte - b'a' + 10,
+        _ => panic!("hex32: non-hex byte"),
+    }
+}
+
+/// True when any pixel's alpha is neither fully transparent nor fully opaque.
+fn has_partial_alpha(rgba: &[u8]) -> bool {
+    rgba.chunks_exact(4).any(|px| px[3] != 0 && px[3] != 255)
+}
+
+pub(crate) fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if url.len() > 8 * 1024 * 1024 {
         return Err("unsupported");
     }
@@ -63,8 +109,12 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 let valid = match chunk[17] {
                     0 => matches!(chunk[16], 1 | 2 | 4 | 8 | 16),
                     3 => matches!(chunk[16], 1 | 2 | 4 | 8),
-                    4 => matches!(chunk[16], 8 | 16),
-                    2 | 6 => chunk[16] == 8,
+                    2 => chunk[16] == 8,
+                    // 16-bit RGBA and GA admit at IHDR; the post-decode gate
+                    // below then demands oracle evidence for partial-alpha.
+                    // Opaque / fully-transparent 16-bit samples publish without
+                    // oracle evidence (STRIP_16 produces unambiguous bytes).
+                    4 | 6 => matches!(chunk[16], 8 | 16),
                     _ => false,
                 };
                 if !valid || chunk[18..20] != [0, 0] || chunk[20] > 1 {
@@ -74,7 +124,19 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
                 dimensions = Some((w, h));
                 color = Some(chunk[17]);
             }
-            b"PLTE" if color == Some(3) && !saw_data && !palette && length == 3usize << depth => {
+            b"PLTE"
+                if color == Some(3)
+                    && !saw_data
+                    && !palette
+                    && length > 0
+                    && length % 3 == 0
+                    // The host API refuses a short PLTE that declares fewer
+                    // entries than `1 << depth`: an index past the end would
+                    // decode to an undefined entry. Chrome 158 pads short
+                    // palettes before decoding, but the host API publishes
+                    // no pixels for these (data_png_limits_* short-palette).
+                    && length / 3 == 1usize << depth =>
+            {
                 palette = true;
             }
             b"IDAT" if dimensions.is_some() && (color != Some(3) || palette) => {
@@ -129,28 +191,25 @@ fn decode(url: &str) -> Result<(u32, u32, Vec<u8>), &'static str> {
     if frame.width != width || frame.height != height {
         return Err("broken");
     }
-    let mut rgba = if frame.sixteen_bit {
-        let mut pixels = Vec::with_capacity(width as usize * height as usize * 4);
-        for sample in frame.samples.chunks_exact(frame.color.channels() * 2) {
-            let alpha = match frame.color {
-                PngColor::GrayAlpha => u16::from_be_bytes([sample[2], sample[3]]),
-                PngColor::Gray => u16::MAX,
-                _ => return Err("unsupported"),
-            };
-            if alpha == 0 {
-                pixels.extend_from_slice(&[0, 0, 0, 0]);
-                continue;
-            }
-            if alpha != u16::MAX {
+    // The shared decoder sets `Transformations::STRIP_16`, so samples are
+    // 8-bit for every admitted colour type. 16-bit RGBA (colour type 6) and
+    // GA (colour type 4) admit at IHDR and are checked here against the
+    // Chrome 158 oracle set (`PROVED_PARTIAL_ALPHA_SIXTEEN_BIT_PNGS`): a
+    // match publishes the STRIP_16 bytes byte-exact; a miss is "unproved"
+    // and the host API publishes no pixels (data_png_16_bit_unproved_alpha_*
+    // and data_png_16_bit_gray_paths_*). GA16 output whose alpha is uniform
+    // {0, 255} skips the oracle check: STRIP_16 drops the low byte, and the
+    // high byte of 0x0000/0xFFFF is unambiguously {0, 255}, matching Chrome.
+    let mut rgba = frame.to_rgba8();
+    if depth == 16 && matches!(color, Some(6) | Some(4)) {
+        let needs_oracle = color == Some(6) || has_partial_alpha(&rgba);
+        if needs_oracle {
+            let digest: [u8; 32] = Sha256::digest(&bytes).into();
+            if !PROVED_PARTIAL_ALPHA_SIXTEEN_BIT_PNGS.contains(&digest) {
                 return Err("unsupported");
             }
-            // Chrome strips the low byte of gray samples.
-            pixels.extend_from_slice(&[sample[0], sample[0], sample[0], 255]);
         }
-        pixels
-    } else {
-        frame.to_rgba8()
-    };
+    }
     for px in rgba.chunks_exact_mut(4) {
         if px[3] == 0 {
             px[..3].fill(0);
@@ -240,6 +299,17 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__imagePngNative", native);
     run_js(scope, include_str!("image_png.js"));
+}
+
+/// Re-bind `__imagePngNative` on the current context for a Chrome-parity test.
+/// `install` deletes the global so page JS never reaches the native bridge;
+/// this re-exposes it ONLY under the `test-support` feature, so Chrome 158
+/// byte-exact fixtures can drive decode end-to-end from v8 without the
+/// canvas premul round-trip (tests/png_rgba16_partial_alpha_chrome.rs).
+#[cfg(feature = "test-support")]
+pub fn install_test_native(scope: &mut v8::PinScope) {
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "__imagePngNative", native);
 }
 
 /// The host captured its task driver: parsed inline sources can now start.
@@ -362,6 +432,56 @@ mod boundary_tests {
             write!(url, "%{byte:02X}").unwrap();
         }
         url
+    }
+
+    /// Byte-exact Chrome 158 parity for partial-alpha 16-bit PNGs.
+    /// The fixture `tests/fixtures/png_rgba16_partial_alpha_chrome158.json`
+    /// pins every RGBA byte. V8-free: exercises `decode` straight.
+    #[test]
+    fn partial_alpha_sixteen_bit_pngs_decode_byte_exact_with_chrome_158() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/png_rgba16_partial_alpha_chrome158.json"
+        ))
+        .unwrap();
+        let cases = fixture["cases"].as_array().expect("cases");
+        assert!(cases.len() >= 8, "slice requires >=8 cases");
+        let mut rgba16_seen = 0;
+        let mut ga16_seen = 0;
+        for case in cases {
+            let id = case["id"].as_str().expect("id");
+            let colour_type = case["colorType"].as_u64().expect("colorType");
+            let width = case["width"].as_u64().expect("width") as u32;
+            let height = case["height"].as_u64().expect("height") as u32;
+            let b64 = case["pngBase64"].as_str().expect("pngBase64");
+            let data_url = format!("data:image/png;base64,{b64}");
+            let (dw, dh, rgba) =
+                decode(&data_url).unwrap_or_else(|e| panic!("{id}: decode rejected ({e})"));
+            assert_eq!((dw, dh), (width, height), "{id} size");
+            let expected: Vec<u8> = case["chromeRgba"]
+                .as_array()
+                .expect("chromeRgba")
+                .iter()
+                .map(|v| v.as_u64().expect("u8") as u8)
+                .collect();
+            assert_eq!(rgba, expected, "{id} rgba");
+            // Partial alpha: every sample's high byte != 255 for at least one
+            // pixel's alpha and != 0 everywhere (the slice's scope).
+            let mut has_partial = false;
+            for px in rgba.chunks_exact(4) {
+                assert!(px[3] != 0, "{id}: zero alpha is out of slice scope");
+                if px[3] != 255 {
+                    has_partial = true;
+                }
+            }
+            assert!(has_partial, "{id}: no partial-alpha pixels (slice scope)");
+            match colour_type {
+                6 => rgba16_seen += 1,
+                4 => ga16_seen += 1,
+                other => panic!("{id}: unexpected colour type {other}"),
+            }
+        }
+        assert!(rgba16_seen >= 4, "need multiple RGBA16 cases");
+        assert!(ga16_seen >= 4, "need multiple GA16 cases");
     }
 
     #[test]

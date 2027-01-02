@@ -88,6 +88,40 @@ class SnippetTests(unittest.TestCase):
                          ['crates/x/README.md:3: turbo-dom-browser-env = "0.7", release is 0.8'])
 
 
+
+class TaffyForkTests(unittest.TestCase):
+    def setUp(self):
+        self.pins = {"package": "turbo-dom-taffy", "version": "0.8.3"}
+        self.spec = {"package": "turbo-dom-taffy", "version": "=0.8.3", "path": "../turbo-dom-taffy/crate", "features": ["detailed_layout_info", "css-unit-flex"]}
+        self.layout = {"dependencies": {"taffy": self.spec}}
+        self.generated = {"package": {"name": "turbo-dom-taffy", "version": "0.8.3"}, "lib": {"name": "taffy"}}
+
+    def test_exact_pins_features_and_generated_identity(self):
+        self.assertEqual(cv.taffy_errors(self.pins, self.layout), [])
+        self.assertEqual(cv.taffy_errors(self.pins, self.layout, self.generated), [])
+        self.assertEqual(cv.path_dependency_errors("layout", self.layout, "0.8.11"), [])
+        for section, key, wrong in [("package", "name", "taffy"), ("package", "version", "0.8.2"), ("lib", "name", "wrong")]:
+            value = self.generated[section][key]
+            self.generated[section][key] = wrong
+            self.assertTrue(cv.taffy_errors(self.pins, self.layout, self.generated))
+            self.generated[section][key] = value
+
+    def test_wrong_alias_version_or_absent_features_fails(self):
+        for value in ["0.8.3", {}, {"package": "taffy", "version": "=0.8.3"}, {"package": "turbo-dom-taffy", "version": "=0.8.2"}]:
+            self.assertTrue(cv.taffy_errors(self.pins, {"dependencies": {"taffy": value}}))
+        for features in [[], ["css-unit-flex"], ["detailed_layout_info"]]:
+            self.spec["features"] = features
+            self.assertTrue(cv.taffy_errors(self.pins, self.layout))
+        del self.spec["features"]
+        self.assertTrue(cv.taffy_errors(self.pins, self.layout))
+
+    def test_lock_requires_one_exact_owned_version(self):
+        row = ("turbo-dom-taffy", "0.8.3", None)
+        self.assertEqual(cv.lock_errors(lock(*(OURS + [row])), "0.8.0", "150.4.1", taffy_version="0.8.3"), [])
+        for rows in [OURS, OURS + [row, row], OURS + [("turbo-dom-taffy", "0.8.2", None)]]:
+            self.assertTrue(cv.lock_errors(lock(*rows), "0.8.0", "150.4.1", taffy_version="0.8.3"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

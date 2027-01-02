@@ -1,0 +1,618 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/selection-range-0812-chrome-control.mjs",
+    "sha256": "66207665890549a13e7ab7fe36b1d3899b669b8b85919c5726bff3e28bcb4cd8"
+  },
+  "results": [
+    {
+      "probe": "selection_boundaries_0812_probe.js",
+      "sha256": "601f4b2250df8edd47ffacaab2aadf203c83d08d92193370e63429d0655cf099",
+      "result": [
+        {
+          "html": "<p>hello</p><br>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><br><br>",
+          "boundary": "all",
+          "text": "hello\n\n\n"
+        },
+        {
+          "html": "<p>hello</p><br><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><br><br>",
+          "boundary": "after-first",
+          "text": "\n"
+        },
+        {
+          "html": "<p>hello</p><br>tail",
+          "boundary": "all",
+          "text": "hello\n\n\ntail"
+        },
+        {
+          "html": "<p>hello</p><br>tail",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><br>tail",
+          "boundary": "after-first",
+          "text": "\ntail"
+        },
+        {
+          "html": "<p>hello</p><span></span><br>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span></span><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span></span><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><!--x--><br>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><!--x--><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><!--x--><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><div><br></div>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><div><br></div>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><div><br></div>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><div>tail</div>",
+          "boundary": "all",
+          "text": "hello\n\ntail"
+        },
+        {
+          "html": "<p>hello</p><div>tail</div>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><div>tail</div>",
+          "boundary": "after-first",
+          "text": "tail"
+        },
+        {
+          "html": "<p>hello</p><p>tail</p>",
+          "boundary": "all",
+          "text": "hello\n\ntail"
+        },
+        {
+          "html": "<p>hello</p><p>tail</p>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><p>tail</p>",
+          "boundary": "after-first",
+          "text": "tail"
+        },
+        {
+          "html": "<p>hello</p><span>tail</span>",
+          "boundary": "all",
+          "text": "hello\n\ntail"
+        },
+        {
+          "html": "<p>hello</p><span>tail</span>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span>tail</span>",
+          "boundary": "after-first",
+          "text": "tail"
+        },
+        {
+          "html": "<p>hello</p>tail",
+          "boundary": "all",
+          "text": "hello\n\ntail"
+        },
+        {
+          "html": "<p>hello</p>tail",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p>tail",
+          "boundary": "after-first",
+          "text": "tail"
+        },
+        {
+          "html": "<p>hello<br></p><br>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello<br></p><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello<br></p><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello<br><br></p><br>",
+          "boundary": "all",
+          "text": "hello\n\n\n"
+        },
+        {
+          "html": "<p>hello<br><br></p><br>",
+          "boundary": "first",
+          "text": "hello\n\n\n"
+        },
+        {
+          "html": "<p>hello<br><br></p><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><br><p>tail</p>",
+          "boundary": "all",
+          "text": "hello\n\n\ntail"
+        },
+        {
+          "html": "<p>hello</p><br><p>tail</p>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><br><p>tail</p>",
+          "boundary": "after-first",
+          "text": "\ntail"
+        },
+        {
+          "html": "<p>hello</p><span hidden>x</span><br>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span hidden>x</span><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span hidden>x</span><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<div><p>hello</p></div><br>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<div><p>hello</p></div><br>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<div><p>hello</p></div><br>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><table><tr><td>tail</td></tr></table>",
+          "boundary": "all",
+          "text": "hello\n\ntail"
+        },
+        {
+          "html": "<p>hello</p><table><tr><td>tail</td></tr></table>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><table><tr><td>tail</td></tr></table>",
+          "boundary": "after-first",
+          "text": "\ntail"
+        },
+        {
+          "html": "<p>hello</p><br style=\"display:none\">",
+          "boundary": "all",
+          "text": "hello"
+        },
+        {
+          "html": "<p>hello</p><br style=\"display:none\">",
+          "boundary": "first",
+          "text": "hello"
+        },
+        {
+          "html": "<p>hello</p><br style=\"display:none\">",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><br style=\"visibility:hidden\">",
+          "boundary": "all",
+          "text": "hello"
+        },
+        {
+          "html": "<p>hello</p><br style=\"visibility:hidden\">",
+          "boundary": "first",
+          "text": "hello"
+        },
+        {
+          "html": "<p>hello</p><br style=\"visibility:hidden\">",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p><span style=\"white-space:pre\">\n</span>",
+          "boundary": "all",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span style=\"white-space:pre\">\n</span>",
+          "boundary": "first",
+          "text": "hello\n\n"
+        },
+        {
+          "html": "<p>hello</p><span style=\"white-space:pre\">\n</span>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<p>hello</p>",
+          "boundary": "all",
+          "text": "hello"
+        },
+        {
+          "html": "<p>hello</p>",
+          "boundary": "first",
+          "text": "hello"
+        },
+        {
+          "html": "<p>hello</p>",
+          "boundary": "after-first",
+          "text": ""
+        },
+        {
+          "html": "<br><p>hello</p><br>",
+          "boundary": "all",
+          "text": "\nhello\n\n"
+        },
+        {
+          "html": "<br><p>hello</p><br>",
+          "boundary": "first",
+          "text": "\n"
+        },
+        {
+          "html": "<br><p>hello</p><br>",
+          "boundary": "after-first",
+          "text": "hello\n\n"
+        }
+      ]
+    },
+    {
+      "probe": "range_serialization_0812_probe.js",
+      "sha256": "e02eb7812cc3465baf9b4497bfaaca154b5084eec04fb21b40b32ffe81bfe1bc",
+      "result": [
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.30000000000000004"
+          },
+          "value": "0.3",
+          "number": 0.3
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.1234567890123456789"
+          },
+          "value": "0.123456789012346",
+          "number": 0.123456789012346
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.1234567890123454"
+          },
+          "value": "0.123456789012345",
+          "number": 0.123456789012345
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.1234567890123455"
+          },
+          "value": "0.123456789012346",
+          "number": 0.123456789012346
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.1234567890123456"
+          },
+          "value": "0.123456789012346",
+          "number": 0.123456789012346
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.1234567890123445"
+          },
+          "value": "0.123456789012345",
+          "number": 0.123456789012345
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.0000001"
+          },
+          "value": "1e-7",
+          "number": 1e-7
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "0.000001"
+          },
+          "value": "0.000001",
+          "number": 0.000001
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "1e-20"
+          },
+          "value": "1e-20",
+          "number": 1e-20
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "1e-100"
+          },
+          "value": "1e-100",
+          "number": 1e-100
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "5e-324"
+          },
+          "value": "5e-324",
+          "number": 5e-324
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "-0"
+          },
+          "value": "0",
+          "number": 0
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "-0.0000001"
+          },
+          "value": "-1e-7",
+          "number": -1e-7
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "99999999999999"
+          },
+          "value": "99999999999999",
+          "number": 99999999999999
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "999999999999999"
+          },
+          "value": "999999999999999",
+          "number": 999999999999999
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "9999999999999999"
+          },
+          "value": "9999999999999999",
+          "number": 10000000000000000
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "10000000000000001"
+          },
+          "value": "10000000000000001",
+          "number": 10000000000000000
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "100000000000000000001"
+          },
+          "value": "1e+20",
+          "number": 100000000000000000000
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "1e21"
+          },
+          "value": "1e+21",
+          "number": 1e+21
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "1e100"
+          },
+          "value": "1e+100",
+          "number": 1e+100
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "1.7976931348623157e308"
+          },
+          "value": "1.7976931348623157e+308",
+          "number": 1.7976931348623157e+308
+        },
+        {
+          "attrs": {
+            "min": "-1.7976931348623157e308",
+            "max": "1.7976931348623157e308",
+            "step": "any",
+            "value": "-1.7976931348623157e308"
+          },
+          "value": "-1.7976931348623157e+308",
+          "number": -1.7976931348623157e+308
+        },
+        {
+          "attrs": {
+            "min": "0",
+            "max": "1",
+            "step": "any",
+            "value": "0.30000000000000004"
+          },
+          "value": "0.3",
+          "number": 0.3
+        },
+        {
+          "attrs": {
+            "min": "0",
+            "max": "1",
+            "step": "any",
+            "value": "0.1234567890123456789"
+          },
+          "value": "0.123456789012346",
+          "number": 0.123456789012346
+        },
+        {
+          "attrs": {
+            "min": "0",
+            "max": "1",
+            "step": "any",
+            "value": "0.1234567890123445"
+          },
+          "value": "0.123456789012345",
+          "number": 0.123456789012345
+        },
+        {
+          "attrs": {
+            "min": "0",
+            "max": "1",
+            "step": "any",
+            "value": "0.0000001"
+          },
+          "value": "1e-7",
+          "number": 1e-7
+        },
+        {
+          "attrs": {
+            "min": "0",
+            "max": "1",
+            "step": "any",
+            "value": "5e-324"
+          },
+          "value": "5e-324",
+          "number": 5e-324
+        },
+        {
+          "attrs": {
+            "min": "100000000000000000000",
+            "max": "100000000000000000010",
+            "step": "0.1",
+            "value": "100000000000000000001"
+          },
+          "value": "1e+20",
+          "number": 100000000000000000000
+        }
+      ]
+    }
+  ]
+}

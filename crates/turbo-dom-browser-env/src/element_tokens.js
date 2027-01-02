@@ -35,7 +35,7 @@
     Object.defineProperty(proto,name,{value:make(function(){record(this);if(arguments.length<arity)throw new TypeError(name+' requires '+arity+' arguments');return apply(delegate,this,arguments);},name,arity),writable:true,enumerable:true,configurable:true});
   }
   method('item',1,function(index){return tokens(this)[(+index)>>>0]||null;});
-  method('contains',1,function(value){return indexOf(tokens(this),string(value))>=0;});
+  Object.defineProperty(proto,'contains',{value:ns.tokenListContains,writable:true,enumerable:true,configurable:true});
   method('add',0,function(){const additions=[];for(let index=0;index<arguments.length;index++)add(additions,token(arguments[index]));const values=tokens(this);for(let index=0;index<additions.length;index++)if(indexOf(values,additions[index])<0)add(values,additions[index]);update(this,values);});
   method('remove',0,function(){const removed=[];for(let index=0;index<arguments.length;index++)add(removed,token(arguments[index]));const values=tokens(this),kept=[];for(let index=0;index<values.length;index++)if(indexOf(removed,values[index])<0)add(kept,values[index]);update(this,kept);});
   method('toggle',1,function(value,force){value=token(value);const values=tokens(this),index=indexOf(values,value),present=index>=0;const enabled=arguments.length>1?!!force:!present;if(enabled&&!present){add(values,value);update(this,values);}else if(!enabled&&present)update(this,removeAt(values,index));return enabled;});

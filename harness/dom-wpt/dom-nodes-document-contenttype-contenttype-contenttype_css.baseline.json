@@ -1,0 +1,36 @@
+{
+  "schema": "dom-wpt/baseline/v1",
+  "slug": "dom-nodes-document-contenttype-contenttype-contenttype_css",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; improvement updates baseline + fix in one commit",
+  "lanes": {
+    "chrome158": {
+      "status": "UNSUPPORTED",
+      "reason": "Oracle capture requires wptserve at the pinned WPT revision to serve MIME-typed iframe resources plus javascript:/data: iframe navigation. Three binary resources (t.bmp, t.gif, blob.htm) are not present in handoff originals.",
+      "subtests": []
+    },
+    "npm-native": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime/ synthetic DOM: no iframe content-document loader, Document.URL empty for synthetic docs, no MIME-driven Document.contentType, no data:/blob:/javascript: iframe navigation.",
+      "subtests": []
+    },
+    "npm-wasm": {
+      "status": "UNSUPPORTED",
+      "reason": "Identical runtime semantics to npm-native; parser backend (wasm) differs but runtime surface does not provide the required features.",
+      "subtests": []
+    },
+    "rust-browser-env": {
+      "status": "UNSUPPORTED",
+      "reason": "V8+rtdom host provides frame_census_host.navigate(Origin) and auxiliary context navigation descriptors only; no HTTP fetcher, no MIME-typed iframe response, so Document.contentType mirrors a parse-time constant.",
+      "subtests": []
+    },
+    "rust/browser-env/Spec": {
+      "status": "FAIL",
+      "reason": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "FAIL",
+      "reason": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL."
+    }
+  }
+}

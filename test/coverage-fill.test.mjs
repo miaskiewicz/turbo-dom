@@ -2258,7 +2258,8 @@ test('title/lang/dir/hidden/role/contentEditable reflection', () => {
   el.hidden = false; assert.equal(el.hasAttribute('hidden'), false);
   el.role = 'button'; assert.equal(el.role, 'button');
   el.contentEditable = 'true'; assert.equal(el.isContentEditable, true);
-  el.contentEditable = ''; assert.equal(el.isContentEditable, true);
+  assert.throws(() => { el.contentEditable = ''; }, {name:'SyntaxError'});
+  el.setAttribute('contenteditable', ''); assert.equal(el.isContentEditable, true);
   el.target = '_blank'; assert.equal(el.target, '_blank');
 });
 

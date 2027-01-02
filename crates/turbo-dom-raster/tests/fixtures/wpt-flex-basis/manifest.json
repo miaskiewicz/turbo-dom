@@ -1,0 +1,132 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "type": "original-unmodified-html-reftest-battery-with-XHTML-reference",
+  "viewport": [
+    800,
+    1200
+  ],
+  "deviceScaleFactor": 1,
+  "cases": [
+    {
+      "source": "flex-basis-001.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-002.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-003.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-004.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-005.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-006.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-007.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-basis-008.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-direction-row-reverse.html",
+      "reference": "flex-direction-row-reverse-ref.html"
+    },
+    {
+      "source": "flex-grow-002.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-shrink-001.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "flex-shrink-002.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "gap-011.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "gap-012.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "gap-013.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    },
+    {
+      "source": "gap-014.html",
+      "reference": "ref-filled-green-100px-square.xht"
+    }
+  ],
+  "resources": {
+    "css/css-flexbox/flex-basis-001.html": {
+      "sha256": "0c9bb54ba52dd7c21e8f341726762e0ffe66dc27e7060d3d0d6cfb954f777719"
+    },
+    "css/css-flexbox/flex-basis-002.html": {
+      "sha256": "344865219d26f00ffb47ba9bec75118e9fa36869fa35deb87ed3212f8b056ddf"
+    },
+    "css/css-flexbox/flex-basis-003.html": {
+      "sha256": "1114967f57086f52766557de6cca4f04b47f3a493a5280eba5ed40ed32cfdbbe"
+    },
+    "css/css-flexbox/flex-basis-004.html": {
+      "sha256": "1af4891123f577f2722fddd19ba59f4c43b8b5399b40d7680d380ffa635b3ac4"
+    },
+    "css/css-flexbox/flex-basis-005.html": {
+      "sha256": "db3fbf735acf30345a89649de2bfc9f11fd0f18394789be6490d1fb0fcb5235b"
+    },
+    "css/css-flexbox/flex-basis-006.html": {
+      "sha256": "041ac47caa5a52ec40b78cb0d7cd707bca5c73576f2db2b480bf098a863210f5"
+    },
+    "css/css-flexbox/flex-basis-007.html": {
+      "sha256": "b0dd62aa4355aa119ef255c33e1038ae33853422da9eb73a5179258128fc57bd"
+    },
+    "css/css-flexbox/flex-basis-008.html": {
+      "sha256": "41eb799ad0922b3ae8c608a80b1b45c99930caf6937a19169d1ff285f46fa6dc"
+    },
+    "css/css-flexbox/flex-direction-row-reverse.html": {
+      "sha256": "f46017a8418eee7e488055e6b0c973eff0dcb129b5eb32138cc1be0d3bc4c109"
+    },
+    "css/css-flexbox/flex-grow-002.html": {
+      "sha256": "49e6ba0e2385b2ad9c454ca862efceaed850136880d48406314846f2841d85f5"
+    },
+    "css/css-flexbox/flex-shrink-001.html": {
+      "sha256": "327e0ba94a83d3c4a37884079242933080ecd7f3be2b2cea2d42c244f122ff84"
+    },
+    "css/css-flexbox/flex-shrink-002.html": {
+      "sha256": "280e785c004a2180dfe56f2b60bc123ccb1401f2a0edf8a837788f416ddaa078"
+    },
+    "css/css-flexbox/gap-011.html": {
+      "sha256": "5882285bdc92e935d92b67550e50ee397647baef8f1069ff3fd6f39bd9ae9f01"
+    },
+    "css/css-flexbox/gap-012.html": {
+      "sha256": "058d21e9890e22f9101dc1e9fc5c09f0fc7f4af44c86a83d91d2d30e36b2f365"
+    },
+    "css/css-flexbox/gap-013.html": {
+      "sha256": "606dfbc0ba57bebfdfd696ff676226a27b04c4f1790abdfd37e0e529fc684c67"
+    },
+    "css/css-flexbox/gap-014.html": {
+      "sha256": "5c22c5c42aaa43b357926e163b7c2debae07197025a2c8b5949347e0fec04c2f"
+    },
+    "css/reference/ref-filled-green-100px-square.xht": {
+      "sha256": "b7d98bb3f8b7b70e8f76f0b7e99566bc09ca5e5cbae1cef571d7843be87da4f0"
+    },
+    "css/css-flexbox/reference/flex-direction-row-reverse-ref.html": {
+      "sha256": "69ae04977892b1a2f1323250f702385007c9fde0d47e7769076d793019af6f74"
+    }
+  },
+  "domExpansionCredit": 0
+}

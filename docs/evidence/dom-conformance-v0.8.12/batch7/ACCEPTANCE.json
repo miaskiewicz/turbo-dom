@@ -1,0 +1,31 @@
+{
+  "feature": "8d84cf51e91c838d13b3f0a868c962bed8154b5d",
+  "releaseMerge": "f3c292d699cfabdbb504823e8e0f01ee2baad036",
+  "normalGate": {
+    "command": "git commit (normal pre-commit npm run test:cov)",
+    "exitCode": 0,
+    "passed": 2816,
+    "failed": 0,
+    "skipped": 7,
+    "todo": 2,
+    "linePercent": 100,
+    "functionPercent": 100,
+    "branchPercent": 97.54,
+    "log": "normal-commit-gate.log.gz",
+    "logSha256": "fa1015003f77457989c7ac27ca62d67b35c13b42315565f3508dfac764f9df65"
+  },
+  "issue290": "Ready for closure after release-branch push; retained/documented resource-policy option, not parity",
+  "issue671": "Remains open: qualified native mutation quirks fixed; portable fallback and main guarded-battery promotion incomplete",
+  "changedUnitCoverage": {
+    "lines": [
+      69,
+      69
+    ],
+    "mappedBranches": [
+      66,
+      66
+    ]
+  },
+  "rustProductionChanges": false,
+  "buildScope": "Accepted batch6 actual artifacts reused; Rust changes cfg(test) only. New actual XML unit binary and strict Clippy passed."
+}

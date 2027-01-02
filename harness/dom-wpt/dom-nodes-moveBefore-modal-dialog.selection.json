@@ -1,0 +1,40 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-moveBefore-modal-dialog",
+  "url": "/dom/nodes/moveBefore/modal-dialog.html",
+  "sourceFile": "dom/nodes/moveBefore/modal-dialog.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "HTMLDialogElement.showModal() entering the top-layer",
+    "':modal' pseudo-class matching for elements currently in the modal-dialog state",
+    "Node.moveBefore atomic move preserving modality"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/modal-dialog.html",
+      "sha256": "85dfe7848ad22ba2b7915a252adee969e0781a33b67c0cd6c63c7a56c815c350",
+      "gitBlob": "9beb66c80d65eb4c61057681c9397d202f318fdd",
+      "bytes": 646
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Single promise_test; dialog.matches(':modal') must stay true after moveBefore."
+}

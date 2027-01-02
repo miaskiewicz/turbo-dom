@@ -826,6 +826,88 @@ impl DocumentStream {
     }
 }
 
+/// The reason a `Tree::document_write` single-shot splice did not run.
+///
+/// The spec's `document.write(markup)` algorithm (HTML5 §13.2.6) first checks
+/// the parser's insertion point: if the document is fully parsed and closed,
+/// it runs `document.open()` to clear and restart. This Rust-side facade
+/// refuses that destructive step and surfaces [`DocumentWriteError::AfterLoad`]
+/// instead, so the embedder decides whether to clear the Document (mimicking
+/// Chrome's warning + reopen) or to drop the write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocumentWriteError {
+    /// The Document already has children: either a prior parse has finished,
+    /// or the Document was populated by hand. Chrome's `document.write` would
+    /// clear + reopen; this facade leaves that decision to the embedder.
+    AfterLoad,
+    /// The underlying [`DocumentStream`] rejected the write (e.g. a rejected
+    /// `<script>` with scripting on, a declarative shadow violation, a
+    /// mismatched document incarnation).
+    Stream(&'static str),
+}
+
+impl std::fmt::Display for DocumentWriteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::AfterLoad => f.write_str(
+                "document.write after the document is fully loaded is refused; clear the \
+                 Document (open()) first if a destructive reopen is intended",
+            ),
+            Self::Stream(message) => write!(f, "document stream rejected the write: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for DocumentWriteError {}
+
+/// Drive a fresh `DocumentStream` over `units` (optionally with a trailing
+/// newline for `writeln`) and close it. Shared by `Tree::document_write` /
+/// `Tree::document_writeln` to keep both at cyclomatic complexity 3.
+fn splice(tree: &mut Tree, mut units: Vec<u16>, newline: bool) -> Result<(), DocumentWriteError> {
+    if !tree.children(tree.root()).is_empty() {
+        return Err(DocumentWriteError::AfterLoad);
+    }
+    let mut parser = DocumentStream::new(tree, false).map_err(DocumentWriteError::Stream)?;
+    if newline {
+        units.push(u16::from(b'\n'));
+    }
+    parser
+        .write(tree, &units)
+        .map_err(DocumentWriteError::Stream)?;
+    parser.close(tree).map_err(DocumentWriteError::Stream)
+}
+
+impl Tree {
+    /// One-shot `document.write(markup)` on a Tree with no live parser: opens a
+    /// fresh [`DocumentStream`] on an empty Document, splices `markup` through
+    /// the insertion point, and closes. Scripting is off (so `<script>` content
+    /// is captured as text and never executes). For an interactive loop — e.g.
+    /// the embedder stops between writes to run queued scripts — hold the
+    /// `DocumentStream` directly and call `write`/`close` per chunk.
+    ///
+    /// # Errors
+    /// * [`DocumentWriteError::AfterLoad`] — the Document already has children,
+    ///   so a spec-compliant `document.write` would need to call `open()` to
+    ///   clear and restart. Chrome logs its "document.write after load" warning
+    ///   at this point; this facade leaves the destructive reopen to the
+    ///   embedder.
+    /// * [`DocumentWriteError::Stream`] — the parser rejected the chunk (for
+    ///   example a script with scripting on that the host did not approve).
+    pub fn document_write(&mut self, markup: &str) -> Result<(), DocumentWriteError> {
+        splice(self, markup.encode_utf16().collect(), false)
+    }
+
+    /// `document.writeln(markup)`: the same as [`Self::document_write`] with a
+    /// trailing `\n` appended to the code units (CRLF is left to the parser's
+    /// newline normalisation).
+    ///
+    /// # Errors
+    /// See [`Self::document_write`] — this method surfaces the same error set.
+    pub fn document_writeln(&mut self, markup: &str) -> Result<(), DocumentWriteError> {
+        splice(self, markup.encode_utf16().collect(), true)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1422,6 +1504,60 @@ mod tests {
             tree.text_content_utf16(tree.query_selector("#html").unwrap()),
             vec![120]
         );
+    }
+    #[test]
+    fn document_write_facade_opens_fresh_document_and_splices_markup() {
+        let mut tree = empty();
+        tree.document_write("<!doctype html><p id=a>hello</p>")
+            .unwrap();
+        assert_eq!(
+            tree.text_content_utf16(tree.query_selector("#a").unwrap()),
+            "hello".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(tree.compat_mode(), "CSS1Compat");
+    }
+    #[test]
+    fn document_writeln_appends_one_newline_before_close() {
+        let mut tree = empty();
+        tree.document_writeln("<p id=a>line").unwrap();
+        assert_eq!(
+            tree.text_content_utf16(tree.query_selector("#a").unwrap()),
+            "line\n".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+    #[test]
+    fn document_write_refuses_after_load_without_mutating_tree() {
+        let mut tree = Tree::parse("<!doctype html><body><p id=before>first</p></body>");
+        let before = tree.query_selector("#before").unwrap();
+        let version = tree.version;
+        let error = tree.document_write("<p id=after>second</p>").unwrap_err();
+        assert_eq!(error, DocumentWriteError::AfterLoad);
+        assert_eq!(tree.version, version);
+        assert_eq!(tree.query_selector("#before"), Some(before));
+        assert!(tree.query_selector("#after").is_none());
+        let writeln_error = tree.document_writeln("<p id=after>second</p>").unwrap_err();
+        assert_eq!(writeln_error, DocumentWriteError::AfterLoad);
+        assert!(tree.query_selector("#after").is_none());
+    }
+    #[test]
+    fn document_write_error_display_covers_each_variant() {
+        assert!(format!("{}", DocumentWriteError::AfterLoad).contains("after the document"));
+        assert_eq!(
+            format!("{}", DocumentWriteError::Stream("boom")),
+            "document stream rejected the write: boom"
+        );
+    }
+    #[test]
+    fn document_write_facade_rejects_a_declarative_shadow_violation() {
+        let mut tree = empty();
+        // `DocumentStream::new` defaults to declarative=false, which rejects a
+        // `<template shadowrootmode>`. The error bubbles through the facade as
+        // `DocumentWriteError::Stream(...)`, leaving `AfterLoad` strictly for
+        // the fully-loaded case.
+        let error = tree
+            .document_write("<div><template shadowrootmode=open></template></div>")
+            .unwrap_err();
+        assert!(matches!(error, DocumentWriteError::Stream(_)));
     }
     #[test]
     fn unsupported_construction_boundaries_retire_stream() {

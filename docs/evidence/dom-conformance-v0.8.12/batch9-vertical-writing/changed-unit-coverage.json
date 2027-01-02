@@ -1,0 +1,944 @@
+{
+  "base": "8100a83a58f98886c93246902fd56223fc9d7c97",
+  "files": [
+    {
+      "source": "crates/turbo-dom-layout/src/layout/writing.rs",
+      "sourceSha256": "53b4d372e2ce830cc1f6d4fe37a94d6bab8082df2f630174840850bea4ecb84a",
+      "runtimePrefixSha256": "96111f7b8c32628537b318eae105d38370328e899b7d621fb7b93b8d4d0df76a",
+      "testModuleStart": 729,
+      "changedExecutableLines": [
+        48,
+        49,
+        65,
+        321,
+        325,
+        326,
+        332,
+        336,
+        337,
+        349,
+        360,
+        379,
+        381,
+        383,
+        385
+      ],
+      "coveredLines": 15,
+      "missingLines": [],
+      "branches": [],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/form_paint.rs",
+      "sourceSha256": "b5c3f95416797fb5605868175a908bbc2db46506a816c39e08a841b797086125",
+      "runtimePrefixSha256": "a63d12215e87cc68ea9c76d5479b20dc3eb5311dc3062359ab5c24ecb5ece34a",
+      "testModuleStart": 679,
+      "changedExecutableLines": [
+        242,
+        314
+      ],
+      "coveredLines": 2,
+      "missingLines": [],
+      "branches": [],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout/value.rs",
+      "sourceSha256": "9ee447357942a2d253ddb13ade101e07985c3a1c1dce1980dd2ae6f191e1519d",
+      "runtimePrefixSha256": "ae92c3b18c07f836af56cf9aa61d39e678e6def9bff32e85f51462989a12ae4f",
+      "testModuleStart": 4109,
+      "changedExecutableLines": [
+        2753,
+        2755
+      ],
+      "coveredLines": 2,
+      "missingLines": [],
+      "branches": [],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/style/cascade.rs",
+      "sourceSha256": "0355e7c9a3e7c512131f50227bc7bb9b2200e4a822977da03ee9cc981838170b",
+      "runtimePrefixSha256": "265824d3d805ff4ff6b32aeb3755dfa35c1a56a742a13f1eab2c958c509756d4",
+      "testModuleStart": 2571,
+      "changedExecutableLines": [
+        947,
+        1314
+      ],
+      "coveredLines": 2,
+      "missingLines": [],
+      "branches": [],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/cssom_view/scroll.rs",
+      "sourceSha256": "817c93efd224a3494ae159bbd74c87092db70f83b71ee7ffdf996ca567c41968",
+      "runtimePrefixSha256": "08d09f2155d71127624056dc886984dc8ea2ac972c889837d9b4c0066dfc47fe",
+      "testModuleStart": 1504,
+      "changedExecutableLines": [
+        108
+      ],
+      "coveredLines": 1,
+      "missingLines": [],
+      "branches": [],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout_snapshot/fixed_containing.rs",
+      "sourceSha256": "7fdf939af8c897e63d1ebf0db0f1598c71968e677597ef4eef27974059a92f52",
+      "runtimePrefixSha256": "5b35367228a5616ac94dc10abb5006c95cfc0cfb5a8d4edde5efaf6a2dcc155d",
+      "testModuleStart": 5110,
+      "changedExecutableLines": [
+        125,
+        272,
+        536,
+        574,
+        579,
+        580,
+        581,
+        583,
+        584,
+        585,
+        586,
+        587
+      ],
+      "coveredLines": 12,
+      "missingLines": [],
+      "branches": [
+        {
+          "line": 574,
+          "block": "0",
+          "arm": "0",
+          "hits": "617"
+        },
+        {
+          "line": 574,
+          "block": "0",
+          "arm": "1",
+          "hits": "1326"
+        },
+        {
+          "line": 574,
+          "block": "1",
+          "arm": "2",
+          "hits": "121"
+        },
+        {
+          "line": 574,
+          "block": "1",
+          "arm": "3",
+          "hits": "496"
+        }
+      ],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/layout_snapshot/fixed_vertical.rs",
+      "sourceSha256": "34deccc8aa9e6df819f7e97a77e21a98dff940f7937fa59a1756538903f867f6",
+      "runtimePrefixSha256": "e8faf00faf5980a1d3c1b4106310d8a6b8babbb15bb67c80278d4e78c69b141e",
+      "testModuleStart": 174,
+      "changedExecutableLines": [
+        10,
+        11,
+        12,
+        14,
+        15,
+        16,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        56,
+        57,
+        58,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        84,
+        85,
+        86,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        95,
+        96,
+        97,
+        98,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        111,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        171,
+        172
+      ],
+      "coveredLines": 144,
+      "missingLines": [],
+      "branches": [
+        {
+          "line": 11,
+          "block": "0",
+          "arm": "0",
+          "hits": "1486"
+        },
+        {
+          "line": 11,
+          "block": "0",
+          "arm": "1",
+          "hits": "1055"
+        },
+        {
+          "line": 11,
+          "block": "1",
+          "arm": "2",
+          "hits": "1237"
+        },
+        {
+          "line": 11,
+          "block": "1",
+          "arm": "3",
+          "hits": "249"
+        },
+        {
+          "line": 11,
+          "block": "2",
+          "arm": "4",
+          "hits": "1236"
+        },
+        {
+          "line": 11,
+          "block": "2",
+          "arm": "5",
+          "hits": "1"
+        },
+        {
+          "line": 15,
+          "block": "0",
+          "arm": "0",
+          "hits": "251"
+        },
+        {
+          "line": 15,
+          "block": "0",
+          "arm": "1",
+          "hits": "371"
+        },
+        {
+          "line": 15,
+          "block": "1",
+          "arm": "2",
+          "hits": "250"
+        },
+        {
+          "line": 15,
+          "block": "1",
+          "arm": "3",
+          "hits": "1"
+        },
+        {
+          "line": 15,
+          "block": "2",
+          "arm": "4",
+          "hits": "249"
+        },
+        {
+          "line": 15,
+          "block": "2",
+          "arm": "5",
+          "hits": "1"
+        },
+        {
+          "line": 19,
+          "block": "0",
+          "arm": "0",
+          "hits": "2325"
+        },
+        {
+          "line": 19,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 20,
+          "block": "0",
+          "arm": "0",
+          "hits": "2324"
+        },
+        {
+          "line": 20,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 21,
+          "block": "0",
+          "arm": "0",
+          "hits": "2323"
+        },
+        {
+          "line": 21,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 22,
+          "block": "0",
+          "arm": "0",
+          "hits": "2322"
+        },
+        {
+          "line": 22,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 23,
+          "block": "0",
+          "arm": "0",
+          "hits": "2321"
+        },
+        {
+          "line": 23,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 30,
+          "block": "0",
+          "arm": "0",
+          "hits": "2317"
+        },
+        {
+          "line": 30,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 31,
+          "block": "0",
+          "arm": "0",
+          "hits": "2316"
+        },
+        {
+          "line": 31,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 32,
+          "block": "0",
+          "arm": "0",
+          "hits": "2310"
+        },
+        {
+          "line": 32,
+          "block": "0",
+          "arm": "1",
+          "hits": "6"
+        },
+        {
+          "line": 35,
+          "block": "0",
+          "arm": "0",
+          "hits": "2309"
+        },
+        {
+          "line": 35,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 36,
+          "block": "0",
+          "arm": "0",
+          "hits": "2308"
+        },
+        {
+          "line": 36,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 37,
+          "block": "0",
+          "arm": "0",
+          "hits": "2307"
+        },
+        {
+          "line": 37,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 48,
+          "block": "0",
+          "arm": "0",
+          "hits": "2300"
+        },
+        {
+          "line": 48,
+          "block": "0",
+          "arm": "1",
+          "hits": "4"
+        },
+        {
+          "line": 50,
+          "block": "0",
+          "arm": "0",
+          "hits": "34295"
+        },
+        {
+          "line": 50,
+          "block": "0",
+          "arm": "1",
+          "hits": "24"
+        },
+        {
+          "line": 51,
+          "block": "0",
+          "arm": "0",
+          "hits": "2299"
+        },
+        {
+          "line": 51,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 52,
+          "block": "0",
+          "arm": "0",
+          "hits": "2298"
+        },
+        {
+          "line": 52,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 57,
+          "block": "0",
+          "arm": "0",
+          "hits": "8"
+        },
+        {
+          "line": 57,
+          "block": "0",
+          "arm": "1",
+          "hits": "34315"
+        },
+        {
+          "line": 57,
+          "block": "1",
+          "arm": "2",
+          "hits": "8"
+        },
+        {
+          "line": 57,
+          "block": "1",
+          "arm": "3",
+          "hits": "34307"
+        },
+        {
+          "line": 61,
+          "block": "0",
+          "arm": "0",
+          "hits": "16"
+        },
+        {
+          "line": 61,
+          "block": "0",
+          "arm": "1",
+          "hits": "21"
+        },
+        {
+          "line": 61,
+          "block": "1",
+          "arm": "2",
+          "hits": "3"
+        },
+        {
+          "line": 61,
+          "block": "1",
+          "arm": "3",
+          "hits": "13"
+        },
+        {
+          "line": 64,
+          "block": "0",
+          "arm": "0",
+          "hits": "1"
+        },
+        {
+          "line": 64,
+          "block": "0",
+          "arm": "1",
+          "hits": "33"
+        },
+        {
+          "line": 69,
+          "block": "0",
+          "arm": "0",
+          "hits": "1"
+        },
+        {
+          "line": 69,
+          "block": "0",
+          "arm": "1",
+          "hits": "32"
+        },
+        {
+          "line": 69,
+          "block": "1",
+          "arm": "2",
+          "hits": "1"
+        },
+        {
+          "line": 69,
+          "block": "1",
+          "arm": "3",
+          "hits": "31"
+        },
+        {
+          "line": 72,
+          "block": "0",
+          "arm": "0",
+          "hits": "13"
+        },
+        {
+          "line": 72,
+          "block": "0",
+          "arm": "1",
+          "hits": "18"
+        },
+        {
+          "line": 72,
+          "block": "1",
+          "arm": "2",
+          "hits": "6"
+        },
+        {
+          "line": 72,
+          "block": "1",
+          "arm": "3",
+          "hits": "7"
+        },
+        {
+          "line": 85,
+          "block": "0",
+          "arm": "0",
+          "hits": "2326"
+        },
+        {
+          "line": 85,
+          "block": "0",
+          "arm": "1",
+          "hits": "28"
+        },
+        {
+          "line": 89,
+          "block": "0",
+          "arm": "0",
+          "hits": "2326"
+        },
+        {
+          "line": 89,
+          "block": "0",
+          "arm": "1",
+          "hits": "29"
+        },
+        {
+          "line": 90,
+          "block": "0",
+          "arm": "0",
+          "hits": "2318"
+        },
+        {
+          "line": 90,
+          "block": "0",
+          "arm": "1",
+          "hits": "8"
+        },
+        {
+          "line": 91,
+          "block": "0",
+          "arm": "0",
+          "hits": "2304"
+        },
+        {
+          "line": 91,
+          "block": "0",
+          "arm": "1",
+          "hits": "14"
+        },
+        {
+          "line": 96,
+          "block": "0",
+          "arm": "0",
+          "hits": "1"
+        },
+        {
+          "line": 96,
+          "block": "0",
+          "arm": "1",
+          "hits": "4583"
+        },
+        {
+          "line": 114,
+          "block": "0",
+          "arm": "0",
+          "hits": "1263"
+        },
+        {
+          "line": 114,
+          "block": "0",
+          "arm": "1",
+          "hits": "18"
+        },
+        {
+          "line": 115,
+          "block": "0",
+          "arm": "0",
+          "hits": "1261"
+        },
+        {
+          "line": 115,
+          "block": "0",
+          "arm": "1",
+          "hits": "2"
+        },
+        {
+          "line": 116,
+          "block": "0",
+          "arm": "0",
+          "hits": "1260"
+        },
+        {
+          "line": 116,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 120,
+          "block": "0",
+          "arm": "0",
+          "hits": "1258"
+        },
+        {
+          "line": 120,
+          "block": "0",
+          "arm": "1",
+          "hits": "2"
+        },
+        {
+          "line": 125,
+          "block": "0",
+          "arm": "0",
+          "hits": "1031"
+        },
+        {
+          "line": 125,
+          "block": "0",
+          "arm": "1",
+          "hits": "3793"
+        },
+        {
+          "line": 126,
+          "block": "0",
+          "arm": "0",
+          "hits": "1030"
+        },
+        {
+          "line": 126,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 130,
+          "block": "0",
+          "arm": "0",
+          "hits": "1007"
+        },
+        {
+          "line": 130,
+          "block": "0",
+          "arm": "1",
+          "hits": "22"
+        },
+        {
+          "line": 135,
+          "block": "0",
+          "arm": "0",
+          "hits": "1573"
+        },
+        {
+          "line": 135,
+          "block": "0",
+          "arm": "1",
+          "hits": "3251"
+        },
+        {
+          "line": 138,
+          "block": "0",
+          "arm": "0",
+          "hits": "1075"
+        },
+        {
+          "line": 138,
+          "block": "0",
+          "arm": "1",
+          "hits": "498"
+        },
+        {
+          "line": 141,
+          "block": "0",
+          "arm": "0",
+          "hits": "1074"
+        },
+        {
+          "line": 141,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 142,
+          "block": "0",
+          "arm": "0",
+          "hits": "1034"
+        },
+        {
+          "line": 142,
+          "block": "0",
+          "arm": "1",
+          "hits": "40"
+        },
+        {
+          "line": 143,
+          "block": "0",
+          "arm": "0",
+          "hits": "1033"
+        },
+        {
+          "line": 143,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 144,
+          "block": "0",
+          "arm": "0",
+          "hits": "1032"
+        },
+        {
+          "line": 144,
+          "block": "0",
+          "arm": "1",
+          "hits": "1"
+        },
+        {
+          "line": 149,
+          "block": "0",
+          "arm": "0",
+          "hits": "1778"
+        },
+        {
+          "line": 149,
+          "block": "0",
+          "arm": "1",
+          "hits": "252"
+        },
+        {
+          "line": 152,
+          "block": "0",
+          "arm": "0",
+          "hits": "1"
+        },
+        {
+          "line": 152,
+          "block": "0",
+          "arm": "1",
+          "hits": "251"
+        },
+        {
+          "line": 152,
+          "block": "1",
+          "arm": "2",
+          "hits": "1"
+        },
+        {
+          "line": 152,
+          "block": "1",
+          "arm": "3",
+          "hits": "250"
+        },
+        {
+          "line": 161,
+          "block": "0",
+          "arm": "0",
+          "hits": "1"
+        },
+        {
+          "line": 161,
+          "block": "0",
+          "arm": "1",
+          "hits": "249"
+        }
+      ],
+      "missingBranches": []
+    },
+    {
+      "source": "crates/turbo-dom-layout/src/live.rs",
+      "sourceSha256": "f03b050907aedc8115f1034f1ed094058053ecf252a2a88fd731454db17ac682",
+      "runtimePrefixSha256": "196e0e7b414123f2530b5c7108cb1d084f7d8d85a911d0cb4edee65ff0fb00e7",
+      "testModuleStart": 659,
+      "changedExecutableLines": [
+        448
+      ],
+      "coveredLines": 1,
+      "missingLines": [],
+      "branches": [],
+      "missingBranches": []
+    }
+  ],
+  "lines": [
+    179,
+    179
+  ],
+  "branchArms": [
+    108,
+    108
+  ],
+  "exclusions": "Only cfg(test) modules; no production exclusions, skip markers, or floor changes.",
+  "method": "Actual layout unit binary only, LLVM22 source-branch instrumentation. MC/DC not measured. Exhaustive enum match patterns are not a separate mapped LLVM branch category; explicit mode/direction/round-trip tests supplement them. Complete-visit ID and usize arithmetic guards have source-level invariant proofs; impossible private states were not fabricated.",
+  "binary": {
+    "path": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/0812-batch1/target/debug/deps/turbo_dom_layout-f8c551eb59e77efe",
+    "sha256": "b047b52e6559b43f93d1c711e1c879deab4b6a28323aca90cae7952f36c582ad"
+  }
+}

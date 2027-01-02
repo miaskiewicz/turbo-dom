@@ -1,0 +1,111 @@
+{
+  "releaseHead": "66cd1a9c3ac1874d6f6e6097374e735234a99b1f",
+  "issues": [
+    {
+      "number": 687,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/687#issuecomment-8051803336"
+    },
+    {
+      "number": 688,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/688#issuecomment-8051804227"
+    },
+    {
+      "number": 685,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/685#issuecomment-8051805013"
+    },
+    {
+      "number": 690,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/690#issuecomment-8051805928"
+    },
+    {
+      "number": 684,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/684#issuecomment-8051809095"
+    },
+    {
+      "number": 694,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/694#issuecomment-8051809913"
+    },
+    {
+      "number": 681,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/681#issuecomment-8051810930"
+    },
+    {
+      "number": 686,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/686#issuecomment-8051811901"
+    },
+    {
+      "number": 689,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/689#issuecomment-8051812791"
+    },
+    {
+      "number": 677,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/677#issuecomment-8055023414"
+    },
+    {
+      "number": 678,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/678#issuecomment-8055024523"
+    },
+    {
+      "number": 679,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/679#issuecomment-8055025524"
+    },
+    {
+      "number": 290,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/290#issuecomment-8068400824"
+    },
+    {
+      "number": 669,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/669#issuecomment-8082323391",
+      "merge": "4953a1ab137ee19b7992902e5a512017e90d4364"
+    },
+    {
+      "number": 614,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/614#issuecomment-8082324216",
+      "merge": "4953a1ab137ee19b7992902e5a512017e90d4364"
+    },
+    {
+      "number": 693,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/693#issuecomment-8083810210"
+    },
+    {
+      "number": 671,
+      "state": "closed",
+      "stateReason": "completed",
+      "comment": "https://github.com/miaskiewicz/turbo-dom/issues/671#issuecomment-8192008202",
+      "merge": "66cd1a9c3ac1874d6f6e6097374e735234a99b1f",
+      "scope": "User-approved exact parity on qualified native hosts; portable fallback limit retained"
+    }
+  ]
+}

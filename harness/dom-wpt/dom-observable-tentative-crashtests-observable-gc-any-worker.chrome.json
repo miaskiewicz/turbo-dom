@@ -1,0 +1,71 @@
+{
+  "schema": "turbo-dom.wpt-worker-batch-35.chrome.v1",
+  "url": "/dom/observable/tentative/crashtests/observable-gc.any.worker.html",
+  "slug": "dom-observable-tentative-crashtests-observable-gc-any-worker",
+  "wave": 4,
+  "batch": 35,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "probe": "scripts/dom-wpt-worker-batch-35-chrome-control.mjs",
+  "recordedAt": "2026-12-31T00:00:00.000Z",
+  "status": "CAPTURED",
+  "result": {
+    "harness_status": {
+      "status": "OK",
+      "message": null,
+      "stack": null
+    },
+    "tests": [
+      {
+        "name": "toArray(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "forEach(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "first(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "last(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "some(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "every(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "find(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      },
+      {
+        "name": "reduce(): does not crash on observable being GCed",
+        "status": "Fail",
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: garbageCollect is not defined\"Error\n    at get_stack (http://127.0.0.1:58763/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:58763/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:58763/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:58763/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:58763/resources/testharness.js:2869:25)\n    at http://127.0.0.1:58763/resources/testharness.js:2916:35"
+      }
+    ]
+  },
+  "consoleLog": [],
+  "pageErrors": []
+}

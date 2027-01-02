@@ -1,0 +1,20 @@
+{
+  "url": "/dom/idlharness.window.html?exclude=Node",
+  "slug": "dom-idlharness-window-exclude-node",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "ERROR",
+    "tests": [],
+    "error": "Error: page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:59183/dom/idlharness.window.html?exclude=Node\nCall log:\n  - navigating to \"http://127.0.0.1:59183/dom/idlharness.window.html?exclude=Node\", waiting until \"load\"\n"
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-39-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-39.chrome158.json",
+  "xfailReason": "IDL harness for the DOM Node-exclude variant (?exclude=Node); needs wpt serve to generate the .window.html wrapper from dom/idlharness.window.js, resources/WebIDLParser.js, resources/idlharness.js, common/subset-tests-by-key.js and a Window realm exposing the DOM and fullscreen IDL (with html IDL untested). No turbo-dom lane ships a WebIDL harness; the probe's static server cannot vendor it either so the Chrome 158 oracle returns an ERROR / 404 and is pinned xfailInOracle=true."
+}

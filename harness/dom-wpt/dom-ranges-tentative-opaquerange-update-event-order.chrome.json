@@ -1,0 +1,40 @@
+{
+  "url": "/dom/ranges/tentative/OpaqueRange-update-event-order.html",
+  "slug": "dom-ranges-tentative-opaquerange-update-event-order",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "Timeout",
+    "tests": [
+      {
+        "name": "Event order: OpaqueRange updates between beforeinput and input (input).",
+        "status": "Timeout",
+        "message": "Test timed outAsserts runNo asserts ran"
+      },
+      {
+        "name": "Canceled beforeinput leaves OpaqueRange unchanged (input).",
+        "status": "Not Run",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "Event order: OpaqueRange updates between beforeinput and input (textarea).",
+        "status": "Not Run",
+        "message": "Asserts runNo asserts ran"
+      },
+      {
+        "name": "Canceled beforeinput leaves OpaqueRange unchanged (textarea).",
+        "status": "Not Run",
+        "message": "Asserts runNo asserts ran"
+      }
+    ]
+  },
+  "verdict": "FAIL",
+  "xfailInOracle": true,
+  "sourceProbe": "scripts/dom-wpt-batch-39-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-39.chrome158.json",
+  "xfailReason": "The WPT test uses testdriver (test_driver.set_test_context, Actions, selection drag) to drive user selection and must observe the compositor-driven selectionchange / pointerdown / pointerup event ordering around a transient OpaqueRange update. No turbo-dom lane ships testdriver or a selection pipeline that updates OpaqueRange on pointer events. The oracle fails the same way under the probe's static server."
+}

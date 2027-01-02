@@ -22,13 +22,15 @@ import { orderPiAttributes } from './pi-order.mjs';
 import {installBodyWindowEvents} from './body-window-events.mjs';
 import { DOMRect, emptyDOMRectList } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
-import { getParser, parseBufferForRuntime } from './parser.mjs';
+import { getParser, getExactUnitParser, parseBufferForRuntime } from './parser.mjs';
+import { parserDecoderSafe } from './parser-origin.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
   isScopedEventTargetConstructor, EventTarget, Event, CustomEvent, installEventNodeBrand, dispatchTrustedEvent, markEventUninitialized,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
-import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
+import { staticNodeList, liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors, nativeTokenListHost } from './collections.mjs';
+import {createNativeTokenList} from './native-tokenlist.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
 import { CSSStyleSheet, createObservedCssSheet, styleSheetList } from './cssom.mjs';
@@ -492,6 +494,28 @@ function activateLabel(label, target) {
   if (disabledState(control) !== true) control.click();
 }
 
+// A retained nested focus owns the remaining focus change.
+function blurForFocus(document, previous, target) {
+  if (!previous || previous === document.body) return false;
+  document.__setActive(null, false);
+  dispatchTrustedEvent(previous, new FocusEvent('blur', { relatedTarget: target }));
+  const redirected = cssFocusStatus(document) !== false && document.__active;
+  dispatchTrustedEvent(previous, new FocusEvent('focusout', { bubbles: true, relatedTarget: redirected ? null : target }));
+  return cssFocusStatus(document) !== false && !!document.__active;
+}
+function retainFocus(document) {
+  if (cssFocusStatus(document) === false) {
+    cssMarkFocus(document, true);
+    touchCssState(document);
+  }
+}
+function publishFocus(document, target, previous) {
+  const relatedTarget = previous || null;
+  document.__setActive(target);
+  dispatchTrustedEvent(target, new FocusEvent('focus', { relatedTarget }));
+  if (document.__active === target) dispatchTrustedEvent(target, new FocusEvent('focusin', { bubbles: true, relatedTarget }));
+}
+
 // Focus follows the flat tree, including slots in closed shadow roots.
 function canReceiveFocus(element) {
   if (disabledState(element) === true) return false;
@@ -550,6 +574,9 @@ let textControlState, ensureTextControlState, clearTextControlValue, formControl
 
 const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
 const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
+const indeterminateState = new WeakMap();
+const readIndeterminate = node => cssOriginApply(controlStateGet, indeterminateState, [node]) === true;
+const writeIndeterminate = (node, value) => cssOriginApply(controlStateSet, indeterminateState, [node, value]);
 const readSelected = node => cssOriginApply(controlStateGet, selectedState, [node]);
 const writeSelected = (node, value) => {
   const select = privateMoveAncestor(node, 'select');
@@ -1669,23 +1696,28 @@ const classListOwners = new WeakMap();
 const classListCache = new WeakMap();
 const attributeTokenCache = new WeakMap();
 const tokenListToken = {};
+const TokenListTypeError=TypeError;
+const tokenListObjectPrototype=Object.prototype,tokenListFunctionPrototype=Function.prototype;
 const tokenElementToken = {}, svgAnchorToken = {};
 const tokenElementConstructors = new WeakSet();
 const ClassListProxy = Proxy;
 let classListGetAttribute, classListSetAttribute;
 function classListOwner(list) {
   const state = cssOriginApply(controlStateGet, classListOwners, [list]);
-  if (!state) throw new TypeError('Illegal invocation');
+  if (!state) throw new TokenListTypeError('Illegal invocation');
   return state.owner;
 }
 function tokenListState(list) {
   const state = cssOriginApply(controlStateGet, classListOwners, [list]);
-  if (!state) throw new TypeError('Illegal invocation');
+  if (!state) throw new TokenListTypeError('Illegal invocation');
   return state;
 }
 function tokenListRaw(list) {
   const state=tokenListState(list);
   return cssOriginApply(classListGetAttribute,state.owner,[null,state.attribute]) || '';
+}
+function tokenListStandardPolicy(list) {
+  return documentUsesStandard(privateOwner(tokenListState(list).owner),'tokenlist-native-mutation-quirks');
 }
 function tokenListInterface(owner, namespace, name) {
   if (!cssNativeElementBrand(owner) || collectionElementNamespace(owner)!==namespace || formControlName(owner)!==name) throw new TypeError('Illegal invocation');
@@ -1746,7 +1778,7 @@ function classListValidate(token) {
   if (!token.length) throw domError('SyntaxError', 'Token must not be empty');
   for (let i=0;i<token.length;i++) if (classListSpace(cssOriginApply(classListCharCode,token,[i]))) throw domError('InvalidCharacterError', 'Token must not contain ASCII whitespace');
 }
-function classListRequired(count, needed) { if (count < needed) throw new TypeError('Token argument required'); }
+function classListRequired(count, needed) { if (count < needed) throw new TokenListTypeError('Token argument required'); }
 function classListFor(owner) {
   if (!cssNativeElementBrand(owner)) throw new TypeError('Illegal invocation');
   let list = cssOriginApply(controlStateGet,classListCache,[owner]);
@@ -1757,12 +1789,12 @@ const classListProxy = {
   __proto__: null,
   get(target, key, receiver) {
     const index = classListIndex(key);
-    if (index >= 0) { const list=classListRead(target); return index < list.length ? list[index] : undefined; }
+    if (index >= 0) { const list=classListRead(target); if(index<list.length)return list[index]; }
     return classListReflectGet(target, key, receiver);
   },
   has(target, key) {
     const index = classListIndex(key);
-    return index >= 0 ? index < classListRead(target).length : classListReflectHas(target, key);
+    return index >= 0 && index < classListRead(target).length || classListReflectHas(target, key);
   },
   ownKeys(target) {
     const tokens=classListRead(target), own=classListReflectOwnKeys(target), result=[];
@@ -1783,17 +1815,23 @@ const classListProxy = {
   deleteProperty(target, key) { const index = classListIndex(key); return index >= 0 ? index >= classListRead(target).length : classListReflectDelete(target, key); },
   defineProperty(target, key, descriptor) { return classListIndex(key) >= 0 ? false : classListReflectDefine(target, key, descriptor); },
   set(target, key, value, receiver) {
-    if (classListIndex(key) >= 0) return true;
+    if (classListIndex(key) >= 0) return !tokenListStandardPolicy(target);
     return classListReflectSet(target, key, value, receiver);
   },
 };
 export class DOMTokenList {
   constructor(...args) {
     const token=args[0],el=args[1],attribute=args[2],supported=args[3];
-    if(token!==tokenListToken)throw new TypeError('Illegal constructor');
+    if(token!==tokenListToken)throw new TokenListTypeError('Illegal constructor');
+    // A retained list must not read a reused document buffer after reset.
+    ensureElementAttributes(el);
     const state={__proto__:null,owner:el,attribute,supported};
     cssOriginApply(controlStateSet, classListOwners, [this, state]);
-    const proxy = new ClassListProxy(this, classListProxy);
+    const prototype=nodeCreationRealm(el)?.tokenListPrototype??DOMTokenList.prototype;
+    realmSetPrototype(this,prototype);
+    const host=nativeTokenListHost(privateOwner(el));
+    // DOM-DEVIATION:tokenlist-native-mutation-quirks: Chrome quietly accepts Reflect mutations, but throws for strict writes.
+    const proxy = host ? createNativeTokenList(host,prototype,this,classListRead,classListIndex,tokenListStandardPolicy) : new ClassListProxy(this, classListProxy);
     cssOriginApply(controlStateSet, classListOwners, [proxy, state]);
     return proxy;
   }
@@ -1855,7 +1893,7 @@ export class DOMTokenList {
   set value(value) { const state=tokenListState(this); const text = `${value}`; cssOriginApply(classListSetAttribute, state.owner, [null, state.attribute, text]); }
   supports(token) {
     const state=tokenListState(this);classListRequired(arguments.length,1);token=`${token}`;
-    if(state.supported===null)throw new TypeError('This attribute has no supported tokens');
+    if(state.supported===null)throw new TokenListTypeError('This attribute has no supported tokens');
     return classListFind(state.supported,tokenListLower(token))>=0;
   }
   toString() { return tokenListRaw(this); }
@@ -2640,6 +2678,7 @@ export class Element extends Node {
     const el = applyNodeCreationRealm(newElement(doc, formControlName(this), collectionElementNamespace(this)), importedRealm === undefined ? nodeCreationRealm(this) : importedRealm);
     const prefix = privateElementPrefix(this); if (prefix !== null) { cssOriginDefine(el,'__prefix',{__proto__:null,value:prefix,writable:true,enumerable:true,configurable:true}); setPrivateElementPrefix(el, prefix); }
     setPrivateAttributeRows(el, cssNativeAttrs(privateAttributeRows(this) ?? ensureElementAttributes(this)));
+    if (isInputControl(this)) writeIndeterminate(el, readIndeterminate(this));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc, importedRealm);
     cloneElementShadow(this, el, doc, importedRealm);
@@ -2652,7 +2691,7 @@ export class Element extends Node {
     // a no-op, which breaks the otherwise-infinite re-entrancy.
     if (this.__clickInProgress || disabledState(this) === true) return;
     this.__clickInProgress = true;
-    try { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); }
+    try { this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 })); }
     finally { this.__clickInProgress = false; }
   }
   // pre-click activation (runs BEFORE click listeners; undone if preventDefault)
@@ -2663,9 +2702,11 @@ export class Element extends Node {
     // React wraps with its value-tracker. Going through the setter would update
     // React's tracked value too, hiding the change and suppressing onChange.
     if (t === 'checkbox') {
+      const oldIndeterminate = readIndeterminate(this);
+      writeIndeterminate(this, false);
       const old = this.checked; writeChecked(this, !old);
       touchCssState(privateOwner(this));
-      return { undo: () => { const type=inputControlType(this);if(type==='checkbox'||type==='radio'){writeChecked(this, old);touchCssState(privateOwner(this));} }, fireChange: true };
+      return { undo: () => { const type=inputControlType(this);if(type==='checkbox'||type==='radio'){writeChecked(this, old);writeIndeterminate(this, oldIndeterminate);touchCssState(privateOwner(this));} }, fireChange: true };
     }
     if (t === 'radio') {
       if (this.checked) return null;
@@ -2689,34 +2730,24 @@ export class Element extends Node {
   // default actions applied post-dispatch when not preventDefault'd
   __runDefaultAction(e) {
     if (e.type !== 'click') return;
-    const tag = this.localName;
-    if (tag === 'input') submitIfType(this, (this.getAttribute('type') || 'text').toLowerCase());
-    else if (tag === 'button') submitIfType(this, (this.getAttribute('type') || 'submit').toLowerCase());
-    else if (tag === 'label') activateLabel(this, e.target);
-    else if (tag === 'a' || tag === 'area') activateHyperlink(this,e);
+    runClickDefaultAction(this, e);
   }
   focus() {
     if (!canReceiveFocus(this)) return;
     const doc = this.ownerDocument;
     const prev = doc.__active;
-    if (prev === this) { if (cssFocusStatus(doc) === false) { cssMarkFocus(doc, true); touchCssState(doc); } return; }
-    // moving focus blurs the previously-focused element first
-    if (prev && prev !== doc.body && typeof prev.dispatchEvent === 'function') {
-      doc.__active = null;
-      touchCssState(doc);
-      prev.dispatchEvent(new FocusEvent('blur', { relatedTarget: this }));
-      prev.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: this }));
-    }
-    doc.__setActive(this);
-    this.dispatchEvent(new FocusEvent('focus', { relatedTarget: prev || null }));
-    this.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: prev || null }));
+    const previousTarget = cssFocusStatus(doc) === false ? null : prev;
+    if (prev === this) { retainFocus(doc); return; }
+    if (blurForFocus(doc, prev, this)) return;
+    if (this.ownerDocument !== doc || !canReceiveFocus(this)) return;
+    publishFocus(doc, this, previousTarget);
   }
   blur() {
     const doc = this.ownerDocument;
     if (doc.__active !== this) return;
     doc.__setActive(doc.body, false);
-    this.dispatchEvent(new FocusEvent('blur'));
-    this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    dispatchTrustedEvent(this, new FocusEvent('blur'));
+    dispatchTrustedEvent(this, new FocusEvent('focusout', { bubbles: true }));
   }
   checkVisibility(options = undefined) {
     if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
@@ -2725,15 +2756,24 @@ export class Element extends Node {
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
   getClientRects() { const r = this.getBoundingClientRect(); return (r.width || r.height) ? [r] : []; }
   scrollIntoView() {}
-  scroll() {} scrollTo() {} scrollBy() {}
+  // CSSOM-View minimal scroll — accept dict `{ top, left }`, number args, or
+  // no args (the `scrollBy(x, y)` shape passes relative deltas). Writes go
+  // through the scrollTop / scrollLeft setters so clamping and scroll-event
+  // dispatch stay consistent across API entry points (WPT dom/events/scrolling).
+  scroll(xOrOpts, y) { applyScrollTo(this, xOrOpts, y, false); }
+  scrollTo(xOrOpts, y) { applyScrollTo(this, xOrOpts, y, false); }
+  scrollBy(xOrOpts, y) { applyScrollTo(this, xOrOpts, y, true); }
   // synthetic box model (no real layout) — see synthWidth/synthHeight below
   get offsetWidth() { return synthWidth(this); } get offsetHeight() { return synthHeight(this); }
   get offsetTop() { return 0; } get offsetLeft() { return 0; }
   get offsetParent() { return null; }
-  get clientWidth() { return synthWidth(this); } get clientHeight() { return synthHeight(this); }
+  get clientWidth() { return clientWidthOf(this); } get clientHeight() { return clientHeightOf(this); }
   get clientTop() { return 0; } get clientLeft() { return 0; }
-  get scrollWidth() { return synthWidth(this); } get scrollHeight() { return synthHeight(this); }
-  get scrollTop() { return 0; } set scrollTop(_v) {} get scrollLeft() { return 0; } set scrollLeft(_v) {}
+  get scrollWidth() { return scrollWidthOf(this); } get scrollHeight() { return scrollHeightOf(this); }
+  get scrollTop() { return this.__scrollTop || 0; }
+  set scrollTop(v) { setScrollOffset(this, 'top', v); }
+  get scrollLeft() { return this.__scrollLeft || 0; }
+  set scrollLeft(v) { setScrollOffset(this, 'left', v); }
 
   // Attribute rows store local name, prefix and namespace separately.
   getAttributeNS(ns, name) {
@@ -2836,8 +2876,30 @@ export class Element extends Node {
   set inert(value) { if (value) this.setAttribute('inert', ''); else this.removeAttribute('inert'); }
   get hidden() { return this.hasAttribute('hidden'); } set hidden(v) { if (v) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
   get role() { return this.getAttribute('role'); } set role(v) { this.setAttribute('role', v); }
-  get contentEditable() { return this.getAttribute('contenteditable') ?? 'inherit'; } set contentEditable(v) { this.setAttribute('contenteditable', v); }
-  get isContentEditable() { return this.getAttribute('contenteditable') === 'true' || this.getAttribute('contenteditable') === ''; }
+  // exposeInterface applies the same private brand check to each accessor.
+  get contentEditable() {
+    const raw = readPrivateElementPlainAttribute(this, 'contenteditable');
+    const value = raw === null ? 'inherit' : asciiLowerAttributeName(raw);
+    if (value === '') return 'true';
+    return value === 'true' || value === 'false' || value === 'plaintext-only' ? value : 'inherit';
+  }
+  set contentEditable(value) {
+    if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol value to a string');
+    const keyword = asciiLowerAttributeName(`${value}`);
+    if (keyword === 'inherit') cssOriginApply(METHOD.removeAttribute, this, ['contenteditable']);
+    else if (keyword === 'true' || keyword === 'false' || keyword === 'plaintext-only') cssOriginApply(METHOD.setAttribute, this, ['contenteditable', keyword]);
+    else throw domError('SyntaxError', 'Invalid contentEditable value');
+  }
+  get isContentEditable() {
+    for (let node = this; cssNativeElementBrand(node); node = privateParent(node)) {
+      const raw = readPrivateElementPlainAttribute(node, 'contenteditable');
+      if (raw === null) continue;
+      const value = asciiLowerAttributeName(raw);
+      if (value === '' || value === 'true' || value === 'plaintext-only') return true;
+      if (value === 'false') return false;
+    }
+    return false;
+  }
   get hreflang() { return this.getAttribute('hreflang') ?? ''; }
   get target() { return this.getAttribute('target') ?? ''; } set target(v) { this.setAttribute('target', v); }
 
@@ -2916,11 +2978,25 @@ export class Element extends Node {
     if (this.localName !== 'form') return undefined;
     return liveHTMLCollection(() => collectByTag(this.getRootNode(), '*').filter((e) => /^(input|select|textarea|button|fieldset|output|object)$/.test(e.localName) && !(e.localName === 'input' && e.type === 'image') && e.form === this), this);
   }
-  submit() { if (this.#localName === 'form') this.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
+  submit() {
+    if (this.#localName !== 'form') return;
+    // The form submission algorithm fires `submit` at the form. Chrome 158
+    // does not propagate it past the form (observed against
+    // dom-events-event-dispatch-single-activation-behavior nested-form
+    // subtests, where outer form's `onsubmit` must not fire from inner
+    // form's submission) — clip the event path to just this form so the
+    // outer form of a programmatically nested pair stays unaffected.
+    const self = this;
+    dispatchTrustedEvent(this, new Event('submit', { bubbles: true, cancelable: true }), (path) => { path.length = 1; path[0] = self; });
+  }
   requestSubmit() { this.submit(); }
   reset() {
     if (this.localName !== 'form') return;
-    if (!this.dispatchEvent(new Event('reset', { bubbles: true, cancelable: true }))) return;
+    // Same bubbling clip as submit(): the reset event does not propagate past
+    // the form it was dispatched on, matching Chrome 158's observed behavior
+    // for programmatically nested forms.
+    const self = this;
+    if (!dispatchTrustedEvent(this, new Event('reset', { bubbles: true, cancelable: true }), (path) => { path.length = 1; path[0] = self; })) return;
     for (const el of this.elements) resetControl(el);
     syncOpaqueControls('reset', null);
     touchCssState(privateOwner(this));
@@ -2969,6 +3045,8 @@ export class HTMLInputElement extends HTMLElement {
     super(doc, tag, htmlElementToken);
   }
   createValueRange(start, end) { return createControlValueRange(this, start, end, arguments.length, true); }
+  get indeterminate() { if (!isInputControl(this)) throw new TypeError('Illegal invocation'); return readIndeterminate(this); }
+  set indeterminate(value) { if (!isInputControl(this)) throw new TypeError('Illegal invocation'); writeIndeterminate(this, !!value); touchCssState(privateOwner(this)); }
 }
 export class HTMLTextAreaElement extends HTMLElement {
   #controlBrand;
@@ -3589,11 +3667,23 @@ const htmlPiBufferLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype
 const htmlPiBufferResizable = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'resizable')?.get;
 const htmlPiNamespaces = [null, HTML_NS, 'http://www.w3.org/2000/svg', 'http://www.w3.org/1998/Math/MathML',
   'http://www.w3.org/1999/xlink', 'http://www.w3.org/XML/1998/namespace', 'http://www.w3.org/2000/xmlns/'];
+const htmlPiSourceLimit = 8 * 1024 * 1024;
+const htmlPiTypeError = TypeError, htmlPiRangeError = RangeError;
 function htmlPiToUnits(source) {
-  if (source.length > 1048576) throw new RangeError('PI source too large');
+  // Both callers first admit this immutable string through htmlPiUnitBinding.
   const units = new htmlPiUint16Array(source.length);
   for (let i=0; i<source.length; i++) units[i] = piCall(htmlPiCharCodeAt, source, i);
   return units;
+}
+function htmlPiUnitParser(binding,name) {
+  if (!parserDecoderSafe({cachedTextCodecs:true})) throw new htmlPiTypeError('Unsafe UTF-16 parser intrinsics');
+  const parse = htmlPiOwnValue(binding,name);
+  if (typeof parse !== 'function') throw new htmlPiTypeError('Exact UTF-16 parser unavailable');
+  return parse;
+}
+function htmlPiUnitBinding(source,preferCombinedNative=false) {
+  if (source.length > htmlPiSourceLimit) throw new htmlPiRangeError('PI source too large');
+  return getExactUnitParser(preferCombinedNative);
 }
 function htmlPiWireNodeType(type) { return type===1 || type===3 || type===7 || type===8 || type===9 || type===10 || type===11; }
 function htmlPiWireParentIndex(i,parent,type,documentMode) {
@@ -3727,10 +3817,9 @@ function htmlPiMaterializeUnits(wire, documentMode = false) {
   if(documentMode) freezeHtmlPiDocumentRecords(result);
   return result;
 }
-export function prepareHtmlPiDocumentUnits(source) {
-  if (source.length > 1048576 || htmlPiWellFormed(source)) return null;
-  const binding=getParser(), parse=htmlPiOwnValue(binding, 'parseHtmlPiDocumentUnits');
-  if (typeof parse !== 'function') return null;
+export function prepareHtmlPiDocumentUnits(source,preferCombinedNative=false) {
+  if (htmlPiWellFormed(source)) return null;
+  const binding=htmlPiUnitBinding(source,preferCombinedNative), parse=htmlPiUnitParser(binding,'parseHtmlPiDocumentUnits');
   return htmlPiMaterializeUnits(cssOriginApply(parse, binding, [htmlPiToUnits(source)]), true);
 }
 function buildHtmlPiDocumentKids(doc, result, buffer) {
@@ -3756,7 +3845,7 @@ export function loadHtmlDocument(doc, soa, exact) {
   return cssOriginApply(htmlPiDocumentLoad,doc,[soa,prepared,htmlPiDocumentLoadToken]);
 }
 function fragmentPiParser(binding,source,name,hasPiMarker,unitMode) {
-  return unitMode ? (source.length <= 1048576 ? htmlPiOwnValue(binding, 'parseHtmlPiFragmentUnits') : undefined)
+  return unitMode ? htmlPiUnitParser(binding,'parseHtmlPiFragmentUnits')
     : hasPiMarker && !htmlPiOnlyScript(source) && !htmlPiRawTextWithoutEndTag(name, source)
       ? htmlPiOwnValue(binding, 'parseHtmlPiFragment') : undefined;
 }
@@ -3784,20 +3873,22 @@ function parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,conte
   return nodes;
 }
 function upgradeParsedFragment(doc,nodes) { if (nodes.length !== 0 && documentCustomRegistry(doc) !== undefined) parsedFragment(nodes); }
-function parseMarkup(context, html, doc, realm = context === null ? textDocumentRealm(doc) : nodeCreationRealm(context)) {
-  const source = String(html);
+// All four private callers pass their captured creation realm.
+function parseMarkup(context, html, doc, realm) {
+  const source = formValueString(html);
   // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
   if (source === '') return [];
   const name = fragmentContextName(context);
-  const binding = getParser();
   const hasPiMarker = piCall(piIndexOf, source, '<?') >= 0;
   const unitMode = hasPiMarker && !htmlPiWellFormed(source);
+  const binding = unitMode ? htmlPiUnitBinding(source) : getParser();
   const piParser = fragmentPiParser(binding,source,name,hasPiMarker,unitMode);
   let nodes;
   const {contextNamespace,contextName,encoding,formAncestor} = fragmentPiContext(piParser,doc,context);
   if (formAncestor !== undefined) {
     nodes = parsePiFragment(doc,binding,piParser,source,unitMode,formAncestor,contextName,contextNamespace,encoding);
   } else {
+    if(unitMode) throw new htmlPiTypeError('Exact UTF-16 fragment context unavailable');
     nodes = typeof binding.parseFragmentBuffer === 'function'
       ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
       : nestedFragmentNodes(doc, binding.parseFragment(source, name));
@@ -3812,7 +3903,7 @@ function parseMarkup(context, html, doc, realm = context === null ? textDocument
 // innerHTML: the parsed nodes replace all of `target`'s children (created first, so their
 // upgrades queue before the old children's disconnectedCallbacks, as in Chrome).
 function replaceAllWithMarkup(target, context, html) {
-  const kids = parseMarkup(context, html, privateOwner(target),nodeCreationRealm(target));
+  const kids = parseMarkup(context, html === null ? '' : html, privateOwner(target),nodeCreationRealm(target));
   prepareBaseInsertionURLs(target,kids,true);
   const removed = observed(target) ? cssNativeArray(internalChildren(target)) : null;
   const removedBases = target.__detachKids();
@@ -4307,8 +4398,38 @@ function resetControl(el) {
     cssOriginApply(controlStateSet, selectEmptyState, [el, false]);
   }
 }
+function controlFormOwner(el) {
+  const f = el.form || el.closest('form');
+  return f?.isConnected ? f : null;
+}
 function submitIfType(el, type) {
-  if (type === 'submit' && el.isConnected && disabledState(el) !== true) { const f = el.form || el.closest('form'); if (f?.isConnected) f.requestSubmit(); }
+  if (!el.isConnected || disabledState(el) === true) return;
+  const isSubmit = type === 'submit' || type === 'image';
+  const isReset = type === 'reset';
+  if (!isSubmit && !isReset) return;
+  const f = controlFormOwner(el);
+  if (!f) return;
+  if (isSubmit) f.requestSubmit(); else f.reset();
+}
+const DEFAULT_CLICK_ACTIONS = {
+  __proto__: null,
+  input(el) { submitIfType(el, (el.getAttribute('type') || 'text').toLowerCase()); },
+  button(el) { submitIfType(el, (el.getAttribute('type') || 'submit').toLowerCase()); },
+  label(el, e) { activateLabel(el, e.target); },
+  a(el, e) { activateHyperlink(el, e); },
+  area(el, e) { activateHyperlink(el, e); },
+  summary(el) { activateSummary(el); },
+};
+function runClickDefaultAction(el, e) {
+  const action = DEFAULT_CLICK_ACTIONS[el.localName];
+  if (action) action(el, e);
+}
+function activateSummary(summary) {
+  const details = summary.parentNode;
+  if (!details || details.namespaceURI !== 'http://www.w3.org/1999/xhtml' || details.localName !== 'details') return;
+  if (details.hasAttribute('open')) details.removeAttribute('open');
+  else details.setAttribute('open', '');
+  queueMicrotask(() => { try { dispatchTrustedEvent(details, new Event('toggle')); } catch {} });
 }
 function needsCeClone(el) {
   return collectionElementNamespace(el) === '' && (explicitCustomElementState(el) !== undefined || explicitCustomElementIs(el) !== undefined || privateAttributeIndex(el) >= 0 || piCall(piIndexOf,formControlName(el),'-') !== -1);
@@ -4562,7 +4683,22 @@ function finishSingleInsertion(parent,node,ref,kids,i,moving,doc) {
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
   else cssOriginApply(METHOD.touch, parent, [node]);
   if (!moving && hasCeRegistry(doc)) insertedNode(node);
+  if (!moving) clearNonceOnConnect(node);
   if(moQuiet===0)documentExecutionInserted(doc,[node]);
+}
+// HTML [[CryptographicNonce]] — a non-move insertion into a shadow-including
+// document clears the `nonce` content attribute (the slot is kept, but this
+// runtime does not expose scripts so the content attribute is the only read
+// surface we need to match). moveBefore skips this per spec (turbo-dom moveBefore WPT nonce case).
+function clearNonceOnConnect(node) {
+  if (!cssNativeElementBrand(node) || !collectionElementIsHtml(node)) return;
+  const attrs = privateAttributeRows(node);
+  if (attrs === undefined) return;
+  const a = qualifiedAttributeRow(node, attrs, 'nonce');
+  if (!a || a.value === '') return;
+  let root = node; while (privateParent(root)) root = privateParent(root);
+  if (!isRuntimeDocument(root) && !isRuntimeShadowRoot(root)) return;
+  setElementAttributeValue(node, 'nonce', '');
 }
 function insertSingle(parent, node, ref, detached,moving=false) {
   const doc = privateOwner(parent), adopting = privateOwner(node) !== doc;
@@ -4727,8 +4863,10 @@ function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentPar
   const previous = writeBatchInsertion(parent,gone,flat,before);
   const removed = replaceAll ? replaced : gone;
   if (flat.length !== 0 || removed.length !== 0) notifyMutation(parent, 'childList', flat, removed, before, null, null, previous);
+  clearNonceOnConnectBatch(flat);
   documentExecutionInserted(privateOwner(parent),flat);
 }
+function clearNonceOnConnectBatch(nodes) { for (let i = 0; i < nodes.length; i++) clearNonceOnConnect(nodes[i]); }
 
 // Deep clones of `source`'s children, created in `doc` and parented to `parent`.
 function cloneKids(source, parent, doc,importedRealm) {
@@ -4925,6 +5063,122 @@ function synthHeight(el) {
   const h = stacked ? Math.max(LINE_HEIGHT, stacked) : synthTextHeight(el);
   el.__rh = { v, h };
   return h;
+}
+
+// --- Minimal scroll port (CSSOM-View, test-time only) ------------------------
+// WPT dom/events/scrolling tests exercise Element.scrollTop / Element.scrollLeft
+// as live getters/setters that clamp to the scrollable range and dispatch
+// `scroll` (and, once the ink settles, `scrollend`). turbo-dom has no real
+// layout, so the "scrollable range" is derived from the inline `style` the
+// test fixture sets on the overflow container and its children. We read
+// `style.height|width|overflow` directly from the style attribute string —
+// never from the full CSSOM — so the port stays allocation-free for every
+// element that never has a scroll offset. Positions in getBoundingClientRect
+// stay 0; this only teaches the runtime enough geometry for scrollTop
+// clamping and the paired scroll-event dispatch.
+const STYLE_CSS_LENGTH_RE = /^\s*(-?\d*\.?\d+)\s*px\s*$/i;
+function parseCssPxLength(value) {
+  if (value === undefined || value === null) return null;
+  const m = STYLE_CSS_LENGTH_RE.exec(String(value));
+  return m ? parseFloat(m[1]) : null;
+}
+// Read one property from the inline style attribute without allocating the
+// full CSSStyleDeclaration. Falls through to getAttribute when the private
+// row isn't built yet, so the hot path for an element that never had its
+// style read stays a single attribute lookup.
+const STYLE_PROP_CACHE = new Map();
+function inlineStyleProperty(el, prop) {
+  if (el.__style) {
+    // The CSSStyleDeclaration is already built (the fixture read el.style or
+    // assigned to it); go through it so later test-writes are reflected.
+    try { return el.__style.getPropertyValue(prop); } catch { return null; }
+  }
+  if (typeof el.getAttribute !== 'function') return null;
+  const style = el.getAttribute('style');
+  if (!style) return null;
+  let re = STYLE_PROP_CACHE.get(prop);
+  if (!re) {
+    const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    re = new RegExp(`(?:^|;)\\s*${escaped}\\s*:\\s*([^;]+)`, 'i');
+    STYLE_PROP_CACHE.set(prop, re);
+  }
+  const m = re.exec(style);
+  return m ? m[1].trim() : null;
+}
+function hasScrollableOverflow(el) {
+  const ov = inlineStyleProperty(el, 'overflow') || inlineStyleProperty(el, 'overflow-y') || inlineStyleProperty(el, 'overflow-x');
+  if (!ov) return false;
+  const k = ov.toLowerCase();
+  return k === 'scroll' || k === 'auto' || k === 'overlay';
+}
+function clientHeightOf(el) {
+  const styled = parseCssPxLength(inlineStyleProperty(el, 'height'));
+  return styled !== null ? styled : synthHeight(el);
+}
+function clientWidthOf(el) {
+  const styled = parseCssPxLength(inlineStyleProperty(el, 'width'));
+  return styled !== null ? styled : synthWidth(el);
+}
+function scrollHeightOf(el) {
+  const kids = el.__children ? internalChildren(el) : [];
+  let stacked = 0;
+  for (let i = 0; i < kids.length; i++) {
+    const k = kids[i]; if (k.nodeType !== ELEMENT_NODE) continue;
+    const h = parseCssPxLength(inlineStyleProperty(k, 'height'));
+    stacked += h !== null ? h : synthHeight(k);
+  }
+  return Math.max(clientHeightOf(el), stacked);
+}
+function scrollWidthOf(el) {
+  const kids = el.__children ? internalChildren(el) : [];
+  let widest = 0;
+  for (let i = 0; i < kids.length; i++) {
+    const k = kids[i]; if (k.nodeType !== ELEMENT_NODE) continue;
+    const w = parseCssPxLength(inlineStyleProperty(k, 'width'));
+    widest = Math.max(widest, w !== null ? w : synthWidth(k));
+  }
+  return Math.max(clientWidthOf(el), widest);
+}
+function setScrollOffset(el, axis, raw) {
+  const v = Number(raw);
+  if (!Number.isFinite(v)) return;
+  // Chrome/Blink clamps scrollTop / scrollLeft into the scrollable range
+  // and silently rounds off negative inputs to 0. We mirror that here so a
+  // sequence of writes converges on a stable value and the scroll event
+  // only fires when the clamped value actually changes.
+  const max = axis === 'top' ? scrollHeightOf(el) - clientHeightOf(el) : scrollWidthOf(el) - clientWidthOf(el);
+  const clamped = Math.max(0, Math.min(v, Math.max(0, max)));
+  const prevKey = axis === 'top' ? '__scrollTop' : '__scrollLeft';
+  if ((el[prevKey] || 0) === clamped) return;
+  el[prevKey] = clamped;
+  scheduleScrollDispatch(el);
+}
+function scrollAxisWrite(el, axis, value, isBy) {
+  if (value === undefined) return;
+  const base = axis === 'left' ? (el.__scrollLeft || 0) : (el.__scrollTop || 0);
+  setScrollOffset(el, axis, isBy ? base + Number(value) : value);
+}
+function applyScrollTo(el, xOrOpts, y, isBy) {
+  if (xOrOpts && typeof xOrOpts === 'object') {
+    scrollAxisWrite(el, 'left', xOrOpts.left, isBy);
+    scrollAxisWrite(el, 'top', xOrOpts.top, isBy);
+    return;
+  }
+  scrollAxisWrite(el, 'left', xOrOpts, isBy);
+  scrollAxisWrite(el, 'top', y, isBy);
+}
+// Coalesce multiple scrollTop/scrollLeft writes made before the next
+// microtask into one `scroll` + one `scrollend` event — the
+// "once-per-frame" semantics WPT's scroll-support helpers rely on.
+function scheduleScrollDispatch(el) {
+  if (el.__scrollPending) return;
+  el.__scrollPending = true;
+  queueMicrotask(() => {
+    if (!el.__scrollPending) return;
+    el.__scrollPending = false;
+    dispatchTrustedEvent(el, new Event('scroll', { bubbles: false }));
+    dispatchTrustedEvent(el, new Event('scrollend', { bubbles: false }));
+  });
 }
 
 // child index of `node` within its parent (per spec: the node's "index")
@@ -5744,9 +5998,12 @@ export class DOMParser {
 
 // XMLSerializer — serializes a node back to markup.
 export class XMLSerializer {
+  #serializerBrand;
   serializeToString(node) {
-    if (node.nodeType === DOCUMENT_NODE) return (cssOriginApply(documentBaseMapGet, xmlDeclarations, [node]) || '') + serializeInner(node, true);
-    if (node.nodeType === DOCUMENT_FRAGMENT_NODE) return serializeInner(node, true);
+    if (!(#serializerBrand in this)) throw new realmTypeError('Illegal invocation');
+    if (!cssNativeNodeBrand(node)) throw new realmTypeError('Expected Node');
+    if (isRuntimeDocument(node)) return (cssOriginApply(documentBaseMapGet, xmlDeclarations, [node]) || '') + serializeInner(node, true);
+    if (isRuntimeFragment(node)) return serializeInner(node, true);
     return serializeOuter(node, true);
   }
 }
@@ -5888,9 +6145,14 @@ function textControlValue(el) {
 }
 function inputControlType(el) { return opaqueInputType(readPrivateElementPlainAttribute(el,'type')); }
 function normalizeControlValue(el, value) {
-  if (isInputControl(el)) return sanitizeControlValue(el, value === null ? '' : formValueString(value), textControlAttribute);
+  if (isInputControl(el)) return sanitizeInputValue(el, value === null ? '' : formValueString(value));
   if (isTextareaControl(el)) return formTextareaValue(formValueString(value === null ? '' : value));
   return formValueString(value);
+}
+function sanitizeInputValue(el,value) {
+  // DOM-DEVIATION:range-value-serialization: preserve valid spelling in strict mode.
+  const standard=inputControlType(el)==='range'&&documentUsesStandard(privateOwner(el),'range-value-serialization');
+  return sanitizeControlValue(el,value,textControlAttribute,standard);
 }
 function supportsTextSelection(el) {
   return isTextareaControl(el) || (isInputControl(el) && !cssOriginApply(selectionSetHas,nonSelectableInputs,[inputControlType(el)]));
@@ -5900,7 +6162,7 @@ function resetInputAttributeValue(el,name) {
   if (inputAttributeNeedsSanitize(el,name)) {
     const state=ensureTextControlState(el);
     const previous=state.value ?? textControlAttribute(el,'value') ?? '';
-    state.value=sanitizeControlValue(el,previous,textControlAttribute);
+    state.value=sanitizeInputValue(el,previous);
   } else if (name === 'value') {
     const state=textControlState(el);
     if (state && !state.dirty) state.value=normalizeControlValue(el,textControlAttribute(el,'value')??'');
@@ -6797,6 +7059,8 @@ htmlPiDocumentLoad = Document.prototype.__load;
 // The reaction scopes' re-entry targets (see `ceScope`).
 const setterOf = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).set;
 Object.assign(METHOD, {
+  setAttribute: Element.prototype.setAttribute,
+  removeAttribute: Element.prototype.removeAttribute,
   insertBefore: Node.prototype.insertBefore,
   appendChild: Node.prototype.appendChild,
   removeChild: Node.prototype.removeChild,
@@ -6967,7 +7231,7 @@ for (const constructor of [HTMLDocument, XMLDocument, DOMImplementation, Process
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
 export function parseDocument(html) { return parseDocumentInRealm(html, null); }
 function parseDocumentInRealm(html, realm) {
-  const source = String(html), soa = parseBufferForRuntime(source), exact = prepareHtmlPiDocumentUnits(source);
+  const source = formValueString(html), exact = prepareHtmlPiDocumentUnits(source), soa = parseBufferForRuntime(source);
   const doc = new Document();
   assignDocumentTextRealm(doc, realm);
   loadHtmlDocument(doc, soa, exact);
@@ -7291,7 +7555,7 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     return constructor;
   };
   realm.legacyPrototype = Type => getLegacy(Type).prototype;
-  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor, RangeConstructor;
+  let TextConstructor, CommentConstructor, CdataConstructor, DocumentConstructor, HtmlConstructor, XmlConstructor, ParserConstructor, RangeConstructor, TokenListConstructor;
   const getRange = () => {
     if (!RangeConstructor) { RangeConstructor=makeConstructor(Range,realmPrototypeOf(Range),realmPrototypeOf(Range.prototype),(_args,target)=>realmConstruct(Range,[document],target)); copyRealmConstructorProperties(Range,RangeConstructor); }
     return RangeConstructor;
@@ -7353,12 +7617,13 @@ export function createWindowTextRealm(document, scopedTarget = null) {
     });
     return ParserConstructor;
   };
-  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['htmlPrototype',getHtml],['xmlPrototype',getXml]]) {
+  const getTokenList=()=>TokenListConstructor??(TokenListConstructor=makeConstructor(DOMTokenList,tokenListFunctionPrototype,tokenListObjectPrototype,illegal));
+  for(const [name,get] of [['textPrototype',getText],['cdataPrototype',getCdata],['documentPrototype',getDocument],['htmlPrototype',getHtml],['xmlPrototype',getXml],['tokenListPrototype',getTokenList]]) {
     cssOriginDefine(realm,name,{__proto__:null,configurable:true,get(){return get().prototype;}});
   }
   assignDocumentTextRealm(document, realm);
   applyExistingNodeRealm(document,realm);
-  return {get Range(){return getRange();},get Comment(){return getComment();},constructorFor(Type){return cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
+  return {get Range(){return getRange();},get Comment(){return getComment();},get DOMTokenList(){return getTokenList();},constructorFor(Type){return cssOriginApply(cssOriginHas,nodeTypeSet,[Type])?getScoped(Type):null;},get HTMLDirectoryElement(){return getLegacy(HTMLDirectoryElement);}, get HTMLFontElement(){return getLegacy(HTMLFontElement);},
     get HTMLFrameElement(){return getLegacy(HTMLFrameElement);},get HTMLFrameSetElement(){return getLegacy(HTMLFrameSetElement);},
     get HTMLParamElement(){return getLegacy(HTMLParamElement);},get HTMLUnknownElement(){return getLegacy(HTMLUnknownElement);},get Text(){return getText();},get CDATASection(){return getCdata();},get Document(){return getDocument();},
     get HTMLDocument(){return getHtml();},get XMLDocument(){return getXml();},get DOMParser(){return getParser();},setWindow(window){realm.window=window;}};
@@ -7373,7 +7638,8 @@ export function bindDocumentRealmTypeError(document,Constructor){
 export function readDocumentNodeConstructor(document) { return isRuntimeDocument(document) ? nodeCreationRealm(document)?.nodeConstructor() ?? null : null; }
 // Runtime imports use native brands even when a window owns the visible prototype.
 for (const [constructor, brand] of [[Text,isRuntimeText], [CDATASection,runtimeCdataBrand],
-  [Document,isRuntimeDocument], [HTMLDocument,isHtmlDocument], [XMLDocument,runtimeXmlBrand]]) {
+  [Document,isRuntimeDocument], [HTMLDocument,isHtmlDocument], [XMLDocument,runtimeXmlBrand],
+  [DOMTokenList,value=>cssOriginApply(controlStateGet,classListOwners,[value])!==undefined]]) {
   cssOriginDefine(constructor, Symbol.hasInstance, {__proto__:null,configurable:true,value:function (value) {
     return this === constructor ? brand(value) : cssOriginApply(realmHasInstance, this, [value]);
   }});
@@ -7519,3 +7785,12 @@ for(let i=0;i<nodeRealmTypes.length;i++) {
   cssOriginApply(realmSet,nodeRealmParents,[Type,realmPrototypeOf(Type.prototype)]);
 }
 captureRealmTemplate(DOMParser,scopedRealmTemplates);
+
+// A frozen copy never exposes the mutable private identity record.
+export function readPrivateDocumentTypeIdentity(node) {
+  if (!isDocumentType(node)) return null;
+  const identity = privateDoctypeIdentity(node);
+  if (typeof identity.name !== 'string' || typeof identity.publicId !== 'string' || typeof identity.systemId !== 'string') throw new realmTypeError('Invalid doctype identity');
+  return treeFreeze({__proto__:null,name:identity.name,publicId:identity.publicId,systemId:identity.systemId,
+    standardQuotes:documentUsesStandard(privateOwner(node),'xml-doctype-id-quotes')});
+}

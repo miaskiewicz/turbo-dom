@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "batch": 27,
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix land together.",
+  "chromeOracleStatus": "UNSUPPORTED_PENDING_WPTSERVE",
+  "lanes": {
+    "native-spec": {
+      "status": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-wheel-event",
+      "reason": "Test dispatches a real wheel/mousewheel gesture via WPT testdriver.js (`test_driver.Actions().scroll(...).send()`) and asserts the resulting event is cancelable only when the listener is registered as non-passive. npm runtime (src/runtime/, native parser): createEnvironment(html) does not model wheel/mousewheel event dispatch \u2014 there is no scrolling layout engine, no wheel-event source, and the testdriver `Actions.scroll()` path has no implementation. Neither surface exposes a WebDriver/testdriver binding that injects a trusted wheel UIEvent into the document, so the test's `promise_test` never resolves and `event.cancelable` cannot be observed.",
+      "subtests": []
+    },
+    "native-chrome158": {
+      "status": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-wheel-event",
+      "reason": "Test dispatches a real wheel/mousewheel gesture via WPT testdriver.js (`test_driver.Actions().scroll(...).send()`) and asserts the resulting event is cancelable only when the listener is registered as non-passive. npm runtime over the native parser against the Chrome 158 oracle: same \u2014 no scrolling engine, no wheel event source, no testdriver scroll-action binding exists in this surface. Neither surface exposes a WebDriver/testdriver binding that injects a trusted wheel UIEvent into the document, so the test's `promise_test` never resolves and `event.cancelable` cannot be observed.",
+      "subtests": []
+    },
+    "wasm-spec": {
+      "status": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-wheel-event",
+      "reason": "Test dispatches a real wheel/mousewheel gesture via WPT testdriver.js (`test_driver.Actions().scroll(...).send()`) and asserts the resulting event is cancelable only when the listener is registered as non-passive. npm runtime (src/runtime/, wasm parser fallback): shares the lazy COW DOM with the native parser lane; no wheel event dispatch and no testdriver scroll-action binding. Neither surface exposes a WebDriver/testdriver binding that injects a trusted wheel UIEvent into the document, so the test's `promise_test` never resolves and `event.cancelable` cannot be observed.",
+      "subtests": []
+    },
+    "wasm-chrome158": {
+      "status": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-wheel-event",
+      "reason": "Test dispatches a real wheel/mousewheel gesture via WPT testdriver.js (`test_driver.Actions().scroll(...).send()`) and asserts the resulting event is cancelable only when the listener is registered as non-passive. npm wasm runtime against the Chrome 158 oracle: shares the same surface as wasm-spec \u2014 no scrolling, no wheel event source, no testdriver scroll-action binding. Neither surface exposes a WebDriver/testdriver binding that injects a trusted wheel UIEvent into the document, so the test's `promise_test` never resolves and `event.cancelable` cannot be observed.",
+      "subtests": []
+    }
+  }
+}

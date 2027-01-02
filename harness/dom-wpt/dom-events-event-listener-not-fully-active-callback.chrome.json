@@ -1,0 +1,43 @@
+{
+  "schema": "dom-wpt/chrome/1",
+  "slug": "dom-events-event-listener-not-fully-active-callback",
+  "url": "/dom/events/event-listener-not-fully-active-callback.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "executable": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+    "pinOracleProbes": "scripts/agent/chrome-oracle-probes.json",
+    "pinnedMetadata": "scripts/agent/chrome-oracle-pin.json"
+  },
+  "wptserveBindingProvisioned": false,
+  "status": "FAIL",
+  "note": "Captured via scripts/dom-wpt-batch-09-chrome-control.mjs over the sealed wpt-resources/ tree served from a single-origin localhost HTTP server, run through scripts/agent/record-chrome-control.sh. The probe arms an add_completion_callback and resolves on testharness completion.",
+  "subtests": [
+    {
+      "name": "Function callback from a removed iframe, with a fully active target",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "handleEvent() callback from a removed iframe, with a fully active target",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "Event handler attribute set to a function from a removed iframe",
+      "status": 0,
+      "message": null
+    },
+    {
+      "name": "Listener added from a removed iframe, with a fully active target and callback",
+      "status": 1,
+      "message": "assert_equals: expected 1 but got 0"
+    }
+  ],
+  "harnessStatus": {
+    "status": 0,
+    "message": null
+  },
+  "probe": "scripts/dom-wpt-batch-09-chrome-control.mjs"
+}

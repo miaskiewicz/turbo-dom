@@ -1,0 +1,403 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "chrome",
+  "mode": "chrome",
+  "parser": null,
+  "resources": {
+    "encoding/iso-2022-jp-decoder.any.js": {
+      "sha256": "58a1d6da949d4bd09f966dc5c311624efba887474fa26310127d8e07417a704d",
+      "gitBlob": "414be7faafe21b0f5aab7fbeba23e51a4c7df904"
+    },
+    "encoding/textdecoder-fatal-streaming.any.js": {
+      "sha256": "48ae50b8c625e1cb3d117dbb1c1c89b4a769f3586abf82602e525395b82c0ef2",
+      "gitBlob": "78a7219d74820d7821e93cb31856f77f9402f035"
+    },
+    "encoding/textdecoder-utf16-surrogates.any.js": {
+      "sha256": "f04fabfe9a6fe3f24eb66e4967637cb73b6b874a33bd5214d27af1d38ed17f3f",
+      "gitBlob": "59a50424cc074136c10badec3a0cce88226d2441"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    }
+  },
+  "expectationsSha256": "cf5f48d2fc2e4f4ec98961d7026e771a2f01c5151c50ff88cd064a0c462abc24",
+  "reports": [
+    {
+      "file": "encoding/iso-2022-jp-decoder.any.js",
+      "results": [
+        {
+          "name": "iso-2022-jp decoder: Error ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Error ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: ASCII ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Double ASCII ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, ASCII ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: characters",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: SO / SI",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Roman ESC, characters",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Roman ESC, SO / SI",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Roman ESC, error ESC, Katakana ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Katakana ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Katakana ESC, multibyte ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Katakana ESC, error ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Katakana ESC, error ESC #2, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Katakana ESC, character, Katakana ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Katakana ESC, SO / SI",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC #2, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC, error ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Double multibyte ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Double multibyte ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Double multibyte ESC #2, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC, error ESC #2, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC, single byte, multibyte ESC, character",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC, lead error byte",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: Multibyte ESC, trail error byte",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, error ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, error ESC #2",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, error ESC #3",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, ASCII ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, Roman ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, Katakana ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, Multibyte ESC",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: character, Multibyte ESC #2",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: reset after a final chunk, fatal=false",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: reset after an empty flush, fatal=false",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: reset after a final chunk, fatal=true",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "iso-2022-jp decoder: reset after an empty flush, fatal=true",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "host": {
+        "version": "158.0.8127.88"
+      }
+    },
+    {
+      "file": "encoding/textdecoder-fatal-streaming.any.js",
+      "results": [
+        {
+          "name": "Fatal flag, non-streaming cases",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Fatal flag, streaming cases",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Fatal flag, streaming error discards the remaining input: utf-8",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Fatal flag, streaming error resets BOM handling: utf-8",
+          "status": 1,
+          "message": "assert_equals: expected \"A\" but got \"﻿A\"",
+          "classification": "XFAIL"
+        },
+        {
+          "name": "Fatal flag, streaming error discards the remaining input: utf-16le",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Fatal flag, streaming error resets BOM handling: utf-16le",
+          "status": 1,
+          "message": "assert_equals: expected \"A\" but got \"﻿A\"",
+          "classification": "XFAIL"
+        },
+        {
+          "name": "Fatal flag, streaming error discards the remaining input: utf-16be",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Fatal flag, streaming error resets BOM handling: utf-16be",
+          "status": 1,
+          "message": "assert_equals: expected \"A\" but got \"﻿A\"",
+          "classification": "XFAIL"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "host": {
+        "version": "158.0.8127.88"
+      }
+    },
+    {
+      "file": "encoding/textdecoder-utf16-surrogates.any.js",
+      "results": [
+        {
+          "name": "utf-16le - lone surrogate lead",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - lone surrogate lead (fatal flag set)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - lone surrogate trail",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - lone surrogate trail (fatal flag set)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - unmatched surrogate lead",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - unmatched surrogate lead (fatal flag set)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - unmatched surrogate trail",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - unmatched surrogate trail (fatal flag set)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - swapped surrogate pair",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "utf-16le - swapped surrogate pair (fatal flag set)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "host": {
+        "version": "158.0.8127.88"
+      }
+    }
+  ]
+}

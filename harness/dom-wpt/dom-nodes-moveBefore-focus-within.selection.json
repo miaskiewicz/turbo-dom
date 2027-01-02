@@ -1,0 +1,39 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-moveBefore-focus-within",
+  "url": "/dom/nodes/moveBefore/focus-within.html",
+  "sourceFile": "dom/nodes/moveBefore/focus-within.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    ":focus-within selector matched against document.activeElement and its ancestors across Node.moveBefore",
+    ":has() selector dependency on child existence so style can turn an ancestor inert (display:none), driving the focus-fixup rule",
+    "A rAF-backed rendering update step so the focus-fixup rule moves document.activeElement to document.body when the focused element becomes inert or hidden"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/moveBefore/focus-within.html",
+      "sha256": "7eaadc36235fcd265a6891a6270a7e59bfd735f8b09df948f437e17386a85456",
+      "gitBlob": "18d8c93b9982dd96a14c5548257292ad7b76c315",
+      "bytes": 3469
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "Three synchronous tests + two promise_tests driven by requestAnimationFrame. The :focus-within selector and :has()-driven inert style rely on a rAF rendering tick for the focus-fixup steps."
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "dom-wpt/selection/1",
+  "slug": "dom-nodes-Document-contentType-contentType-xhr_responseType_document",
+  "url": "/dom/nodes/Document-contentType/contentType/xhr_responseType_document.html",
+  "sourceFile": "dom/nodes/Document-contentType/contentType/xhr_responseType_document.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "officialManifestSha256": "9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f",
+  "hostGroups": [
+    "observer-tasks"
+  ],
+  "needs": [
+    "XMLHttpRequest with responseType='document' parses an application/xml sibling resource (blob.xml) into a Document",
+    "xhr.responseXML.contentType exposes 'application/xml' (the server-supplied Content-Type)"
+  ],
+  "resources": [
+    {
+      "path": "dom/nodes/Document-contentType/contentType/xhr_responseType_document.html",
+      "sha256": "52207d929f971b9f13210073a010063e76c8dcf89498004178b4e8685ea9f8c2",
+      "gitBlob": "c2fb6c19fd8de7522d867e4977099f6f4b644bbf",
+      "bytes": 608
+    },
+    {
+      "path": "resources/testharness.js",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/nodes/Document-contentType/resources/blob.xml",
+      "sha256": "00b986f9b39e3811578eaa24ee816b2485e10adf75b79148c3c1722c038846a6",
+      "gitBlob": "0922ed14b8b7c6068a4339217450335c4d31dc33",
+      "bytes": 4149
+    }
+  ],
+  "sealed": true,
+  "subHtmlSubstitutionsFrozen": false,
+  "licenseFile": "harness/dom-wpt/wpt-resources/LICENSE-WPT.md",
+  "notes": "XHR fetch of '../resources/blob.xml' resolved against the test URL; must be served with Content-Type application/xml for xhr.responseXML.contentType to match."
+}

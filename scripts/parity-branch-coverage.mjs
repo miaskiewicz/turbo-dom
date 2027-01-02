@@ -13,6 +13,7 @@ if (!mode || !directoryArg)
 	);
 const directory = resolve(directoryArg);
 const js = [
+	"element_tokens.js",
 	"cssom_view_fallback.js",
 	"visual_viewport.js",
 	"screen.js",

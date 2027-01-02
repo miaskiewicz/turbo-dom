@@ -10,7 +10,10 @@
 mod affine;
 #[path = "value_calc.rs"]
 mod calc;
-pub(crate) use affine::{native_transform, NativeTransform};
+pub(crate) use affine::{
+    flat_css_number, flat_function_supported, flat_origin_supported, native_flat_transform,
+    native_transform, planar_matrix3d, NativeTransform,
+};
 
 #[path = "value_flow.rs"]
 mod flow;
@@ -2750,9 +2753,9 @@ fn logical_corners(style: &ComputedStyle) -> [usize; 4] {
     let block_start = match mode {
         WritingMode::HorizontalTb => 0,
         WritingMode::VerticalRl => 1,
-        WritingMode::VerticalLr => 3,
+        WritingMode::VerticalLr | WritingMode::SidewaysLr => 3,
     };
-    let inline_start = match (mode.vertical(), rtl) {
+    let inline_start = match (mode.vertical(), rtl != (mode == WritingMode::SidewaysLr)) {
         (false, false) => 3,
         (false, true) => 1,
         (true, false) => 0,
@@ -3314,6 +3317,13 @@ fn transform_of(s: &ComputedStyle, fs: f32) -> Option<RawTransform> {
     if is_none_keyword(&value) {
         return None;
     }
+    if value.contains("matrix3d(") {
+        if let Some(exact) = affine::raw_embedded_matrix_list(&value, fs) {
+            return Some(exact);
+        }
+        // Preserve the older recognized pieces for unsupported static profiles.
+        // Safe planar trees use the size-aware exact native evaluator at paint.
+    }
     let mut acc = TransformAcc {
         linear: [1.0, 0.0, 0.0, 1.0], // identity 2×2 as (a,b,c,d)
         tx: LengthPct::Px(0.0),
@@ -3340,7 +3350,7 @@ struct TransformAcc {
 
 /// Apply one parsed transform function to `acc`, returning whether it was a
 /// recognized function (so the caller knows the list contributed anything).
-/// Unrecognized functions (`translate3d` z, `perspective`, `matrix3d`, …) are
+/// Unrecognized functions (`perspective`, non-planar `matrix3d`, …) are
 /// ignored and return `false`.
 fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32) -> bool {
     let n = |i: usize| {
@@ -3371,6 +3381,20 @@ fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32
                 .to_radians()
                 .sin_cos();
             acc.linear = mul_linear(acc.linear, [c, sn, -sn, c]);
+        }
+        // Admit only the z-axis 2D-equivalent form: x = y = 0, finite z != 0.
+        // The sign of z flips the rotation direction. Other axes carry real
+        // depth and are not folded into the 2D linear part.
+        "rotate3d" if args.len() == 4 => {
+            if let (Some(x), Some(y), Some(z), Some(angle)) =
+                (n(0), n(1), n(2), parse_angle(args.get(3)))
+            {
+                if x == 0.0 && y == 0.0 && z != 0.0 && z.is_finite() {
+                    let (sn, c) = angle.to_radians().sin_cos();
+                    let signed = z.signum() * sn;
+                    acc.linear = mul_linear(acc.linear, [c, signed, -signed, c]);
+                }
+            }
         }
         "skew" => {
             let x = parse_angle(args.first()).unwrap_or(0.0).to_radians().tan();
@@ -3437,6 +3461,15 @@ pub(crate) fn parse_calculated_angle(value: &str) -> Option<f64> {
     calc::angle(value)
 }
 
+/// Strip an ASCII-case-insensitive unit without changing the numeric prefix.
+pub(crate) fn strip_ascii_case_suffix<'a>(value: &'a str, suffix: &str) -> Option<&'a str> {
+    let split = value.len().checked_sub(suffix.len())?;
+    value
+        .get(split..)?
+        .eq_ignore_ascii_case(suffix)
+        .then(|| &value[..split])
+}
+
 /// A CSS `<angle>` → degrees (`deg`/`rad`/`grad`/`turn`, bare number = deg).
 fn parse_angle(tok: Option<&&str>) -> Option<f32> {
     let t = tok?.trim();
@@ -3444,11 +3477,11 @@ fn parse_angle(tok: Option<&&str>) -> Option<f32> {
         return parse_calculated_angle(t).map(|angle| angle.rem_euclid(360.0) as f32);
     }
     for (unit, factor) in [("deg", 1.0), ("grad", 0.9), ("turn", 360.0)] {
-        if let Some(num) = t.strip_suffix(unit) {
+        if let Some(num) = strip_ascii_case_suffix(t, unit) {
             return num.trim().parse::<f32>().ok().map(|v| v * factor);
         }
     }
-    if let Some(num) = t.strip_suffix("rad") {
+    if let Some(num) = strip_ascii_case_suffix(t, "rad") {
         return num.trim().parse::<f32>().ok().map(f32::to_degrees);
     }
     t.parse::<f32>().ok() // bare number = degrees
@@ -6016,5 +6049,36 @@ mod mapped_vertex_budget_control {
         let accepted = super::path_clip_spec(&format!("'{data}'"), 1.0).unwrap();
         assert_eq!(accepted.points.len(), 256);
         assert!(super::path_clip_spec(&format!("'{data}L2 0'"), 1.0).is_none());
+    }
+}
+
+#[cfg(test)]
+mod sideways_geometry_tests {
+    use super::*;
+
+    #[test]
+    fn sideways_lr_logical_corners_follow_inline_flow_in_each_direction() {
+        for (mode, ltr, rtl) in [
+            ("horizontal-tb", [0, 1, 2, 3], [1, 0, 3, 2]),
+            ("vertical-rl", [1, 2, 3, 0], [2, 1, 0, 3]),
+            ("vertical-lr", [0, 3, 2, 1], [3, 0, 1, 2]),
+            ("sideways-lr", [3, 0, 1, 2], [0, 3, 2, 1]),
+        ] {
+            for (direction, expected) in [("ltr", ltr), ("rtl", rtl)] {
+                let style = ComputedStyle::from_pairs([
+                    ("writing-mode", mode),
+                    ("direction", direction),
+                    ("border-start-start-radius", "1px"),
+                    ("border-start-end-radius", "2px"),
+                    ("border-end-end-radius", "3px"),
+                    ("border-end-start-radius", "4px"),
+                ]);
+                assert_eq!(logical_corners(&style), expected, "{mode}/{direction}");
+                let values = corner_radius_values(&style);
+                for (logical, physical) in expected.into_iter().enumerate() {
+                    assert_eq!(values[physical], Some(format!("{}px", logical + 1)));
+                }
+            }
+        }
     }
 }

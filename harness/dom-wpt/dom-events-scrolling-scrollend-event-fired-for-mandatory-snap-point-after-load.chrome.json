@@ -1,0 +1,44 @@
+{
+  "url": "/dom/events/scrolling/scrollend-event-fired-for-mandatory-snap-point-after-load.html",
+  "slug": "dom-events-scrolling-scrollend-event-fired-for-mandatory-snap-point-after-load",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "156.0.8078.4",
+    "executablePath": "/Users/grzegorz/Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "observation": {
+    "harnessStatus": "OK",
+    "tests": [
+      {
+        "name": "scrollend event fired after load for mandatory snap point",
+        "status": "Pass",
+        "message": "Asserts runPassassert_false(false, \"Event is not cancelable\")\n    at  /dom/events/scrolling/scroll_support.js:133:5Passassert_false(false, \"Event targeting element does not bubble\")\n    at  /dom/events/scrolling/scroll_support.js:137:7Passassert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:157:7)Passassert_equals(335, 335)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:158:7)"
+      },
+      {
+        "name": "assert_false(false, \"Event is not cancelable\")\n    at  /dom/events/scrolling/scroll_support.js:133:5",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_false(false, \"Event targeting element does not bubble\")\n    at  /dom/events/scrolling/scroll_support.js:137:7",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(0, 0)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:157:7)",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "assert_equals(335, 335)\n    at Test.<anonymous> ( /dom/events/scrolling/scroll_support.js:158:7)",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "xfailInOracle": false,
+  "sourceProbe": "scripts/dom-wpt-batch-32-chrome-control.mjs",
+  "combinedControl": "harness/dom-wpt/dom-wpt-batch-32.chrome158.json"
+}

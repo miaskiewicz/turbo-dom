@@ -13,6 +13,10 @@ fn integer_translated_patterns_match_chrome158() {
         fixture["probeSha256"]
     );
     assert_eq!(fixture["browser"], "158.0.8127.88");
+    // Fractional `globalAlpha` on a supported transform used to raise "pattern global
+    // alpha is unsupported" and has composited through Chrome 158's exact math since
+    // turbo-dom#672; the only guard that can still fire here is the large-readback
+    // half-tie (this canvas is 6×4 = 24 pixels, so it never trips).
     let mut guarded = 0;
     for (index, row) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let expected: Vec<u8> = row["rgba"]
@@ -24,10 +28,7 @@ fn integer_translated_patterns_match_chrome158() {
         let ops = row["ops"].to_string();
         let actual = match turbo_dom_raster::canvas_ops_rgba(6, 4, &ops) {
             Ok(actual) => actual,
-            Err(error)
-                if error.contains("pattern global alpha")
-                    || error.contains("pattern readback half tie") =>
-            {
+            Err(error) if error.contains("pattern readback half tie") => {
                 guarded += 1;
                 continue;
             }
@@ -38,5 +39,8 @@ fn integer_translated_patterns_match_chrome158() {
         let actual_png = image::load_from_memory(&png).unwrap().to_rgba8().into_raw();
         assert_eq!(actual_png, expected, "PNG case {index}");
     }
-    assert!(guarded > 0, "fractional alpha cases must stay guarded");
+    assert!(
+        guarded < fixture["cases"].as_array().unwrap().len(),
+        "every case was guarded"
+    );
 }

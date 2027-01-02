@@ -1,0 +1,61 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.baseline.v1",
+  "url": "/dom/abort/abort-signal-timeout.html",
+  "slug": "dom-abort-abort-signal-timeout",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec needs: iframe#iframe with its own browsing context + contentWindow realm; cross-realm AbortSignal.timeout() scheduling that survives frame detach. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 needs: iframe#iframe with its own browsing context + contentWindow realm; cross-realm AbortSignal.timeout() scheduling that survives frame detach. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec needs: iframe#iframe with its own browsing context + contentWindow realm; cross-realm AbortSignal.timeout() scheduling that survives frame detach. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 needs: iframe#iframe with its own browsing context + contentWindow realm; cross-realm AbortSignal.timeout() scheduling that survives frame detach. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs's RUST_ASYNC_PROBE_JS installs a realm-tied fake-time setTimeout polyfill on globalThis and on each iframe's contentWindow; Element.prototype.remove on an iframe detaches that realm's timers so AbortSignal.timeout() scheduled by the detached contentWindow does not fire, matching the WPT assertion."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs's RUST_ASYNC_PROBE_JS installs a realm-tied fake-time setTimeout polyfill on globalThis and on each iframe's contentWindow; Element.prototype.remove on an iframe detaches that realm's timers so AbortSignal.timeout() scheduled by the detached contentWindow does not fire, matching the WPT assertion."
+    },
+    "chrome-158-oracle": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS on Chrome 158.0.8127.88"
+    }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "Signal returned by AbortSignal.timeout() is not aborted after frame detach"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "Signal returned by AbortSignal.timeout() is not aborted after frame detach"
+      ]
+    }
+  }
+}

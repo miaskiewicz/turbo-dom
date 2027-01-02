@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "id": "dom-events-event-listener-not-fully-active-target.baseline",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/event-listener-not-fully-active-target.html",
+  "source": "dom/events/event-listener-not-fully-active-target.html",
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: HTMLIFrameElement has no contentWindow/contentDocument realm; `parent.target = new EventTarget()` set from an iframe's inline script cannot survive removal with the per-realm fully-active tear-down."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: HTMLIFrameElement has no contentWindow/contentDocument realm; `parent.target = new EventTarget()` set from an iframe's inline script cannot survive removal with the per-realm fully-active tear-down."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: HTMLIFrameElement has no contentWindow/contentDocument realm; `parent.target = new EventTarget()` set from an iframe's inline script cannot survive removal with the per-realm fully-active tear-down."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "src/runtime: HTMLIFrameElement has no contentWindow/contentDocument realm; `parent.target = new EventTarget()` set from an iframe's inline script cannot survive removal with the per-realm fully-active tear-down."
+    },
+    "rust/browser-env/spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/16 subtests PASS. 13/16 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "EventTarget created in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "EventTarget created in a removed iframe, with an event from that iframe",
+          "status": 1
+        },
+        {
+          "name": "EventTarget created in a removed iframe, with a listener added after removal",
+          "status": 1
+        },
+        {
+          "name": "dispatchEvent() on an EventTarget in a removed iframe returns true",
+          "status": 0
+        },
+        {
+          "name": "Dispatch still happens for an EventTarget in a removed iframe, only the listeners are skipped",
+          "status": 1
+        },
+        {
+          "name": "handleEvent is not looked up for an EventTarget in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Removing the iframe from within a listener skips the remaining listeners on the same target",
+          "status": 1
+        },
+        {
+          "name": "Removing the iframe during the capture phase skips the remaining objects in the event path",
+          "status": 1
+        },
+        {
+          "name": "Window of a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Document of a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Element of a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Event handler IDL attribute on an element in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Compiled event handler content attribute on an element in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "AbortSignal from a removed iframe is still aborted",
+          "status": 0
+        },
+        {
+          "name": "Abort listeners on an AbortSignal from a removed iframe do not run",
+          "status": 1
+        },
+        {
+          "name": "It is the target's global that matters, not the event's",
+          "status": 0
+        }
+      ]
+    },
+    "rust/browser-env/chrome-158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/16 subtests PASS. 13/16 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "EventTarget created in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "EventTarget created in a removed iframe, with an event from that iframe",
+          "status": 1
+        },
+        {
+          "name": "EventTarget created in a removed iframe, with a listener added after removal",
+          "status": 1
+        },
+        {
+          "name": "dispatchEvent() on an EventTarget in a removed iframe returns true",
+          "status": 0
+        },
+        {
+          "name": "Dispatch still happens for an EventTarget in a removed iframe, only the listeners are skipped",
+          "status": 1
+        },
+        {
+          "name": "handleEvent is not looked up for an EventTarget in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Removing the iframe from within a listener skips the remaining listeners on the same target",
+          "status": 1
+        },
+        {
+          "name": "Removing the iframe during the capture phase skips the remaining objects in the event path",
+          "status": 1
+        },
+        {
+          "name": "Window of a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Document of a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Element of a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Event handler IDL attribute on an element in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "Compiled event handler content attribute on an element in a removed iframe",
+          "status": 1
+        },
+        {
+          "name": "AbortSignal from a removed iframe is still aborted",
+          "status": 0
+        },
+        {
+          "name": "Abort listeners on an AbortSignal from a removed iframe do not run",
+          "status": 1
+        },
+        {
+          "name": "It is the target's global that matters, not the event's",
+          "status": 0
+        }
+      ]
+    }
+  },
+  "semantics": "Regression gate. Per-lane status is pinned. A drift (UNSUPPORTED->PASS or UNSUPPORTED->FAIL) fails the gate; an improvement must ship the capability + bump this baseline in the same commit.",
+  "chrome158OracleRef": "dom-events-event-listener-not-fully-active-target.chrome.json"
+}

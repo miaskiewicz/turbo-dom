@@ -74,25 +74,25 @@ function orderedAttributes(attrs,buckets) {
   for (let i = 0; i < buckets.length; i++) if (buckets[i] !== undefined) append(ordered, attrs[buckets[i]]);
   return ordered;
 }
-// A bounded fallback avoids pathological collision work; see the PI evidence.
+// Power-of-two triangular probes visit every slot. Tables stay half empty.
+// Each insertion ends within capacity; bucket probes <= 12*n*n. Hash work is separate.
 export function orderPiAttributes(attrs) {
   if (attrs.length < 2) return attrs;
-  let work = 0, buckets = table(8), count = 0;
+  let buckets = table(8), count = 0;
   const insert = (target, index) => {
     let i = cachedHash(attrs[index][0]) & (target.length - 1), probe = 1;
     for (;;) {
-      if (++work > 1_000_000) return false;
       if (target[i] === undefined) break;
-      i = (i + probe++) & (target.length - 1);
+      i = (i + probe++) % target.length;
     }
     target[i] = index;
     return true;
   };
   for (let index = 0; index < attrs.length; index++) {
-    if (!insert(buckets, index)) return attrs;
+    insert(buckets, index);
     if (++count * 2 >= buckets.length) {
       const previous = buckets; buckets = table(previous.length * 2);
-      for (let j = 0; j < previous.length; j++) if (previous[j] !== undefined && !insert(buckets, previous[j])) return attrs;
+      for (let j = 0; j < previous.length; j++) if (previous[j] !== undefined) insert(buckets, previous[j]);
     }
   }
   return orderedAttributes(attrs,buckets);

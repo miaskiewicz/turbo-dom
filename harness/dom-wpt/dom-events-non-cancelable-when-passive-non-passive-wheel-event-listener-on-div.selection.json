@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "batch": 27,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+  "source": "dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+  "sourceGitBlob": "c49d18ac139a55ac984f27a5edc8b9c9e82292e2",
+  "sourceSha256": "32da0394c0fb0c3e63b677486106ad18711f718e7c638b75c7f2b745fc1b859a",
+  "originalURL": "https://github.com/web-platform-tests/wpt/blob/e4262470e942d456c363f674c6b5eec749845aca/dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+  "kind": "testharness",
+  "hostGroups": [
+    "wheel-event-cancelability",
+    "testdriver-scroll-action"
+  ],
+  "prerequisites": [
+    "An event target (div) that receives a trusted wheel UIEvent dispatched by a scroll gesture (testdriver `Actions.scroll`); the listener's `event.cancelable` is the single observed value (expected `true` under {passive: false})."
+  ],
+  "resources": [
+    {
+      "path": "dom/events/non-cancelable-when-passive/non-passive-wheel-event-listener-on-div.html",
+      "gitBlob": "c49d18ac139a55ac984f27a5edc8b9c9e82292e2",
+      "sha256": "32da0394c0fb0c3e63b677486106ad18711f718e7c638b75c7f2b745fc1b859a"
+    },
+    {
+      "path": "dom/events/non-cancelable-when-passive/resources/scrolling.js",
+      "gitBlob": "88e10f5efdceab71dac9cecabdc12bc82ad8a7fa",
+      "sha256": "c07eac5924ce4dbe77dcd662e7569f8494bbb46e1ce3daa1bd721d9fc66362d5"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-characterset-normalization-1.selection",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-characterSet-normalization-1.html",
+  "source": "dom/nodes/Document-characterSet-normalization-1.html",
+  "pinnedResources": [
+    {
+      "path": "dom/nodes/Document-characterSet-normalization-1.html",
+      "gitBlob": "0facd50e49055db23bc2358b9a436ba1e7b787e0",
+      "sha256": "5e32e996e8c55ac086428e0ed5fb2e1a3372c2c6523dc3285422b98b638225ed",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/nodes/Document-characterSet-normalization-1.html",
+      "bytes": 2908
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharness.js",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharnessreport.js",
+      "bytes": 1231
+    },
+    {
+      "path": "dom/nodes/characterset-helper.js",
+      "gitBlob": "ecbe556ae219f7d534c5f275719f406616407e0f",
+      "sha256": "4cae447dfbe35b3fd4315394ff4ee48b8a52aecd2febe52a304a1b99e71940cf",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/nodes/characterset-helper.js",
+      "bytes": 2116
+    }
+  ]
+}

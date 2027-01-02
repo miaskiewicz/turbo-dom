@@ -5,9 +5,9 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.11**. Package availability and platform validation are tracked by
+Release **0.8.12**. Package availability and platform validation are tracked by
 the release workflow.
-See [0.8.11 release notes](docs/RELEASE-v0.8.11.md) and the [changelog](CHANGELOG.md). Release validation is still in progress.
+See [0.8.11 release notes](docs/RELEASE-v0.8.12.md) and the [changelog](CHANGELOG.md). Release validation is still in progress.
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),
 [turbo-html2pdf](https://github.com/miaskiewicz/turbo-html2pdf) and
@@ -107,12 +107,12 @@ let dom = Dom::parse("<main><p class=card>Hello</p></main>");
 let cards = dom.tree.query_selector_all("p.card");
 ```
 
-The v0.8.11 native graph retains Chrome 158/V8 15.8.62.31 with matching explicit
+The v0.8.12 native graph retains Chrome 158/V8 15.8.62.31 with matching explicit
 SDK/bindings. The published 150.4.2 fork is not a substitute. Packaging and source
 identity are covered in [the build guide](docs/BUILDING.md) and
 [dependency architecture](docs/CONSOLIDATION.md).
 
-## New in v0.8.11
+## New in v0.8.12
 
 The release adds explicit standard/recorded-Chrome DOM policy, genuine bounded
 npm collections and private tree state, logical CSS sizing, source-proven fixed-owner
@@ -124,8 +124,8 @@ trusted native touch input has a host-owned device API. Both require the documen
 host integration. Worker canvas transfer, initial touch hits inside shadow trees,
 unproved image providers and general media rendering remain unsupported. npm select
 state, Attr ordering and range decimal rounding receive targeted parity fixes.
-See the [release notes](docs/RELEASE-v0.8.11.md),
-[migration guide](docs/MIGRATION-v0.8.11.md), [canvas contract](docs/dom-conformance/canvas-capture.md)
+See the [release notes](docs/RELEASE-v0.8.12.md),
+[migration guide](docs/MIGRATION-v0.8.12.md), [canvas contract](docs/dom-conformance/canvas-capture.md)
 and [native touch contract](crates/turbo-dom-browser-env/README.md#trusted-touch-input).
 
 `collectionBackend: 'auto'` and default Observable require their admitted native
@@ -134,7 +134,7 @@ See [npm capability limits](docs/NPM-USAGE.md#optional-native-hosts) and
 [release inventories](PUBLISHING.md#optional-native-host-release-inventories).
 Rust CSS remains opt-in. The recorded DOM policy is not full browser parity.
 
-The [latest 451-variant packet](harness/dom-wpt/evidence/v0.8.11-6d5ab1f1f/README.md)
+The [latest 451-variant packet](harness/dom-wpt/evidence/v0.8.12-6d5ab1f1f/README.md)
 records exact source `6d5ab1f1f`: all five lanes complete, both default runtimes
 match Chrome's named statuses/resources, and both strict runtimes retain 192
 exact expected failures. Host limits and the later oracle-only `78b62a586`

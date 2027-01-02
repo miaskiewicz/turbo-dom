@@ -1,0 +1,115 @@
+{
+ "browser": "Chrome/158.0.8127.88",
+ "generator": "scripts/image-srcset-resolution-chrome-control.mjs",
+ "probeSha256": "812c55e7e1e3467397681321c5012ede2148c03b9fb55b60b97d1c07426b95e0",
+ "cases": [
+  {
+   "id": "dpr1_only_x",
+   "srcset": "https://example.invalid/a.png 1x, https://example.invalid/b.png 2x",
+   "sizes": null,
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/a.png"
+  },
+  {
+   "id": "dpr2_only_x",
+   "srcset": "https://example.invalid/a.png 1x, https://example.invalid/b.png 2x",
+   "sizes": null,
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 2,
+   "chrome": "https://example.invalid/b.png"
+  },
+  {
+   "id": "dpr3_densest_x",
+   "srcset": "https://example.invalid/a.png 1x, https://example.invalid/b.png 2x",
+   "sizes": null,
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 3,
+   "chrome": "https://example.invalid/b.png"
+  },
+  {
+   "id": "fractional_x_ge_dpr",
+   "srcset": "https://example.invalid/a.png 1.5x, https://example.invalid/b.png 2.5x",
+   "sizes": null,
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 2,
+   "chrome": "https://example.invalid/b.png"
+  },
+  {
+   "id": "w_no_sizes_dpr1_narrow",
+   "srcset": "https://example.invalid/a.png 400w, https://example.invalid/b.png 800w, https://example.invalid/c.png 1600w",
+   "sizes": null,
+   "viewportWidth": 500,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/b.png"
+  },
+  {
+   "id": "w_no_sizes_dpr2_narrow",
+   "srcset": "https://example.invalid/a.png 400w, https://example.invalid/b.png 800w, https://example.invalid/c.png 1600w",
+   "sizes": null,
+   "viewportWidth": 500,
+   "viewportHeight": 768,
+   "dpr": 2,
+   "chrome": "https://example.invalid/c.png"
+  },
+  {
+   "id": "w_px_sizes_dpr1",
+   "srcset": "https://example.invalid/a.png 400w, https://example.invalid/b.png 800w, https://example.invalid/c.png 1600w",
+   "sizes": "200px",
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/a.png"
+  },
+  {
+   "id": "w_vw_sizes_dpr1",
+   "srcset": "https://example.invalid/a.png 400w, https://example.invalid/b.png 800w, https://example.invalid/c.png 1600w",
+   "sizes": "50vw",
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/b.png"
+  },
+  {
+   "id": "w_calc_sizes_dpr1",
+   "srcset": "https://example.invalid/a.png 400w, https://example.invalid/b.png 800w, https://example.invalid/c.png 1600w",
+   "sizes": "calc(100vw - 50px)",
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/c.png"
+  },
+  {
+   "id": "w_media_sizes_dpr1",
+   "srcset": "https://example.invalid/a.png 400w, https://example.invalid/b.png 800w",
+   "sizes": "(min-width: 600px) 300px, 100px",
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/a.png"
+  },
+  {
+   "id": "empty_srcset",
+   "srcset": "",
+   "sizes": null,
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": null
+  },
+  {
+   "id": "trailing_commas_whitespace",
+   "srcset": ", https://example.invalid/a.png 1x ,, https://example.invalid/b.png 2x , ,",
+   "sizes": null,
+   "viewportWidth": 1024,
+   "viewportHeight": 768,
+   "dpr": 1,
+   "chrome": "https://example.invalid/a.png"
+  }
+ ]
+}

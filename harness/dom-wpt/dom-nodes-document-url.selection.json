@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-url.selection",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-URL.html",
+  "source": "dom/nodes/Document-URL.html",
+  "pinnedResources": [
+    {
+      "path": "dom/nodes/Document-URL.html",
+      "gitBlob": "242def1fb342d6a47e85855356c004b61c2ba3a7",
+      "sha256": "3b6c087988288986e920391604a3e4e8bc10233d1361c1a2909cd40eeeacd91f",
+      "committedPath": "harness/dom-wpt/wpt-resources/dom/nodes/Document-URL.html",
+      "bytes": 635
+    },
+    {
+      "path": "resources/testharness.js",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1",
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharness.js",
+      "bytes": 198420
+    },
+    {
+      "path": "resources/testharnessreport.js",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c",
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "committedPath": "harness/dom-wpt/wpt-resources/resources/testharnessreport.js",
+      "bytes": 1231
+    },
+    {
+      "path": "common/redirect.py",
+      "gitBlob": "1ddde9a579b7094dd7aebd0935fb32ec087fd5aa",
+      "sha256": "793e73f77283c37162861cf083cdeae4b8970c7ff0179d9af8219052e698766d",
+      "committedPath": "harness/dom-wpt/wpt-resources/common/redirect.py",
+      "bytes": 977
+    }
+  ]
+}

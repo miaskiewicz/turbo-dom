@@ -2,9 +2,16 @@ use super::{SnapshotError, SourceId, SourceIdentity, WillChangeCertificate};
 use crate::layout::value::{display_of, parse_length_pct, Display, DEFAULT_FONT_SIZE};
 use crate::{ComputedStyle, StyledNode};
 
+#[path = "fixed_vertical.rs"]
+mod vertical;
+
+#[path = "fixed_flat3d.rs"]
+mod flat3d;
+
 #[derive(Clone, Copy, Default)]
 struct Scope {
     transformed: bool,
+    flat_3d: bool,
     unsupported: bool,
     complex_context: bool,
     preserve_3d: bool,
@@ -16,10 +23,59 @@ struct Scope {
     parent_simple_flex: bool,
     parent_column: bool,
     parent_grid: bool,
+    vertical_child: bool,
+    // Set once an owner is admitted by `safe_vertical_rl_transformed_owner`.
+    // Propagates to descendants so a `writing-mode: vertical-rl` on a fixed
+    // leaf — inherited or explicit — does not re-trip `complex_layout`.
+    vertical_rl_owner: bool,
+    // Set once an owner is admitted by `safe_vertical_lr_transformed_owner`.
+    // Propagates to descendants so a `writing-mode: vertical-lr` on a fixed
+    // leaf — inherited or explicit — does not re-trip `complex_layout`.
+    vertical_lr_owner: bool,
+    // Set once an owner is admitted by `safe_sideways_rl_transformed_owner`.
+    // Propagates to descendants so a `writing-mode: sideways-rl` on a fixed
+    // leaf — inherited or explicit — does not re-trip `complex_layout`.
+    // Chrome collapses `sideways-rl` onto the same block/inline axes as
+    // `vertical-rl` for placement (only glyph orientation differs), so the
+    // descendant fixed-leaf rects match vertical-rl within 0.001 px.
+    sideways_rl_owner: bool,
+    // Set once an owner is admitted by `safe_sideways_lr_transformed_owner`.
+    // Propagates to descendants so a `writing-mode: sideways-lr` on a fixed
+    // leaf — inherited or explicit — does not re-trip `complex_layout`.
+    sideways_lr_owner: bool,
+    // Set once a `horizontal-tb` transformed fixed owner was admitted while
+    // its own `direction: rtl` was recorded. The baseline horizontal-tb path
+    // does not need this — logical insets expand into physical left/right
+    // by cascade — but a descendant that flips `direction` back to `ltr`
+    // would require an unverified bidi placement path at the fixed leaf, so
+    // `breaks_horizontal_tb_rtl_owner` rejects it.
+    horizontal_tb_rtl_owner: bool,
+    // Direction of the admitted transformed fixed owner (true = rtl). Only
+    // meaningful when `vertical_rl_owner`, `vertical_lr_owner`,
+    // `sideways_rl_owner`, `sideways_lr_owner`, or
+    // `horizontal_tb_rtl_owner` is set. A descendant that explicitly flips
+    // `direction` away from the owner drops out of the proven profile —
+    // its inset frame would no longer match the owner's — and is rejected
+    // by the matching `breaks_*_owner` predicate.
+    rtl_owner: bool,
+    // Set once a single non-containing-block wrapper between the admitted
+    // transformed fixed owner and its fixed leaf has changed `writing-mode`
+    // and/or declared an explicit `direction: rtl`. The leaf's physical
+    // top/left insets still resolve against the outer owner's rect, so the
+    // Chrome 158 rect matches within 1/64 px. Once tolerated, the scope
+    // may only admit one such wrapper (further orthogonal wm/direction
+    // changes on descendants return to the strict `breaks_*_owner` check).
+    cross_wm_rtl_wrapper_active: bool,
 }
 
 type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
-type ValidationEvidence = (bool, OwnerCertificates, OwnerCertificates);
+pub(super) struct ValidationEvidence {
+    pub(super) planar_live_enabled: bool,
+    pub(super) will_change_owners: OwnerCertificates,
+    pub(super) grid_owner_evidence: OwnerCertificates,
+    pub(super) flat_3d_projection: bool,
+    pub(super) unavailable_3d_paint: bool,
+}
 
 fn css_whitespace_node(node: &StyledNode) -> bool {
     matches!(node, StyledNode::Text(text) if text.chars().all(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c')))
@@ -100,13 +156,23 @@ pub(super) fn validate(
     let grid_enabled = grid_certificates.is_some();
     let mut safe_descendants = std::collections::HashMap::new();
     let mut visible_nodes = 0;
-    collect_planar_safety(nodes, &mut safe_descendants, &mut visible_nodes);
+    let mut has_depth = false;
+    let mut unavailable_3d_paint = false;
+    collect_planar_safety(
+        nodes,
+        &mut safe_descendants,
+        &mut visible_nodes,
+        &mut has_depth,
+        &mut unavailable_3d_paint,
+    );
+    let flat_3d = has_depth && flat3d::enabled(nodes, identities);
     // Temporary relabelled boxes may need recursive fallback checks.
     let planar_too_large = visible_nodes > 256;
     validate_nodes(
         nodes,
         Scope {
             transformed,
+            flat_3d,
             unsupported: transformed,
             complex_context: false,
             preserve_3d: false,
@@ -118,11 +184,25 @@ pub(super) fn validate(
             parent_simple_flex: false,
             parent_column: false,
             parent_grid: false,
+            vertical_child: false,
+            vertical_rl_owner: false,
+            vertical_lr_owner: false,
+            sideways_rl_owner: false,
+            sideways_lr_owner: false,
+            horizontal_tb_rtl_owner: false,
+            rtl_owner: false,
+            cross_wm_rtl_wrapper_active: false,
         },
         &safe_descendants,
         planar_too_large,
     )?;
-    Ok((!planar_too_large, certificates, grid_certificates))
+    Ok(ValidationEvidence {
+        planar_live_enabled: !planar_too_large,
+        will_change_owners: certificates,
+        grid_owner_evidence: grid_certificates,
+        flat_3d_projection: flat_3d,
+        unavailable_3d_paint,
+    })
 }
 
 // Bind admitted owners to actual source identities and their complete styled ancestry.
@@ -264,8 +344,7 @@ fn grid_certificates(
             units: &mut units,
             out: &mut out,
         };
-        certify_single_grid(&visit, &mut state)?;
-        certify_multi_grid(&visit, &mut state)?;
+        certify_grid_profiles(&visit, &mut state)?;
         let safe_parent = safe_grid_certificate_parent(element, display);
         let mut next = ancestors;
         if let Some(id) = id {
@@ -442,6 +521,42 @@ fn safe_grid_certificate_parent(element: &crate::style::StyledElement, display: 
             .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
 }
 
+fn verify_depth_scope(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+) -> Result<(), SnapshotError> {
+    let style = &element.style;
+    // A depth transform in a non-flat-3D scope is only an
+    // `UnsupportedFixedContainingBlock` hazard when the element itself cannot
+    // structurally be a flat-3D owner (e.g. auto size, bad origin, non-owner
+    // display). When it *would* qualify as a flat-3D owner but the forest-
+    // level `flat3d::enabled` rejected it (budget, source-identity mismatch,
+    // non-depth siblings etc.), downstream code handles the depth: either the
+    // 2D-equivalent projection applies (translate3d with any finite z folds
+    // to the `(x, y)` affine with no visible effect, matching Chrome) or the
+    // paint path separately marks the element lossy
+    // (`has_unavailable_3d_transform_paint`).
+    if !scope.flat_3d
+        && flat3d::uses_depth(style)
+        && (establishes_transform(style) || flat3d::functions(style))
+        && !flat3d::structurally_owner(element)
+    {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(())
+}
+
+fn verify_fixed_scope(
+    style: &ComputedStyle,
+    scope: Scope,
+    complex: bool,
+) -> Result<(), SnapshotError> {
+    if is_transformed_fixed(style, scope.transformed) && (scope.unsupported || complex) {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
+    Ok(())
+}
+
 fn validate_element(
     element: &crate::style::StyledElement,
     scope: Scope,
@@ -452,6 +567,7 @@ fn validate_element(
     if display == Display::None {
         return Ok(());
     }
+    verify_depth_scope(element, scope)?;
     let scope = top_layer_scope(element, scope);
     let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
     let relative_grid = scope.parent_grid && safe_inferred_grid_item(element);
@@ -462,14 +578,10 @@ fn validate_element(
         Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
     );
     let complex_context = complex_scope(element, display, scope, flex_here, other_owner, contained);
-    if is_transformed_fixed(&element.style, scope.transformed)
-        && (scope.unsupported || complex_context)
-    {
-        return Err(SnapshotError::UnsupportedFixedContainingBlock);
-    }
+    verify_fixed_scope(&element.style, scope, complex_context)?;
     let unsupported_owner =
         unsupported_scope_owner(element, display, scope, other_owner, contained);
-    let css_transform = establishes_transform(&element.style);
+    let css_transform = establishes_transform_with_flat_evidence(&element.style, scope.flat_3d);
     let transform = scope_establishes_transform(TransformOwnership {
         css: css_transform,
         other: other_owner,
@@ -505,10 +617,29 @@ fn validate_element(
         },
         safe_flex,
     );
+    let vertical_rl_owner = vertical_rl_child_scope(element, display, scope);
+    let vertical_lr_owner = vertical_lr_child_scope(element, display, scope);
+    let sideways_rl_owner = sideways_rl_child_scope(element, display, scope);
+    let sideways_lr_owner = sideways_lr_child_scope(element, display, scope);
+    let horizontal_tb_rtl_owner = horizontal_tb_rtl_child_scope(element, display, scope);
+    let rtl_owner = rtl_scope_direction(
+        element,
+        scope,
+        AdmittedOwner {
+            vertical_rl: vertical_rl_owner,
+            vertical_lr: vertical_lr_owner,
+            sideways_rl: sideways_rl_owner,
+            sideways_lr: sideways_lr_owner,
+            horizontal_tb_rtl: horizontal_tb_rtl_owner,
+        },
+    );
+    let cross_wm_rtl_wrapper_active =
+        scope.cross_wm_rtl_wrapper_active || tolerated_rtl_cross_wm_wrapper(element, scope);
     validate_nodes(
         &element.children,
         Scope {
             transformed: scope.transformed || transform,
+            flat_3d: scope.flat_3d,
             unsupported: unsupported_child_scope(
                 scope,
                 (
@@ -529,10 +660,72 @@ fn validate_element(
             parent_simple_flex: simple_flex_scope_parent(element, display, scope),
             parent_grid: matches!(display, Display::Grid | Display::InlineGrid),
             parent_column: column_scope_parent(element, display),
+            vertical_child: vertical::scope_owner(element, scope),
+            vertical_rl_owner,
+            vertical_lr_owner,
+            sideways_rl_owner,
+            sideways_lr_owner,
+            horizontal_tb_rtl_owner,
+            rtl_owner,
+            cross_wm_rtl_wrapper_active,
         },
         safe_descendants,
         planar_too_large,
     )
+}
+
+// Which of the five transformed-fixed-owner admissions is newly electing
+// this element — together with the outer scope's own recorded flags, this
+// decides whether the direction of the owner is carried forward unchanged
+// or re-read from the element's own style.
+#[derive(Clone, Copy)]
+struct AdmittedOwner {
+    vertical_rl: bool,
+    vertical_lr: bool,
+    sideways_rl: bool,
+    sideways_lr: bool,
+    horizontal_tb_rtl: bool,
+}
+
+// Recorded owner direction for the vertical-rl / vertical-lr /
+// sideways-rl / sideways-lr / horizontal-tb-rtl child scope. An inherited
+// scope carries the outer owner's direction forward unchanged; a
+// newly-admitted owner records the direction present on its own style.
+fn rtl_scope_direction(
+    element: &crate::style::StyledElement,
+    scope: Scope,
+    admitted: AdmittedOwner,
+) -> bool {
+    if is_inside_transformed_owner_scope(scope) {
+        return scope.rtl_owner;
+    }
+    if admitted.horizontal_tb_rtl {
+        // Admission above requires the owner itself to be rtl.
+        return true;
+    }
+    if admits_vertical_or_sideways_owner(admitted) {
+        return element_direction_rtl(&element.style);
+    }
+    false
+}
+
+// True iff the outer scope already sits inside one of the five admitted
+// transformed-fixed-owner profiles. Used to route `rtl_scope_direction`
+// away from re-reading `direction` off the descendant's own style — the
+// outer owner's recorded direction is authoritative.
+fn is_inside_transformed_owner_scope(scope: Scope) -> bool {
+    scope.vertical_rl_owner
+        || scope.vertical_lr_owner
+        || scope.sideways_rl_owner
+        || scope.sideways_lr_owner
+        || scope.horizontal_tb_rtl_owner
+}
+
+// True iff a new admission elected this element as a vertical / sideways
+// transformed-fixed owner. The matching path reads `direction` off the
+// element's own style to record it in the child scope.
+fn admits_vertical_or_sideways_owner(admitted: AdmittedOwner) -> bool {
+    admitted.vertical_rl || admitted.vertical_lr || admitted.sideways_rl || admitted.sideways_lr
 }
 
 fn safe_flex_scope(
@@ -566,9 +759,457 @@ fn complex_scope(
     contained: bool,
 ) -> bool {
     scope.complex_context
-        || complex_layout(&element.style, display)
+        || layout_complex_here(element, display, scope)
         || (flex_here && scope.transformed && !establishes_transform(&element.style))
         || (other_owner && !contained)
+}
+
+fn layout_complex_here(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    // Inside an already-tolerated cross-wm rtl wrapper scope, the cascade
+    // propagates the wrapper's writing-mode to every descendant — the
+    // fixed leaf's physical insets still resolve against the outer
+    // owner's rect, so the wm mismatch no longer makes the descendant
+    // "layout-complex". Direction and transform checks still fire
+    // through `any_transformed_owner_scope_breaks`.
+    any_transformed_owner_scope_breaks(element, scope)
+        || (complex_layout(&element.style, display)
+            && !vertical::scope_box(element, scope)
+            && !admitted_by_any_transformed_owner_profile(element, display, scope)
+            && !tolerated_rtl_cross_wm_wrapper(element, scope)
+            && !scope.cross_wm_rtl_wrapper_active)
+}
+
+// True iff this element breaks out of any of the five transformed-fixed-
+// owner scopes it currently inherits (the five profiles reject mixed-mode
+// nested or mixed-direction nested descendants as their own `complex_layout`
+// equivalents).
+fn any_transformed_owner_scope_breaks(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    breaks_vertical_rl_owner(element, scope)
+        || breaks_vertical_lr_owner(element, scope)
+        || breaks_sideways_rl_owner(element, scope)
+        || breaks_sideways_lr_owner(element, scope)
+        || breaks_horizontal_tb_rtl_owner(element, scope)
+}
+
+// True iff this element is either admitted as a new transformed-fixed
+// owner by one of the vertical / sideways profiles, or sits inside an
+// already-admitted scope matching its own writing-mode / direction.
+// Horizontal-tb-rtl does not appear here because the baseline
+// `complex_layout` already passes horizontal-tb through — the
+// horizontal-tb-rtl scope exists only to reject direction flips later.
+fn admitted_by_any_transformed_owner_profile(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    safe_vertical_rl_transformed_owner(element, display)
+        || inside_vertical_rl_owner(element, scope)
+        || safe_vertical_lr_transformed_owner(element, display)
+        || inside_vertical_lr_owner(element, scope)
+        || safe_sideways_rl_transformed_owner(element, display)
+        || inside_sideways_rl_owner(element, scope)
+        || safe_sideways_lr_transformed_owner(element, display)
+        || inside_sideways_lr_owner(element, scope)
+}
+
+// A `direction: rtl` on an element's style; `ltr` and any other value are
+// treated as `ltr` (the UA initial), matching the cascade's resolved
+// `direction` property.
+fn element_direction_rtl(style: &ComputedStyle) -> bool {
+    style
+        .get("direction")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("rtl"))
+}
+
+fn vertical_rl_child_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    scope.vertical_rl_owner || safe_vertical_rl_transformed_owner(element, display)
+}
+
+// Inside an admitted vertical-rl owner, a descendant that inherits (or
+// re-declares) `writing-mode: vertical-rl` with the owner's `direction` is
+// NOT what `complex_layout` was guarding against — the physical insets are
+// still resolved in the owner's local frame. An explicit different
+// writing-mode on a descendant, or a `direction` flip away from the owner's,
+// drops out of the scope and is rejected by `breaks_vertical_rl_owner`
+// below.
+fn inside_vertical_rl_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.vertical_rl_owner {
+        return false;
+    }
+    let style = &element.style;
+    let writing_mode_matches = style
+        .get("writing-mode")
+        .is_none_or(|mode| mode.trim().eq_ignore_ascii_case("vertical-rl"));
+    let direction_matches = style
+        .get("direction")
+        .is_none_or(|value| element_direction_rtl_literal(value) == scope.rtl_owner);
+    writing_mode_matches && direction_matches
+}
+
+// An explicit writing-mode that differs from the admitted owner's
+// `vertical-rl`, or a `direction` change away from the owner's recorded
+// direction, drops the descendant out of the proven profile. The resulting
+// mixed-flow layout has not been verified — reject it explicitly.
+fn breaks_vertical_rl_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.vertical_rl_owner {
+        return false;
+    }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
+    let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        // Inside a tolerated cross-wm rtl wrapper scope, the wrapper's
+        // writing-mode and effective rtl direction cascade down; the
+        // outer owner's recorded rtl state is no longer authoritative.
+        // Only an explicit non-rtl direction on a descendant breaks.
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
+    let writing_mode_breaks = style
+        .get("writing-mode")
+        .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("vertical-rl"));
+    let direction_breaks = style
+        .get("direction")
+        .is_some_and(|value| element_direction_rtl_literal(value) != scope.rtl_owner);
+    writing_mode_breaks || direction_breaks
+}
+
+// Inside a tolerated cross-wm rtl wrapper scope, the effective direction
+// stays rtl across the admitted wrapper; a descendant that cascades a
+// non-rtl direction breaks that assumption. Explicit `ltr` on a descendant
+// is the one shape that falls out — a direction unset on the descendant
+// inherits the wrapper's rtl.
+fn rtl_cross_wm_descendant_breaks_direction(style: &ComputedStyle) -> bool {
+    style
+        .get("direction")
+        .is_some_and(|value| !element_direction_rtl_literal(value))
+}
+
+fn vertical_lr_child_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    scope.vertical_lr_owner || safe_vertical_lr_transformed_owner(element, display)
+}
+
+// Inside an admitted vertical-lr owner, a descendant that inherits (or
+// re-declares) `writing-mode: vertical-lr` with the owner's `direction` is
+// NOT what `complex_layout` was guarding against — the physical insets are
+// still resolved in the owner's local frame. An explicit different
+// writing-mode on a descendant, or a `direction` flip away from the owner's,
+// drops out of the scope and is rejected by `breaks_vertical_lr_owner`
+// below.
+fn inside_vertical_lr_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.vertical_lr_owner {
+        return false;
+    }
+    let style = &element.style;
+    let writing_mode_matches = style
+        .get("writing-mode")
+        .is_none_or(|mode| mode.trim().eq_ignore_ascii_case("vertical-lr"));
+    let direction_matches = style
+        .get("direction")
+        .is_none_or(|value| element_direction_rtl_literal(value) == scope.rtl_owner);
+    writing_mode_matches && direction_matches
+}
+
+// An explicit writing-mode that differs from the admitted owner's
+// `vertical-lr`, or a `direction` change away from the owner's recorded
+// direction, drops the descendant out of the proven profile. The resulting
+// mixed-flow layout has not been verified — reject it explicitly.
+fn breaks_vertical_lr_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.vertical_lr_owner {
+        return false;
+    }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
+    let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
+    let writing_mode_breaks = style
+        .get("writing-mode")
+        .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("vertical-lr"));
+    let direction_breaks = style
+        .get("direction")
+        .is_some_and(|value| element_direction_rtl_literal(value) != scope.rtl_owner);
+    writing_mode_breaks || direction_breaks
+}
+
+fn sideways_rl_child_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    scope.sideways_rl_owner || safe_sideways_rl_transformed_owner(element, display)
+}
+
+// Inside an admitted sideways-rl owner, a descendant that inherits (or
+// re-declares) `writing-mode: sideways-rl` with the owner's `direction` is
+// NOT what `complex_layout` was guarding against — the physical insets are
+// still resolved in the owner's local frame (`sideways-rl` and
+// `vertical-rl` share the same block/inline axes in Chrome; only glyph
+// orientation differs, and the fixed descendant does not care). An
+// explicit different writing-mode on a descendant, or a `direction` flip
+// away from the owner's, drops out of the scope and is rejected by
+// `breaks_sideways_rl_owner` below.
+fn inside_sideways_rl_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.sideways_rl_owner {
+        return false;
+    }
+    let style = &element.style;
+    let writing_mode_matches = style
+        .get("writing-mode")
+        .is_none_or(|mode| mode.trim().eq_ignore_ascii_case("sideways-rl"));
+    let direction_matches = style
+        .get("direction")
+        .is_none_or(|value| element_direction_rtl_literal(value) == scope.rtl_owner);
+    writing_mode_matches && direction_matches
+}
+
+// An explicit writing-mode that differs from the admitted owner's
+// `sideways-rl`, or a `direction` change away from the owner's recorded
+// direction, drops the descendant out of the proven profile. The resulting
+// mixed-flow layout has not been verified — reject it explicitly.
+fn breaks_sideways_rl_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.sideways_rl_owner {
+        return false;
+    }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
+    let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
+    let writing_mode_breaks = style
+        .get("writing-mode")
+        .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("sideways-rl"));
+    let direction_breaks = style
+        .get("direction")
+        .is_some_and(|value| element_direction_rtl_literal(value) != scope.rtl_owner);
+    writing_mode_breaks || direction_breaks
+}
+
+fn sideways_lr_child_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    scope.sideways_lr_owner || safe_sideways_lr_transformed_owner(element, display)
+}
+
+// Inside an admitted sideways-lr owner, a descendant that inherits (or
+// re-declares) `writing-mode: sideways-lr` with the owner's `direction` is
+// NOT what `complex_layout` was guarding against — the physical insets are
+// still resolved in the owner's local frame (`sideways-lr` and
+// `vertical-lr` share the same block/inline axes in Chrome; only glyph
+// orientation differs, and the fixed descendant does not care). An
+// explicit different writing-mode on a descendant, or a `direction` flip
+// away from the owner's, drops out of the scope and is rejected by
+// `breaks_sideways_lr_owner` below.
+fn inside_sideways_lr_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.sideways_lr_owner {
+        return false;
+    }
+    let style = &element.style;
+    let writing_mode_matches = style
+        .get("writing-mode")
+        .is_none_or(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"));
+    let direction_matches = style
+        .get("direction")
+        .is_none_or(|value| element_direction_rtl_literal(value) == scope.rtl_owner);
+    writing_mode_matches && direction_matches
+}
+
+// An explicit writing-mode that differs from the admitted owner's
+// `sideways-lr`, or a `direction` change away from the owner's recorded
+// direction, drops the descendant out of the proven profile. The resulting
+// mixed-flow layout has not been verified — reject it explicitly.
+fn breaks_sideways_lr_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.sideways_lr_owner {
+        return false;
+    }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
+    let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
+    let writing_mode_breaks = style
+        .get("writing-mode")
+        .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("sideways-lr"));
+    let direction_breaks = style
+        .get("direction")
+        .is_some_and(|value| element_direction_rtl_literal(value) != scope.rtl_owner);
+    writing_mode_breaks || direction_breaks
+}
+
+// A literal `direction` declaration value (not through cascade lookup): `rtl`
+// is `true`, any other string is `false`. Mirrors the cascade — unknown
+// values are treated as the UA initial `ltr`.
+fn element_direction_rtl_literal(value: &str) -> bool {
+    value.trim().eq_ignore_ascii_case("rtl")
+}
+
+// A single non-containing-block wrapper between the admitted transformed
+// fixed owner and its `position:fixed` leaf may re-declare
+// `writing-mode: horizontal-tb` + `direction: rtl` across two narrow
+// outer shapes, so long as:
+//
+//   - The outer owner's logical start corner coincides with its physical
+//     top-left in viewport coords: either a `vertical-lr` + `direction:
+//     ltr` outer (inline-start = top, block-start = left) or a
+//     `sideways-lr` + `direction: rtl` outer (direction flips sideways-
+//     lr's bottom-up inline back to top). These are the only two
+//     admitted transformed-owner profiles for which the current block-
+//     fragment positioner anchors the fixed leaf at its outer's physical
+//     top-left when the leaf cascades back to horizontal-tb through the
+//     wrapper. The other three admitted outer profiles — `vertical-rl`,
+//     `sideways-rl`, and `horizontal-tb` + `direction: rtl` — anchor the
+//     leaf at a different corner (inline-start = right or bottom), and
+//     the positioner still does not map Chrome 158's physical `left` /
+//     `top` through the wrapper for them (recorded in the fixture file
+//     for the follow-up block-fragment positioner slice to admit),
+//   - The wrapper itself declares `writing-mode: horizontal-tb` AND
+//     `direction: rtl`. Any other wrapper writing-mode / direction
+//     combination keeps the leaf in a non-horizontal-tb cascade and
+//     the positioner no longer matches Chrome,
+//   - It does NOT itself establish a fixed-containing-block (no
+//     `transform`, no containing-block-forming individual transform),
+//   - It does NOT re-enter a 3D context (`preserve-3d` is banned so the
+//     Chrome 158 rect stays on the planar-2D path),
+//   - It is NOT the `position:fixed` leaf itself (the leaf's own wm/dir
+//     admission is a separate scope),
+//   - The scope has not already tolerated one such wrapper — admit a
+//     single intermediate wm/direction turn, not a chain of them.
+//
+// Chrome 158's `getBoundingClientRect` on the fixed leaf for both
+// admitted shapes in `fixed-rtl-writing-mode-nested-chrome158.json` is
+// the outer owner's transformed rect shifted by the leaf's physical
+// `left` / `top` insets within 0 — the fixture file pins that for both
+// cases and, for completeness, for every other cross-wm nested shape
+// the positioner cannot yet match (narrowing the predicate rather than
+// fudging tolerance per the task's rule).
+fn tolerated_rtl_cross_wm_wrapper(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if scope.cross_wm_rtl_wrapper_active {
+        return false;
+    }
+    if !is_top_start_corner_outer_scope(scope) {
+        return false;
+    }
+    let style = &element.style;
+    let wm_horizontal_tb = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("horizontal-tb"));
+    let direction_rtl = style
+        .get("direction")
+        .is_some_and(element_direction_rtl_literal);
+    if !wm_horizontal_tb || !direction_rtl {
+        return false;
+    }
+    if establishes_transform(style) || has_individual_transform(style) {
+        return false;
+    }
+    if preserves_3d(style) {
+        return false;
+    }
+    if style
+        .get("position")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("fixed"))
+    {
+        return false;
+    }
+    true
+}
+
+// True iff the outer transformed-fixed-owner scope anchors its logical
+// start corner at the physical top-left in viewport coords. Only two of
+// the five admitted owner profiles qualify: vertical-lr + ltr direction
+// (block-start = left, inline-start = top) and sideways-lr + rtl
+// direction (sideways-lr's bottom-up inline is flipped by rtl back to
+// top). Used to route `tolerated_rtl_cross_wm_wrapper` away from the
+// three owner profiles whose block-fragment positioner leaf rect does
+// not yet match Chrome 158 across a cross-wm wrapper.
+fn is_top_start_corner_outer_scope(scope: Scope) -> bool {
+    (scope.vertical_lr_owner && !scope.rtl_owner) || (scope.sideways_lr_owner && scope.rtl_owner)
+}
+
+// Narrow admission: a `horizontal-tb` + `direction: rtl` block owner that
+// also establishes a transformed fixed containing block. The baseline
+// horizontal-tb path already admits this profile — physical insets expand
+// out of logical `inset-inline-*` through the cascade — but a child scope
+// has to record the rtl direction so a descendant that flips to `ltr`
+// (which would need an unverified bidi placement path at the fixed leaf)
+// is rejected explicitly.
+fn safe_horizontal_tb_rtl_transformed_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    let style = &element.style;
+    let writing_mode_horizontal = style
+        .get("writing-mode")
+        .is_none_or(|mode| mode.trim().eq_ignore_ascii_case("horizontal-tb"));
+    let direction_rtl = element_direction_rtl(style);
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
+    writing_mode_horizontal
+        && direction_rtl
+        && block_display
+        && establishes_transform(style)
+        && supported_containing_block(style)
+}
+
+fn horizontal_tb_rtl_child_scope(
+    element: &crate::style::StyledElement,
+    display: Display,
+    scope: Scope,
+) -> bool {
+    scope.horizontal_tb_rtl_owner || safe_horizontal_tb_rtl_transformed_owner(element, display)
+}
+
+// A descendant inside an admitted horizontal-tb + rtl owner that flips
+// `direction` to `ltr`, or re-declares a non-`horizontal-tb` writing mode,
+// drops out of the proven profile. The resulting mixed-flow layout has
+// not been verified — reject it explicitly.
+fn breaks_horizontal_tb_rtl_owner(element: &crate::style::StyledElement, scope: Scope) -> bool {
+    if !scope.horizontal_tb_rtl_owner {
+        return false;
+    }
+    if tolerated_rtl_cross_wm_wrapper(element, scope) {
+        return false;
+    }
+    let style = &element.style;
+    if scope.cross_wm_rtl_wrapper_active {
+        return rtl_cross_wm_descendant_breaks_direction(style);
+    }
+    let writing_mode_breaks = style
+        .get("writing-mode")
+        .is_some_and(|mode| !mode.trim().eq_ignore_ascii_case("horizontal-tb"));
+    let direction_breaks = style
+        .get("direction")
+        .is_some_and(|value| !element_direction_rtl_literal(value));
+    writing_mode_breaks || direction_breaks
+}
+
+pub(crate) fn vertical_fixed_leaf_owner(element: &crate::StyledElement) -> bool {
+    vertical::owner(element)
+}
+
+fn certify_grid_profiles(visit: &CertificateVisit, state: &mut CertificateState) -> Option<()> {
+    certify_single_grid(visit, state)?;
+    certify_multi_grid(visit, state)?;
+    vertical::certify(visit, state)
 }
 
 fn unsupported_scope_owner(
@@ -660,6 +1301,7 @@ fn supported_scope_transform(
         && (contained || css_transform)
         && (!css_transform
             || supported_containing_block(&element.style)
+            || (scope.flat_3d && flat3d::owner(&element.style))
             || (scope.parent_grid && safe_flex))
 }
 
@@ -896,6 +1538,7 @@ fn top_layer_scope(element: &crate::style::StyledElement, scope: Scope) -> Scope
             allow_auto: scope.allow_auto,
             allow_will_change: scope.allow_will_change,
             allow_grid: scope.allow_grid,
+            flat_3d: scope.flat_3d,
             ..Scope::default()
         }
     } else {
@@ -1068,6 +1711,105 @@ fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
     vertical || complex_display
 }
 
+// Narrow admission: a block owner that resolves its block axis right-to-left
+// across either `direction: ltr` or `direction: rtl`. The cascade resolves
+// logical `inset-inline-*` into physical `left` / `right` before the fixed
+// descendant reaches this profile, so both directions leave the physical
+// `top` / `left` resolution in the owner's local frame unchanged. Used only
+// to override `complex_layout` when the owner also establishes a transformed
+// fixed containing block.
+fn safe_vertical_rl_transformed_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    let style = &element.style;
+    let writing_mode = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("vertical-rl"));
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
+    writing_mode
+        && block_display
+        && establishes_transform(style)
+        && supported_containing_block(style)
+}
+
+// Narrow admission: a block owner that lays its block axis left-to-right
+// in the vertical dimension across either `direction: ltr` or
+// `direction: rtl`. The cascade resolves logical `inset-inline-*` into
+// physical `left` / `right` before the fixed descendant reaches this
+// profile, so both directions leave the physical `top` / `left` resolution
+// in the owner's local frame unchanged. Used only to override
+// `complex_layout` when the owner also establishes a transformed fixed
+// containing block.
+fn safe_vertical_lr_transformed_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    let style = &element.style;
+    let writing_mode = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("vertical-lr"));
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
+    writing_mode
+        && block_display
+        && establishes_transform(style)
+        && supported_containing_block(style)
+}
+
+// Narrow admission: a block owner that lays its block axis right-to-left
+// in the vertical dimension under `writing-mode: sideways-rl` across
+// either `direction: ltr` or `direction: rtl`. Chrome collapses
+// `sideways-rl` onto the same block/inline axes as `vertical-rl` for
+// placement (only glyph orientation differs — glyphs are always rotated
+// 90° CW, which does not affect `getBoundingClientRect` of a fixed
+// descendant). The cascade resolves logical `inset-inline-*` into
+// physical `left` / `right` before the fixed descendant reaches this
+// profile, so both directions leave the physical `top` / `left`
+// resolution in the owner's local frame unchanged. Used only to override
+// `complex_layout` when the owner also establishes a transformed fixed
+// containing block.
+fn safe_sideways_rl_transformed_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    let style = &element.style;
+    let writing_mode = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-rl"));
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
+    writing_mode
+        && block_display
+        && establishes_transform(style)
+        && supported_containing_block(style)
+}
+
+// Narrow admission: a block owner that lays its block axis left-to-right
+// in the vertical dimension under `writing-mode: sideways-lr` across
+// either `direction: ltr` or `direction: rtl`. Chrome collapses
+// `sideways-lr` onto the same block/inline axes as `vertical-lr` for
+// placement (only glyph orientation differs — glyphs are always rotated
+// 90° CCW, which does not affect `getBoundingClientRect` of a fixed
+// descendant). The cascade resolves logical `inset-inline-*` into
+// physical `left` / `right` before the fixed descendant reaches this
+// profile, so both directions leave the physical `top` / `left`
+// resolution in the owner's local frame unchanged. Used only to override
+// `complex_layout` when the owner also establishes a transformed fixed
+// containing block.
+fn safe_sideways_lr_transformed_owner(
+    element: &crate::style::StyledElement,
+    display: Display,
+) -> bool {
+    let style = &element.style;
+    let writing_mode = style
+        .get("writing-mode")
+        .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"));
+    let block_display = matches!(display, Display::Block | Display::Flex | Display::Grid);
+    writing_mode
+        && block_display
+        && establishes_transform(style)
+        && supported_containing_block(style)
+}
+
 // Single-item columns need proof that generated content cannot raise the minimum.
 fn simple_flex_parent(
     element: &crate::style::StyledElement,
@@ -1076,12 +1818,8 @@ fn simple_flex_parent(
 ) -> bool {
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
-    if display == Display::InlineGrid {
-        return no_generated_content && safe_multi_grid_parent(element);
-    }
-    if display == Display::Grid {
-        return no_generated_content
-            && (safe_single_grid_parent(element) || safe_multi_grid_parent(element));
+    if let Some(grid) = simple_flex_grid_parent(element, display, no_generated_content) {
+        return grid;
     }
     if display == Display::InlineFlex {
         return no_generated_content && safe_inline_flex_parent(element);
@@ -1090,6 +1828,28 @@ fn simple_flex_parent(
         return false;
     }
     simple_flex_contents(element, no_generated_content)
+}
+
+fn simple_flex_grid_parent(
+    element: &crate::style::StyledElement,
+    display: Display,
+    no_generated_content: bool,
+) -> Option<bool> {
+    if display == Display::InlineGrid {
+        return Some(
+            no_generated_content
+                && (safe_multi_grid_parent(element) || safe_grid_placement_parent(element)),
+        );
+    }
+    if display == Display::Grid {
+        return Some(
+            no_generated_content
+                && (safe_single_grid_parent(element)
+                    || safe_multi_grid_parent(element)
+                    || safe_grid_placement_parent(element)),
+        );
+    }
+    None
 }
 
 fn simple_flex_contents(element: &crate::style::StyledElement, no_generated_content: bool) -> bool {
@@ -1252,6 +2012,35 @@ pub(crate) fn safe_multi_column_parent(element: &crate::style::StyledElement) ->
     safe_column_parent_count(element, 2)
 }
 
+// Non-wrapping column flex: the proof admits 9..=16 only when every item
+// carries a literal flex factor (grow/shrink/basis). `safe_column_parent_count`
+// transposes the column to a row and routes to `safe_row_parent_count`, so the
+// row proof's existing literal-factor distribution covers the transposed case
+// identically. The 2..=8 case continues to admit the legacy auto path. The
+// column-wrap, intrinsic-basis and percentage-basis paths keep their own caps;
+// only the gated literal-factor profile is widened here.
+const COLUMN_FLEX_MAX_ITEMS: usize = 16;
+const COLUMN_FLEX_LEGACY_CAP: usize = 8;
+
+fn column_child_has_literal_factor(child: &crate::style::StyledElement) -> bool {
+    ["flex-grow", "flex-shrink", "flex-basis"]
+        .into_iter()
+        .any(|name| child.style.get(name).is_some())
+}
+
+fn column_flex_count_safe(element: &crate::style::StyledElement, minimum: usize) -> bool {
+    let count = element.children.len();
+    if !(minimum..=COLUMN_FLEX_MAX_ITEMS).contains(&count) {
+        return false;
+    }
+    if count <= COLUMN_FLEX_LEGACY_CAP {
+        return true;
+    }
+    element.children.iter().all(
+        |node| matches!(node, StyledNode::Element(child) if column_child_has_literal_factor(child)),
+    )
+}
+
 pub(crate) fn safe_inline_flex_parent(element: &crate::style::StyledElement) -> bool {
     display_of(&element.style) == Display::InlineFlex
         && (safe_row_parent_count(element, 1) || safe_column_parent_count(element, 1))
@@ -1311,7 +2100,7 @@ fn safe_column_parent_count(element: &crate::style::StyledElement, minimum: usiz
     let normalized = proof_without_whitespace(element);
     let element = normalized.as_ref().unwrap_or(element);
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
-    if !(minimum..=8).contains(&element.children.len())
+    if !column_flex_count_safe(element, minimum)
         || !matches!(direction, "column" | "column-reverse")
         || !initial_or(&element.style, "flex-wrap", &["nowrap"])
     {
@@ -1466,8 +2255,20 @@ fn row_effects_safe(style: &ComputedStyle) -> bool {
         .any(|name| style.get(name).is_some()))
 }
 
+// Non-wrapping row flex: the proof admits 9..=32 only when every item carries a
+// literal flex factor (grow/shrink/basis), so the distribution path matches
+// Chrome exactly without relying on content-driven sizing. The 2..=8 case
+// continues to admit the legacy auto path (shrink-to-fit without explicit
+// factors). Row plain-item grandchild count (`safe_row_plain_item`), the
+// transposed column path (`safe_multi_column_parent`) and grid paths all keep
+// their own caps; the wrapping path (`wrapping_style_safe`) rides the same
+// literal-factor extension to 32 as well.
+const ROW_FLEX_MAX_ITEMS: usize = 32;
+const ROW_FLEX_LEGACY_CAP: usize = 8;
+
 fn row_parent_identity_safe(element: &crate::style::StyledElement, minimum: usize) -> bool {
-    (minimum..=8).contains(&element.children.len()) && element.style.has_cascade_provenance()
+    (minimum..=ROW_FLEX_MAX_ITEMS).contains(&element.children.len())
+        && element.style.has_cascade_provenance()
 }
 
 fn row_parent_profile_safe(
@@ -1559,6 +2360,19 @@ fn safe_row_plain_item(child: &crate::style::StyledElement, wrap: bool) -> bool 
     probe
         .style
         .set("transform", "translate(0px,0px)".to_string());
+    // An empty content-basis child has no literal width/height; the downstream
+    // grid-item probe rejects the auto axis and the 0-px case, so stamp a
+    // placeholder 1x1 on the probe (the real sizes come from `(0, parent_h)`
+    // in `row_item_dimensions`) and drop the content basis so its presence
+    // doesn't itself trip the filter.
+    if empty_content_basis_child(child) {
+        probe.style.set("width", "1px".to_string());
+        probe.style.set("height", "1px".to_string());
+        probe.style.remove("flex-basis");
+    }
+    if !strip_admitted_flex_order(&mut probe) {
+        return false;
+    }
     if !safe_grid_item(&probe) {
         return false;
     }
@@ -1571,8 +2385,12 @@ fn row_item_owner(child: &crate::style::StyledElement, wrap: bool) -> Option<boo
             return None;
         }
     } else {
-        if !safe_grid_item(child)
-            || !simple_flex_item(child)
+        let mut probe = child.clone();
+        if !strip_admitted_flex_order(&mut probe) {
+            return None;
+        }
+        if !safe_grid_item(&probe)
+            || !simple_flex_item(&probe)
             || !multi_row_aligned_translate(&child.style)
         {
             return None;
@@ -1587,18 +2405,55 @@ fn row_item_visibility_safe(style: &ComputedStyle) -> bool {
 }
 
 fn row_item_dimensions(child: &crate::style::StyledElement) -> Option<(f32, f32)> {
-    if !matches!(&child.tag, crate::Tag::Html(name) if name == "div")
-        || child.style.get("-internal-column-flex-variable").is_some()
-        || child.style.get("flex").is_some()
-    {
+    if !row_item_shape_safe(child) {
         return None;
+    }
+    // Empty content-basis children (flex-basis: content or flex-basis: auto with
+    // auto width, no children/text) resolve to a zero main-size basis stretched
+    // to the parent height (Chrome 158 renders them at 0 x parent_height when
+    // the row owner itself has a definite cross axis). The parent's height
+    // literal is already proven by `safe_row_parent_count`.
+    if empty_content_basis_child(child) {
+        return Some((0.0, 0.0));
     }
     let w = child.style.get("width").and_then(grid_literal_px)?;
     let h = child.style.get("height").and_then(grid_literal_px)?;
-    if !row_axis_aligned(w) || !row_axis_aligned(h) || !row_item_visibility_safe(&child.style) {
-        return None;
+    (row_axis_aligned(w) && row_axis_aligned(h)).then_some((w, h))
+}
+
+fn row_item_shape_safe(child: &crate::style::StyledElement) -> bool {
+    matches!(&child.tag, crate::Tag::Html(name) if name == "div")
+        && child.style.get("-internal-column-flex-variable").is_none()
+        && child.style.get("flex").is_none()
+        && row_item_visibility_safe(&child.style)
+}
+
+// A child whose intrinsic main size is zero without any shaping work: no
+// element children, no text children, auto width, and either `flex-basis:
+// content` or `flex-basis: auto` (with the auto width meaning the basis
+// resolves from the empty content, which is 0).
+fn empty_content_basis_child(child: &crate::style::StyledElement) -> bool {
+    if !child.children.is_empty() {
+        return false;
     }
-    Some((w, h))
+    let width_is_auto = child
+        .style
+        .get("width")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("auto"));
+    let height_is_auto = child
+        .style
+        .get("height")
+        .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("auto"));
+    if !(width_is_auto && height_is_auto) {
+        return false;
+    }
+    match child.style.get("flex-basis") {
+        Some(v) if css_whitespace_only(v) => {
+            matches!(v.trim().to_ascii_lowercase().as_str(), "content" | "auto")
+        }
+        None => true,
+        _ => false,
+    }
 }
 
 fn row_item_sizes(element: &crate::style::StyledElement, wrap: bool) -> Option<Vec<(f32, f32)>> {
@@ -1880,6 +2735,11 @@ fn row_used_widths(
         .map(|(width, _)| f64::from(*width) * ratio)
         .collect();
     let explicit_flex = element.children.iter().any(|node| matches!(node, StyledNode::Element(child) if ["flex-grow", "flex-shrink", "flex-basis"].into_iter().any(|name| child.style.get(name).is_some())));
+    // Beyond the legacy cap only the literal-factor path is proven: without it
+    // the shrink-to-fit case has no Chrome oracle in this count range.
+    if element.children.len() > ROW_FLEX_LEGACY_CAP && !explicit_flex {
+        return None;
+    }
     if explicit_flex {
         if wrap {
             return None;
@@ -1978,11 +2838,101 @@ fn literal_flex_factor(style: &ComputedStyle, name: &str, default: f64) -> Optio
     }
 }
 
-fn literal_flex_basis(style: &ComputedStyle, width: f32) -> Option<f32> {
+// CSS `order` on a flex item: a plain signed integer. Chrome accepts the full i32
+// range; this admission caps at ±100, which keeps the admitted stable sort small
+// and keeps unusual authored values out of the bounded fast path. Non-integer or
+// out-of-range declarations keep `order` outside the admitted profile.
+pub(crate) const FLEX_ORDER_LIMIT: i32 = 100;
+
+pub(crate) fn admitted_flex_order(value: &str) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let trimmed = value.trim();
+    let digits = trimmed
+        .strip_prefix('-')
+        .or_else(|| trimmed.strip_prefix('+'))
+        .unwrap_or(trimmed);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    trimmed
+        .parse::<i32>()
+        .is_ok_and(|v| (-FLEX_ORDER_LIMIT..=FLEX_ORDER_LIMIT).contains(&v))
+}
+
+// The downstream `safe_grid_item` probe still rejects any `order` declaration,
+// so admitted-order flex items strip `order` from their probe before calling it
+// and let the layout pass re-apply the sort from the original item's style.
+fn strip_admitted_flex_order(probe: &mut crate::style::StyledElement) -> bool {
+    match probe.style.get("order") {
+        None => true,
+        Some(value) => {
+            if !admitted_flex_order(value) {
+                return false;
+            }
+            probe.style.remove("order");
+            true
+        }
+    }
+}
+
+// A rounded declaration must not become proof of an exact containing axis.
+fn percentage_row_axis(value: &str) -> Option<f32> {
+    let used = literal_nonnegative_px(value)?;
+    let value = value.trim();
+    let exact = value
+        .strip_suffix("px")
+        .unwrap_or(value)
+        .parse::<f64>()
+        .ok()?;
+    (f64::from(used) == exact).then_some(used)
+}
+
+// This row proof has a definite, edge-free main axis. Resolve percentages
+// against that whole axis, before subtracting gutters for flex distribution.
+fn percentage_row_literal(value: &str) -> Option<f32> {
+    if !finite_css_signed_length(value, true) {
+        return None;
+    }
+    let crate::layout::value::LengthPct::Pct(percent) = parse_length_pct(value, DEFAULT_FONT_SIZE)?
+    else {
+        return None;
+    };
+    let literal = value.trim().strip_suffix('%')?.parse::<f64>().ok()?;
+    (literal == f64::from(percent)).then_some(percent)
+}
+
+fn percentage_row_basis(value: &str, parent_width: Option<f32>) -> Option<f32> {
+    let percent = percentage_row_literal(value)?;
+    let width = parent_width?;
+    let exact = f64::from(percent) / 100.0 * f64::from(width);
+    let used = percent / 100.0 * width;
+    // Match native f32 evaluation and Blink's 1/64px grid without rounding proof.
+    (percent >= 0.0
+        && exact <= 1_000_000.0
+        && (exact * 64.0).fract() == 0.0
+        && f64::from(used) == exact)
+        .then_some(used)
+}
+
+fn literal_flex_basis(
+    style: &ComputedStyle,
+    width: f32,
+    parent_width: Option<f32>,
+    empty_content: bool,
+) -> Option<f32> {
     match style.get("flex-basis") {
         None => Some(width),
         Some(value) if css_whitespace_only(value) && value.trim().eq_ignore_ascii_case("auto") => {
             Some(width)
+        }
+        Some(value)
+            if empty_content
+                && css_whitespace_only(value)
+                && value.trim().eq_ignore_ascii_case("content") =>
+        {
+            Some(0.0)
         }
         Some(value) if zero_percentage(value) => Some(0.0),
         Some(value) if finite_nonnegative_px(value) => {
@@ -1995,7 +2945,7 @@ fn literal_flex_basis(style: &ComputedStyle, width: f32) -> Option<f32> {
                 _ => None,
             }
         }
-        _ => None,
+        Some(value) => percentage_row_basis(value, parent_width),
     }
 }
 
@@ -2008,6 +2958,7 @@ fn literal_flex_inputs(
     let mut flex_sizes = Vec::new();
     let mut grows = Vec::new();
     let mut shrinks = Vec::new();
+    let parent_width = element.style.get("width").and_then(percentage_row_axis);
     for (node, (width, _)) in element.children.iter().zip(sizes) {
         let StyledNode::Element(child) = node else {
             return None;
@@ -2020,7 +2971,12 @@ fn literal_flex_inputs(
         }
         grows.push(literal_flex_factor(&child.style, "flex-grow", 0.0)?);
         shrinks.push(literal_flex_factor(&child.style, "flex-shrink", 1.0)?);
-        let basis = literal_flex_basis(&child.style, *width)?;
+        let basis = literal_flex_basis(
+            &child.style,
+            *width,
+            parent_width,
+            empty_content_basis_child(child),
+        )?;
         flex_sizes.push(f64::from(basis));
     }
     Some((flex_sizes, grows, shrinks))
@@ -2235,10 +3191,39 @@ fn wrapping_effects_safe(style: &ComputedStyle) -> bool {
         .any(|name| style.get(name).is_some()))
 }
 
+// Wrapping row flex admits 2..=8 items under the legacy profile and extends to
+// 9..=32 only when every child carries a literal flex-grow/flex-shrink/
+// flex-basis longhand. The per-line distribution path in `wrapping_line_widths`
+// already reuses `literal_flex_widths` on each wrapped row, so a line's
+// distribution is independent of how many lines the container holds. The
+// column-wrap and intrinsic-basis paths keep their own caps; only the gated
+// literal-factor profile is widened here.
+const WRAPPING_ROW_FLEX_MAX_ITEMS: usize = 32;
+const WRAPPING_ROW_FLEX_LEGACY_CAP: usize = 8;
+
+fn wrapping_child_has_literal_factor(child: &crate::style::StyledElement) -> bool {
+    ["flex-grow", "flex-shrink", "flex-basis"]
+        .into_iter()
+        .any(|name| child.style.get(name).is_some())
+}
+
+fn wrapping_count_safe(element: &crate::style::StyledElement) -> bool {
+    let count = element.children.len();
+    if !(2..=WRAPPING_ROW_FLEX_MAX_ITEMS).contains(&count) {
+        return false;
+    }
+    if count <= WRAPPING_ROW_FLEX_LEGACY_CAP {
+        return true;
+    }
+    element.children.iter().all(|node| {
+        matches!(node, StyledNode::Element(child) if wrapping_child_has_literal_factor(child))
+    })
+}
+
 fn wrapping_style_safe(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
     if display_of(style) != Display::Flex
-        || !(2..=8).contains(&element.children.len())
+        || !wrapping_count_safe(element)
         || !style.has_cascade_provenance()
         || style.get("-internal-flex-gap-uncertain").is_some()
         || style.get("flex-flow").is_some()
@@ -2293,12 +3278,19 @@ fn wrapping_item_owner(child: &crate::style::StyledElement) -> Option<bool> {
         }
         let mut probe = child.clone();
         probe.style.set("transform", "translate(0px,0px)".into());
+        if !strip_admitted_flex_order(&mut probe) {
+            return None;
+        }
         if !safe_grid_item(&probe) {
             return None;
         }
     } else {
-        if !simple_flex_item(child)
-            || !safe_grid_item(child)
+        let mut probe = child.clone();
+        if !strip_admitted_flex_order(&mut probe) {
+            return None;
+        }
+        if !simple_flex_item(&probe)
+            || !safe_grid_item(&probe)
             || !multi_row_aligned_translate(&child.style)
         {
             return None;
@@ -4339,12 +5331,14 @@ fn admitted_transform_function(name: &str, args: &str, allow_planar: bool) -> bo
             | "scale3d"
             | "rotate"
             | "rotatez"
+            | "rotate3d"
             | "skew"
             | "skewx"
             | "skewy"
             | "matrix"
+            | "matrix3d"
     ) || (!allow_planar
-        && ["translate3d", "scale3d", "rotatez"]
+        && ["translate3d", "scale3d", "rotatez", "rotate3d", "matrix3d"]
             .iter()
             .any(|v| name.eq_ignore_ascii_case(v)))
         || !valid_function(name, args)
@@ -4365,7 +5359,7 @@ fn has_planar_3d(style: &ComputedStyle) -> bool {
         return false;
     };
     while let Some((name, _, tail)) = function(remaining.trim()) {
-        if ["translate3d", "scale3d", "rotatez"]
+        if ["translate3d", "scale3d", "rotatez", "rotate3d", "matrix3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
@@ -4381,6 +5375,8 @@ fn collect_planar_safety(
     nodes: &[StyledNode],
     result: &mut std::collections::HashMap<usize, bool>,
     visible_nodes: &mut usize,
+    has_depth: &mut bool,
+    unavailable_3d_paint: &mut bool,
 ) -> bool {
     let mut all_safe = true;
     for node in nodes {
@@ -4392,7 +5388,15 @@ fn collect_planar_safety(
             continue;
         }
         *visible_nodes += 1;
-        let children_safe = collect_planar_safety(&element.children, result, visible_nodes);
+        *has_depth |= flat3d::uses_depth(&element.style);
+        *unavailable_3d_paint |= has_unavailable_3d_transform_paint(&element.style);
+        let children_safe = collect_planar_safety(
+            &element.children,
+            result,
+            visible_nodes,
+            has_depth,
+            unavailable_3d_paint,
+        );
         result.insert(std::ptr::from_ref(element) as usize, children_safe);
         let perspective = element
             .style
@@ -4402,7 +5406,8 @@ fn collect_planar_safety(
             && !perspective
             && !has_individual_transform(&element.style)
             && (!establishes_transform(&element.style)
-                || exact_functions(&element.style, true).is_some());
+                || exact_functions(&element.style, true).is_some()
+                || flat3d::owner(&element.style));
         all_safe &= children_safe && local_safe;
     }
     all_safe
@@ -4428,6 +5433,10 @@ pub(crate) fn planar_static_style(style: &ComputedStyle) -> bool {
 
 // Only literal zero translation depth and unit depth scale are 2D-equivalent.
 fn planar_depth(name: &str, args: &str) -> bool {
+    if name.eq_ignore_ascii_case("matrix3d") {
+        let values: Vec<_> = args.split(',').map(str::trim).collect();
+        return crate::layout::value::planar_matrix3d(&values).is_some();
+    }
     let third = || args.split(',').nth(2).map(str::trim);
     if name.eq_ignore_ascii_case("translate3d") {
         return third().is_some_and(|value| {
@@ -4442,7 +5451,31 @@ fn planar_depth(name: &str, args: &str) -> bool {
             .and_then(|value| value.parse::<f64>().ok())
             .is_some_and(|value| value == 1.0);
     }
+    if name.eq_ignore_ascii_case("rotate3d") {
+        return planar_z_axis_rotation(args);
+    }
     true
+}
+
+// A `rotate3d(x, y, z, angle)` projects to the 2D plane only when the
+// rotation axis is the z-axis: finite x = 0, finite y = 0, finite z != 0.
+// The sign of z selects the direction; the grammar guard separately
+// validates the angle argument.
+fn planar_z_axis_rotation(args: &str) -> bool {
+    let values: Vec<_> = args.split(',').map(str::trim).collect();
+    let [x, y, z, _angle] = values[..] else {
+        return false;
+    };
+    let parse = |value: &str| {
+        value
+            .parse::<f64>()
+            .ok()
+            .or_else(|| crate::layout::value::parse_calculated_number(value))
+            .filter(|number| number.is_finite())
+    };
+    matches!(parse(x), Some(value) if value == 0.0)
+        && matches!(parse(y), Some(value) if value == 0.0)
+        && matches!(parse(z), Some(value) if value != 0.0)
 }
 
 pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
@@ -4464,7 +5497,7 @@ pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
         return false;
     }
     while let Some((name, _, tail)) = function(remaining.trim()) {
-        if ["translate3d", "scale3d", "rotatez"]
+        if ["translate3d", "scale3d", "rotatez", "rotate3d", "matrix3d"]
             .iter()
             .any(|kind| name.eq_ignore_ascii_case(kind))
         {
@@ -4473,6 +5506,47 @@ pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
         remaining = tail;
     }
     false
+}
+
+fn unproved_3d_paint_function(name: &str, args: &str) -> bool {
+    if [
+        "matrix3d",
+        "rotatex",
+        "rotatey",
+        "rotate3d",
+        "translatez",
+        "scalez",
+        "perspective",
+    ]
+    .iter()
+    .any(|kind| name.eq_ignore_ascii_case(kind))
+    {
+        return true;
+    }
+    ["translate3d", "scale3d"]
+        .iter()
+        .any(|kind| name.eq_ignore_ascii_case(kind))
+        && (!valid_function(name, args) || !planar_depth(name, args))
+}
+
+pub(crate) fn has_unavailable_3d_transform_paint(style: &ComputedStyle) -> bool {
+    let Some(mut remaining) = style.get("transform") else {
+        return false;
+    };
+    while let Some((name, args, tail)) = function(remaining.trim()) {
+        if unproved_3d_paint_function(name, args) {
+            return true;
+        }
+        remaining = tail;
+    }
+    false
+}
+
+pub(crate) fn uses_flat_3d_projection(style: &ComputedStyle) -> bool {
+    flat3d::uses_depth(style)
+}
+pub(crate) fn flat_3d_context_style(style: &ComputedStyle) -> bool {
+    flat3d::context_style(style) && (!flat3d::uses_depth(style) || flat3d::owner(style))
 }
 
 pub(crate) fn exact_calculated_2d(style: &ComputedStyle) -> bool {
@@ -4688,6 +5762,13 @@ pub(super) fn auto_refinement_keys(
             auto_refinement_keys(&element.children, out);
         }
     }
+}
+
+pub(crate) fn establishes_transform_with_flat_evidence(
+    style: &ComputedStyle,
+    certified: bool,
+) -> bool {
+    establishes_transform(style) || (certified && flat3d::owner(style))
 }
 
 pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
@@ -5006,29 +6087,73 @@ fn closing_parenthesis(value: &str) -> Option<usize> {
     None
 }
 
-type Argument = fn(&str) -> bool;
+#[derive(Clone, Copy)]
+enum Argument {
+    Number,
+    Other(fn(&str) -> bool),
+}
+
+#[derive(Clone, Copy)]
+enum TransformNumbers {
+    LegacyFiniteF32,
+    CertifiedCssNumber,
+}
+
+impl Argument {
+    fn accepts(self, value: &str, numbers: TransformNumbers) -> bool {
+        match self {
+            Self::Number => match numbers {
+                TransformNumbers::LegacyFiniteF32 => number(value),
+                TransformNumbers::CertifiedCssNumber => {
+                    crate::layout::value::flat_css_number(value).is_some()
+                }
+            },
+            Self::Other(check) => check(value),
+        }
+    }
+}
+
 const FUNCTIONS: &[(&str, usize, usize, &[Argument])] = &[
-    ("translate", 1, 2, &[length]),
-    ("translatex", 1, 1, &[length]),
-    ("translatey", 1, 1, &[length]),
-    ("translatez", 1, 1, &[absolute_length]),
-    ("translate3d", 3, 3, &[length, length, absolute_length]),
-    ("scale", 1, 2, &[number]),
-    ("scalex", 1, 1, &[number]),
-    ("scaley", 1, 1, &[number]),
-    ("scalez", 1, 1, &[number]),
-    ("scale3d", 3, 3, &[number]),
-    ("rotate", 1, 1, &[angle]),
-    ("rotatex", 1, 1, &[angle]),
-    ("rotatey", 1, 1, &[angle]),
-    ("rotatez", 1, 1, &[angle]),
-    ("rotate3d", 4, 4, &[number, number, number, angle]),
-    ("skew", 1, 2, &[angle]),
-    ("skewx", 1, 1, &[angle]),
-    ("skewy", 1, 1, &[angle]),
-    ("perspective", 1, 1, &[perspective]),
-    ("matrix", 6, 6, &[number]),
-    ("matrix3d", 16, 16, &[number]),
+    ("translate", 1, 2, &[Argument::Other(length)]),
+    ("translatex", 1, 1, &[Argument::Other(length)]),
+    ("translatey", 1, 1, &[Argument::Other(length)]),
+    ("translatez", 1, 1, &[Argument::Other(absolute_length)]),
+    (
+        "translate3d",
+        3,
+        3,
+        &[
+            Argument::Other(length),
+            Argument::Other(length),
+            Argument::Other(absolute_length),
+        ],
+    ),
+    ("scale", 1, 2, &[Argument::Number]),
+    ("scalex", 1, 1, &[Argument::Number]),
+    ("scaley", 1, 1, &[Argument::Number]),
+    ("scalez", 1, 1, &[Argument::Number]),
+    ("scale3d", 3, 3, &[Argument::Number]),
+    ("rotate", 1, 1, &[Argument::Other(angle)]),
+    ("rotatex", 1, 1, &[Argument::Other(angle)]),
+    ("rotatey", 1, 1, &[Argument::Other(angle)]),
+    ("rotatez", 1, 1, &[Argument::Other(angle)]),
+    (
+        "rotate3d",
+        4,
+        4,
+        &[
+            Argument::Number,
+            Argument::Number,
+            Argument::Number,
+            Argument::Other(angle),
+        ],
+    ),
+    ("skew", 1, 2, &[Argument::Other(angle)]),
+    ("skewx", 1, 1, &[Argument::Other(angle)]),
+    ("skewy", 1, 1, &[Argument::Other(angle)]),
+    ("perspective", 1, 1, &[Argument::Other(perspective)]),
+    ("matrix", 6, 6, &[Argument::Number]),
+    ("matrix3d", 16, 16, &[Argument::Number]),
 ];
 
 fn css_whitespace_only(value: &str) -> bool {
@@ -5038,6 +6163,14 @@ fn css_whitespace_only(value: &str) -> bool {
 }
 
 fn valid_function(name: &str, arguments: &str) -> bool {
+    valid_function_numbers(name, arguments, TransformNumbers::LegacyFiniteF32)
+}
+
+fn valid_flat_function(name: &str, arguments: &str) -> bool {
+    valid_function_numbers(name, arguments, TransformNumbers::CertifiedCssNumber)
+}
+
+fn valid_function_numbers(name: &str, arguments: &str, numbers: TransformNumbers) -> bool {
     if !css_whitespace_only(arguments) {
         return false;
     }
@@ -5049,9 +6182,9 @@ fn valid_function(name: &str, arguments: &str) -> bool {
     if !(*min..=*max).contains(&args.len()) {
         return false;
     }
-    args.iter()
-        .enumerate()
-        .all(|(index, arg)| kinds[index.min(kinds.len() - 1)](&arg.to_ascii_lowercase()))
+    args.iter().enumerate().all(|(index, arg)| {
+        kinds[index.min(kinds.len() - 1)].accepts(&arg.to_ascii_lowercase(), numbers)
+    })
 }
 
 fn number(value: &str) -> bool {
@@ -5088,8 +6221,243 @@ fn angle(value: &str) -> bool {
     }
     ["deg", "grad", "rad", "turn"]
         .iter()
-        .find_map(|unit| value.strip_suffix(unit))
+        .find_map(|unit| crate::layout::value::strip_ascii_case_suffix(value, unit))
         .is_some_and(number)
+}
+
+// Static grid placement on a fixed-containing owner: admit a `display: grid`
+// container whose explicit `grid-template-columns` and `grid-template-rows`
+// (literal track lists; px and fr tracks) together with each child's integer
+// `grid-column` / `grid-row` lines fully determine every cell rect. Narrow by
+// design: 2..=12 children, fixed `column-gap` / `row-gap`, no auto flow, no
+// auto tracks, no `span`, no named lines, no subgrid. Validated against
+// Chrome 158 by `scripts/grid-placement-chrome-control.mjs`.
+fn grid_placement_cumulative(tracks: &[f32], gap: f32) -> Vec<f32> {
+    let mut acc = Vec::with_capacity(tracks.len() + 1);
+    acc.push(0.0);
+    let mut sum = 0.0_f32;
+    for &track in tracks {
+        sum += track + gap;
+        acc.push(sum);
+    }
+    acc
+}
+
+fn grid_placement_line_index(token: &str, lines: usize) -> Option<usize> {
+    let trimmed = token.trim();
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("auto")
+        || trimmed.starts_with('-')
+        || !trimmed.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let parsed: usize = trimmed.parse().ok()?;
+    (parsed >= 1 && parsed <= lines).then_some(parsed)
+}
+
+fn grid_placement_line_pair(
+    style: &ComputedStyle,
+    name: &str,
+    lines: usize,
+) -> Option<(usize, usize)> {
+    let value = style.get(name)?;
+    if !css_whitespace_only(value) {
+        return None;
+    }
+    let (start, end) = value.split_once('/')?;
+    let start = grid_placement_line_index(start, lines)?;
+    let end = grid_placement_line_index(end, lines)?;
+    (start < end).then_some((start, end))
+}
+
+fn grid_placement_parent_props_rejected(name: &str) -> bool {
+    name.starts_with("margin")
+        || name.starts_with("padding")
+        || name.starts_with("border")
+        || (name.starts_with("grid-")
+            && !matches!(name, "grid-template-columns" | "grid-template-rows"))
+        || matches!(
+            name,
+            "grid"
+                | "min-width"
+                | "max-width"
+                | "min-height"
+                | "max-height"
+                | "aspect-ratio"
+                | "box-sizing"
+                | "transform"
+                | "translate"
+                | "rotate"
+                | "scale"
+                | "zoom"
+                | "clip"
+                | "clip-path"
+                | "filter"
+                | "backdrop-filter"
+                | "perspective"
+                | "contain"
+                | "content-visibility"
+                | "will-change"
+                | "place-items"
+                | "place-content"
+                | "mask"
+                | "overflow"
+                | "overflow-x"
+                | "overflow-y"
+        )
+}
+
+fn grid_placement_parent_props_safe(style: &ComputedStyle) -> bool {
+    !style.iter().any(|(name, _)| {
+        if matches!(
+            name,
+            "align-items" | "justify-items" | "align-content" | "justify-content"
+        ) && initial_or(style, name, &["normal", "stretch"])
+        {
+            return false;
+        }
+        grid_placement_parent_props_rejected(name)
+    })
+}
+
+fn grid_placement_parent_style_safe(style: &ComputedStyle) -> bool {
+    style.has_cascade_provenance()
+        && style.get("-internal-grid-owner-uncertain").is_none()
+        && style.get("display").is_some_and(|v| {
+            css_whitespace_only(v)
+                && ["grid", "inline-grid"]
+                    .iter()
+                    .any(|name| v.trim().eq_ignore_ascii_case(name))
+        })
+        && grid_parent_flow_safe(style)
+        && grid_placement_parent_props_safe(style)
+}
+
+fn grid_placement_child_props_rejected(name: &str) -> bool {
+    name.starts_with("margin")
+        || name.starts_with("padding")
+        || name.starts_with("border")
+        || (name.starts_with("grid-") && !matches!(name, "grid-column" | "grid-row"))
+        || matches!(
+            name,
+            "width"
+                | "height"
+                | "min-width"
+                | "max-width"
+                | "min-height"
+                | "max-height"
+                | "aspect-ratio"
+                | "box-sizing"
+                | "order"
+                | "float"
+                | "position"
+                | "left"
+                | "right"
+                | "top"
+                | "bottom"
+                | "translate"
+                | "rotate"
+                | "scale"
+                | "zoom"
+                | "clip"
+                | "clip-path"
+                | "filter"
+                | "backdrop-filter"
+                | "perspective"
+                | "contain"
+                | "content-visibility"
+                | "will-change"
+                | "writing-mode"
+                | "direction"
+                | "mask"
+        )
+}
+
+fn grid_placement_child_props_safe(style: &ComputedStyle) -> bool {
+    !style.iter().any(|(name, _)| {
+        if matches!(name, "grid-column" | "grid-row" | "transform" | "overflow") {
+            return false;
+        }
+        if name == "display" {
+            return !initial_or(style, "display", &["block"]);
+        }
+        if matches!(name, "align-self" | "justify-self" | "place-self")
+            && initial_or(style, name, &["auto", "normal", "stretch"])
+        {
+            return false;
+        }
+        grid_placement_child_props_rejected(name)
+    })
+}
+
+fn grid_placement_child_style_safe(style: &ComputedStyle) -> bool {
+    style.has_cascade_provenance() && grid_placement_child_props_safe(style)
+}
+
+fn grid_placement_child_rect(
+    child: &crate::style::StyledElement,
+    columns: &[f32],
+    rows: &[f32],
+    col_cum: &[f32],
+    row_cum: &[f32],
+    gaps: (f32, f32),
+) -> Option<[f32; 4]> {
+    if !grid_placement_child_style_safe(&child.style) {
+        return None;
+    }
+    let (cs, ce) = grid_placement_line_pair(&child.style, "grid-column", columns.len() + 1)?;
+    let (rs, re) = grid_placement_line_pair(&child.style, "grid-row", rows.len() + 1)?;
+    let x = col_cum[cs - 1];
+    let y = row_cum[rs - 1];
+    let width = col_cum[ce - 1] - x - gaps.0;
+    let height = row_cum[re - 1] - y - gaps.1;
+    (width > 0.0 && height > 0.0).then_some([x, y, width, height])
+}
+
+fn grid_placement_container_axes(style: &ComputedStyle) -> Option<(Vec<f32>, Vec<f32>, f32, f32)> {
+    let width = style.get("width").and_then(grid_literal_px)?;
+    let height = style.get("height").and_then(grid_literal_px)?;
+    let column_gap = grid_axis_gap(style, "column-gap")?;
+    let row_gap = grid_axis_gap(style, "row-gap")?;
+    let (columns, _) =
+        resolved_grid_tracks(style.get("grid-template-columns")?, Some(width), column_gap)?;
+    let (rows, _) = resolved_grid_tracks(style.get("grid-template-rows")?, Some(height), row_gap)?;
+    Some((columns, rows, column_gap, row_gap))
+}
+
+pub(crate) fn grid_placement_rects(element: &crate::style::StyledElement) -> Option<Vec<[f32; 4]>> {
+    let normalized = proof_without_whitespace(element);
+    let element = normalized.as_ref().unwrap_or(element);
+    if !(2..=12).contains(&element.children.len()) {
+        return None;
+    }
+    if !grid_placement_parent_style_safe(&element.style) {
+        return None;
+    }
+    let (columns, rows, cg, rg) = grid_placement_container_axes(&element.style)?;
+    let col_cum = grid_placement_cumulative(&columns, cg);
+    let row_cum = grid_placement_cumulative(&rows, rg);
+    let mut out = Vec::with_capacity(element.children.len());
+    for node in &element.children {
+        let child = match node {
+            StyledNode::Element(child) => child,
+            StyledNode::Text(_) => return None,
+        };
+        out.push(grid_placement_child_rect(
+            child,
+            &columns,
+            &rows,
+            &col_cum,
+            &row_cum,
+            (cg, rg),
+        )?);
+    }
+    Some(out)
+}
+
+pub(crate) fn safe_grid_placement_parent(element: &crate::style::StyledElement) -> bool {
+    grid_placement_rects(element).is_some()
 }
 
 #[cfg(test)]
@@ -5666,6 +7034,76 @@ mod tests {
             let ids = identify_sources(&mut nodes);
             assert!(grid_certificates(&nodes, &ids).is_none(), "depth {depth}");
         }
+    }
+
+    #[test]
+    fn percentage_row_basis_uses_definite_inner_width_before_gap_distribution() {
+        let a = StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:25%", vec![]));
+        let b = StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:50%", vec![]));
+        let row = styled_box("display:flex;width:100px;column-gap:20px", vec![a, b]);
+        // The 80px distributable space excludes the gap. Percentage bases do not.
+        assert_eq!(
+            literal_flex_widths(&row, 80.0, &[(40.0, 20.0); 2]),
+            Some(vec![25.0, 50.0])
+        );
+    }
+
+    #[test]
+    fn percentage_row_basis_axis_rejects_lost_literal_precision() {
+        for (text, expected) in [
+            ("100px", Some(100.0)),
+            (" 100PX ", None),
+            ("0", Some(0.0)),
+            ("1e2px", Some(100.0)),
+            ("99.999999999999px", None),
+            ("100.000000000001px", None),
+            ("1e-100px", None),
+            ("100%", None),
+            ("auto", None),
+        ] {
+            assert_eq!(percentage_row_axis(text), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn percentage_row_basis_requires_literal_exact_bounded_definite_axis() {
+        for (value, width, expected) in [
+            ("25%", Some(100.0), Some(25.0)),
+            ("25%", Some(1.0 / 64.0), None),
+            ("150%", Some(80.0), Some(120.0)),
+            ("12.5%", Some(128.0), Some(16.0)),
+            ("100%", Some(1_000_000.0), Some(1_000_000.0)),
+            ("50%", Some(0.0), Some(0.0)),
+            ("25%", None, None),
+            ("25%\u{b}", Some(100.0), None),
+            ("10px", Some(100.0), None),
+            ("wat", Some(100.0), None),
+            ("-25%", Some(100.0), None),
+            ("200%", Some(1_000_000.0), None),
+            ("33.333%", Some(100.0), None),
+            ("24.999999999999%", Some(100.0), None),
+            ("0.1%", Some(1000.0), None),
+            ("300%", Some(100_000.0 + 1.0 / 64.0), None),
+        ] {
+            assert_eq!(
+                percentage_row_basis(value, width),
+                expected,
+                "{value}: {width:?}"
+            );
+        }
+        let mut row = styled_box(
+            "display:flex;width:100px",
+            vec![
+                StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:50%", vec![])),
+                StyledNode::Element(styled_box("width:40px;height:20px;flex-basis:50%", vec![])),
+            ],
+        );
+        assert_eq!(
+            literal_flex_widths(&row, 80.0, &[(40.0, 20.0); 2]),
+            Some(vec![40.0, 40.0])
+        );
+        row.style.remove("width");
+        assert_eq!(literal_flex_widths(&row, 80.0, &[(40.0, 20.0); 2]), None);
     }
 
     #[test]
@@ -6580,12 +8018,20 @@ mod tests {
             Some(0.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0),
+            literal_flex_basis(&styled(&[("flex-basis", " AUTO ")]), 20.0, None, false),
             Some(20.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0),
+            literal_flex_basis(&styled(&[("flex-basis", "0%")]), 20.0, None, false),
             Some(0.0)
+        );
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", "content")]), 0.0, None, true),
+            Some(0.0)
+        );
+        assert_eq!(
+            literal_flex_basis(&styled(&[("flex-basis", "content")]), 0.0, None, false),
+            None
         );
         for value in ["4097px", "0.01px", "1%", "-1px"] {
             assert_eq!(
@@ -6599,7 +8045,7 @@ mod tests {
             Some(16.0)
         );
         assert_eq!(
-            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0),
+            literal_flex_basis(&styled(&[("flex-basis", "1000001px")]), 20.0, None, false),
             None
         );
     }
@@ -7096,5 +8542,2511 @@ mod tests {
         ));
         assert_eq!(used, [20.0, 30.0]);
         assert_eq!(frozen, [false, false]);
+    }
+    #[test]
+    fn embedded_matrix3d_admission_keeps_all_depth_and_list_guards() {
+        let identity = "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)";
+        let style = styled(&[("transform", identity)]);
+        assert!(establishes_transform(&style));
+        assert!(has_planar_3d(&style));
+        assert!(exact_planar_3d(&style));
+        assert!(planar_static_style(&style));
+        assert_eq!(exact_functions(&style, true), Some(1));
+        assert_eq!(exact_functions(&style, false), None);
+        assert!(exact_planar_3d(&styled(&[(
+            "transform",
+            &format!("translate(2px,3px) {identity}")
+        )])));
+        assert!(!exact_planar_3d(&styled(&[(
+            "transform",
+            &format!("{identity} perspective(100px)")
+        )])));
+        let values = [
+            "1", "0", "0", "0", "0", "1", "0", "0", "0", "0", "1", "0", "0", "0", "0", "1",
+        ];
+        for index in [2, 3, 6, 7, 8, 9, 10, 11, 14, 15] {
+            let mut bad = values;
+            bad[index] = if index == 10 || index == 15 {
+                ".99999999999"
+            } else {
+                ".00000000001"
+            };
+            let transform = format!("matrix3d({})", bad.join(","));
+            let style = styled(&[("transform", &transform)]);
+            assert!(establishes_transform(&style));
+            assert!(!exact_planar_3d(&style));
+            assert!(!planar_static_style(&style));
+        }
+        assert!(!planar_depth("matrix3d", "1,0"));
+        for (name, value) in [
+            ("perspective", "100px"),
+            ("transform-style", "preserve-3d"),
+            ("rotate", "10deg"),
+        ] {
+            let mut bad = style.clone();
+            bad.set(name, value.into());
+            assert!(!planar_static_style(&bad));
+        }
+    }
+
+    #[test]
+    fn planar_rotate3d_admits_z_axis_and_rejects_every_other_depth_shape() {
+        // Z-axis rotations with a finite non-zero z are the 2D-equivalent
+        // form of `rotate3d` and must admit under the transformed fixed-
+        // owner profile — the sign of z picks the rotation direction.
+        for value in [
+            "rotate3d(0,0,1,45deg)",
+            "rotate3d(0,0,-1,45deg)",
+            "rotate3d(0,0,2,30deg)",
+            "rotate3d(0,0,1,0)",
+            "rotate3d(0,0,1,calc(45deg))",
+        ] {
+            let style = styled(&[("transform", value)]);
+            assert!(establishes_transform(&style), "{value}");
+            assert!(has_planar_3d(&style), "{value}");
+            assert!(exact_planar_3d(&style), "{value}");
+            assert!(planar_static_style(&style), "{value}");
+            assert_eq!(exact_functions(&style, true), Some(1), "{value}");
+            assert_eq!(exact_functions(&style, false), None, "{value}");
+        }
+        // X-axis and y-axis rotations carry real depth and never admit.
+        // A zero axis vector or a non-finite axis never admits either.
+        for value in [
+            "rotate3d(1,0,0,45deg)",
+            "rotate3d(0,1,0,45deg)",
+            "rotate3d(1,1,0,45deg)",
+            "rotate3d(0,0,0,45deg)",
+            "rotate3d(0.0001,0,1,45deg)",
+            "rotate3d(0,0,NaN,45deg)",
+        ] {
+            let style = styled(&[("transform", value)]);
+            assert!(!exact_planar_3d(&style), "{value}");
+            assert!(!planar_static_style(&style), "{value}");
+            assert_eq!(exact_functions(&style, true), None, "{value}");
+        }
+        // `planar_z_axis_rotation` itself rejects malformed grammars.
+        for value in ["1,0,0", "0,0,1,45deg,extra", "", ",,,"] {
+            assert!(!planar_z_axis_rotation(value), "{value}");
+        }
+    }
+
+    // Build a row-flex proof with `count` items whose first is the transformed
+    // fixed-containing owner. The remaining siblings are empty divs: explicit
+    // flex factors require every non-transformed sibling to be childless
+    // (otherwise literal_flex_inputs rejects the row).
+    fn many_item_row(count: usize, item_width: f32) -> crate::style::StyledElement {
+        assert!(count >= 2, "row flex needs at least two items");
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner = StyledNode::Element(styled_box(
+            &format!("display:block;width:{item_width}px;height:40px;transform:translate(1px,2px)"),
+            vec![fixed],
+        ));
+        let mut children = vec![owner];
+        for _ in 1..count {
+            children.push(StyledNode::Element(styled_box(
+                &format!("display:block;width:{item_width}px;height:40px"),
+                vec![],
+            )));
+        }
+        let main_axis = item_width * count as f32;
+        styled_box(
+            &format!("display:flex;width:{main_axis}px;height:40px"),
+            children,
+        )
+    }
+
+    #[test]
+    fn row_flex_literal_factors_admit_nine_through_thirty_two_items() {
+        // Probe the baseline eight-item case first to pin the row shape.
+        let mut baseline = many_item_row(8, 20.0);
+        for child in &mut baseline.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            safe_multi_row_parent(&baseline),
+            "eight-item baseline with literal flex factors must stay admitted"
+        );
+        for count in 9..=ROW_FLEX_MAX_ITEMS {
+            let mut row = many_item_row(count, 20.0);
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.set("flex-grow", "1".into());
+                child.style.set("flex-basis", "20px".into());
+            }
+            assert!(
+                safe_multi_row_parent(&row),
+                "literal flex factors should admit {count} items"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_rejects_thirty_three_items_even_with_literal_factors() {
+        let count = ROW_FLEX_MAX_ITEMS + 1;
+        let mut row = many_item_row(count, 20.0);
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_row_parent(&row),
+            "{count} items must stay above the admission cap"
+        );
+    }
+
+    #[test]
+    fn row_flex_rejects_nine_through_thirty_two_items_without_literal_factors() {
+        // No flex-* declarations: the shrink-to-fit path has no Chrome oracle
+        // beyond the legacy eight-item cap. Even a well-formed 9-item row must
+        // fall back to the unsupported path.
+        for count in (ROW_FLEX_LEGACY_CAP + 1)..=ROW_FLEX_MAX_ITEMS {
+            let row = many_item_row(count, 20.0);
+            assert!(
+                !safe_multi_row_parent(&row),
+                "{count} items without literal factors must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_mixed_literal_grow_factors_match_distribution() {
+        // 10 items, mixed grow factors: distributing the free space between
+        // non-frozen items uses the factor sum, with 0-grow items frozen at
+        // the basis. The main-axis offsets must stay on the 1/64 px grid, so
+        // choose a container width where the per-item allocation is exact.
+        let mut row = many_item_row(10, 20.0);
+        row.style.set("width", "205px".into());
+        let grows = [1u32, 0, 1, 0, 1, 0, 1, 0, 1, 0];
+        for (child, grow) in row.children.iter_mut().zip(grows) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("flex-grow", format!("{grow}"));
+        }
+        assert!(safe_multi_row_parent(&row));
+        // 205 - 10*20 = 5 free; non-frozen grow sum = 5; each grow-1 gets 21.
+        let widths = literal_flex_widths(&row, 205.0, &[(20.0, 40.0); 10]).unwrap();
+        for (width, grow) in widths.iter().zip(grows) {
+            let expected = if grow == 0 { 20.0 } else { 21.0 };
+            assert!(
+                (width - expected).abs() < 1e-9,
+                "grow {grow} got {width} expected {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_literal_factors_admit_thirty_two_items_on_the_grid() {
+        // Thirty-two items at a definite main axis that forces shrinking, with
+        // a uniform shrink factor so every allocated width stays on the
+        // 1/64 px grid. Exercises the widened literal-factor cap at the new
+        // upper bound.
+        let mut row = many_item_row(32, 20.0);
+        row.style.set("width", "512px".into()); // 512 < 32*20 so shrinking.
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("flex-shrink", "1".into());
+        }
+        assert!(safe_multi_row_parent(&row));
+        // 512 = 32 * 16 — every item shrinks from 20 to 16, aligned.
+        let widths = literal_flex_widths(&row, 512.0, &[(20.0, 40.0); 32]).unwrap();
+        for width in widths {
+            assert!((width - 16.0).abs() < 1e-9, "shrunk width {width}");
+        }
+    }
+
+    #[test]
+    fn row_flex_shrink_factors_admit_thirteen_items() {
+        // 13 items at a definite main axis that forces shrinking. Only the
+        // explicit-factor path admits this count; the shrunk widths must stay
+        // on the 1/64 px grid, so choose a uniform shrink and aligned target.
+        let mut row = many_item_row(13, 20.0);
+        row.style.set("width", "208px".into()); // 208 < 13*20 so shrinking.
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("flex-shrink", "1".into());
+        }
+        assert!(safe_multi_row_parent(&row));
+        // 208 = 13 * 16 — every item shrinks from 20 to 16, aligned.
+        let widths = literal_flex_widths(&row, 208.0, &[(20.0, 40.0); 13]).unwrap();
+        for width in widths {
+            assert!((width - 16.0).abs() < 1e-9, "shrunk width {width}");
+        }
+    }
+
+    #[test]
+    fn row_flex_multi_row_parent_wrap_profile_stays_capped() {
+        // The `safe_multi_row_parent` wrap profile only admits 2..=3 uniform
+        // items stacked vertically (its own narrow proof). Widening the
+        // `safe_wrapping_flex_parent` literal-factor cap must not back-door
+        // the multi-row-parent wrap profile for 9+ items.
+        let mut row = many_item_row(9, 20.0);
+        row.style.set("flex-wrap", "wrap".into());
+        row.style.set("width", "180px".into());
+        for child in &mut row.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_row_parent(&row),
+            "multi-row-parent wrap stays unsupported above its own cap"
+        );
+    }
+
+    fn wrapped_literal_row(count: usize) -> crate::style::StyledElement {
+        // flex-wrap row flex with literal factors. Fixed four items per line
+        // on a 240 px container, 60 px basis — every partial last line
+        // distributes to widths that stay on the 1/64 px grid. Container
+        // height fits exactly `count.div_ceil(4)` lines of 40 px.
+        const PER_ROW: usize = 4;
+        const ITEM_W: f32 = 60.0;
+        const ITEM_H: f32 = 40.0;
+        const CONTAINER_W: f32 = ITEM_W * PER_ROW as f32;
+        let container_h = ITEM_H * count.div_ceil(PER_ROW) as f32;
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner_style = format!(
+            "display:block;width:{ITEM_W}px;height:{ITEM_H}px;\
+             transform:translate(1px,2px);flex-grow:1;flex-basis:{ITEM_W}px"
+        );
+        let owner = StyledNode::Element(styled_box(&owner_style, vec![fixed]));
+        let child_style = format!(
+            "display:block;width:{ITEM_W}px;height:{ITEM_H}px;flex-grow:1;flex-basis:{ITEM_W}px"
+        );
+        let mut children = vec![owner];
+        for _ in 1..count {
+            children.push(StyledNode::Element(styled_box(&child_style, vec![])));
+        }
+        styled_box(
+            &format!(
+                "display:flex;flex-wrap:wrap;width:{CONTAINER_W}px;height:{container_h}px;\
+                 align-content:flex-start"
+            ),
+            children,
+        )
+    }
+
+    #[test]
+    fn wrapping_flex_literal_factors_admit_nine_through_thirty_two_items() {
+        for count in 9..=WRAPPING_ROW_FLEX_MAX_ITEMS {
+            let row = wrapped_literal_row(count);
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "{count} wrapped items with literal flex factors must admit"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_rejects_thirty_three_items_even_with_literal_factors() {
+        let count = WRAPPING_ROW_FLEX_MAX_ITEMS + 1;
+        let row = wrapped_literal_row(count);
+        assert!(
+            !safe_wrapping_flex_parent(&row),
+            "{count} wrapped items with literal flex factors must stay rejected"
+        );
+    }
+
+    #[test]
+    fn wrapping_flex_rejects_nine_through_thirty_two_items_without_literal_factors() {
+        for count in 9..=WRAPPING_ROW_FLEX_MAX_ITEMS {
+            let mut row = wrapped_literal_row(count);
+            // Strip every literal flex longhand; counts above the legacy cap
+            // require at least one longhand per item.
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.remove("flex-grow");
+                child.style.remove("flex-shrink");
+                child.style.remove("flex-basis");
+            }
+            assert!(
+                !safe_wrapping_flex_parent(&row),
+                "{count} wrapped items without literal factors must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_legacy_cap_admits_without_literal_factors() {
+        // Legacy 2..=8 wrap path still admits without any literal longhand.
+        for count in 2..=WRAPPING_ROW_FLEX_LEGACY_CAP {
+            let mut row = wrapped_literal_row(count);
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.remove("flex-grow");
+                child.style.remove("flex-shrink");
+                child.style.remove("flex-basis");
+            }
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "{count} wrapped items under the legacy cap must still admit"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_single_literal_longhand_admits_above_legacy_cap() {
+        // Any one of flex-grow / flex-shrink / flex-basis on each child
+        // satisfies the admission gate for counts 9..=32.
+        for longhand in ["flex-grow", "flex-shrink", "flex-basis"] {
+            let mut row = wrapped_literal_row(10);
+            for child in &mut row.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.remove("flex-grow");
+                child.style.remove("flex-shrink");
+                child.style.remove("flex-basis");
+                let value = if longhand == "flex-basis" {
+                    "60px".to_string()
+                } else {
+                    "1".to_string()
+                };
+                child.style.set(longhand, value);
+            }
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "ten wrapped items with only `{longhand}` set must admit"
+            );
+        }
+    }
+
+    #[test]
+    fn wrapping_flex_missing_literal_factor_on_one_item_rejects() {
+        // Gate is per-child: a single bare item among nine must reject.
+        let mut row = wrapped_literal_row(9);
+        let StyledNode::Element(stripped) = &mut row.children[4] else {
+            unreachable!()
+        };
+        stripped.style.remove("flex-grow");
+        stripped.style.remove("flex-shrink");
+        stripped.style.remove("flex-basis");
+        assert!(
+            !safe_wrapping_flex_parent(&row),
+            "one item without any literal factor must break the admission"
+        );
+    }
+
+    #[test]
+    fn admitted_flex_order_accepts_bounded_integers_only() {
+        // Accepted: zero, positive / negative integers within [-100, 100].
+        for value in ["0", "1", "-1", "100", "-100", " 42 ", "+7"] {
+            assert!(
+                admitted_flex_order(value),
+                "bounded integer {value:?} must admit"
+            );
+        }
+        // Rejected: out-of-range, non-integer, or whitespace / sign only.
+        for value in [
+            "101", "-101", "1.0", "1.5", "0.0", "1e2", "", " ", "-", "+", "  1 2", "0xA", "auto",
+            "inf",
+        ] {
+            assert!(
+                !admitted_flex_order(value),
+                "unsupported order {value:?} must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn row_flex_admits_bounded_integer_order_on_every_item() {
+        // Four items with mixed orders inside the admitted [-100, 100] range
+        // must keep the row profile admitted; a single out-of-range or
+        // non-integer `order` breaks the admission.
+        let mut row = many_item_row(4, 20.0);
+        for (child, order) in row.children.iter_mut().zip([-100, 100, -1, 1]) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("order", format!("{order}"));
+        }
+        assert!(
+            safe_multi_row_parent(&row),
+            "bounded integer orders on every item must admit"
+        );
+        // Out-of-range on one item breaks admission.
+        let mut over_range = row.clone();
+        let StyledNode::Element(child) = &mut over_range.children[1] else {
+            unreachable!()
+        };
+        child.style.set("order", "101".into());
+        assert!(
+            !safe_multi_row_parent(&over_range),
+            "out-of-range `order:101` must break admission"
+        );
+        // Non-integer on one item breaks admission.
+        let mut fractional = row.clone();
+        let StyledNode::Element(child) = &mut fractional.children[1] else {
+            unreachable!()
+        };
+        child.style.set("order", "1.5".into());
+        assert!(
+            !safe_multi_row_parent(&fractional),
+            "non-integer `order:1.5` must break admission"
+        );
+    }
+
+    #[test]
+    fn column_flex_admits_bounded_integer_order_on_every_item() {
+        let mut column = many_item_column(4, 20.0);
+        for (child, order) in column.children.iter_mut().zip([2, -1, 0, 1]) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "0".into());
+            child.style.set("flex-basis", "20px".into());
+            child.style.set("order", format!("{order}"));
+        }
+        assert!(
+            safe_multi_column_parent(&column),
+            "bounded integer orders on every column item must admit"
+        );
+        let mut over_range = column.clone();
+        let StyledNode::Element(child) = &mut over_range.children[0] else {
+            unreachable!()
+        };
+        child.style.set("order", "-500".into());
+        assert!(
+            !safe_multi_column_parent(&over_range),
+            "out-of-range `order:-500` on a column item must break admission"
+        );
+    }
+
+    #[test]
+    fn wrapping_flex_admits_bounded_integer_order_on_every_item() {
+        let mut row = wrapped_literal_row(6);
+        for (child, order) in row.children.iter_mut().zip([1, 0, -2, 1, 0, 2]) {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("order", format!("{order}"));
+        }
+        assert!(
+            safe_wrapping_flex_parent(&row),
+            "bounded integer orders on every wrap item must admit"
+        );
+        let mut fractional = row.clone();
+        let StyledNode::Element(child) = &mut fractional.children[2] else {
+            unreachable!()
+        };
+        child.style.set("order", "0.5".into());
+        assert!(
+            !safe_wrapping_flex_parent(&fractional),
+            "non-integer `order:0.5` must break the wrap admission"
+        );
+    }
+
+    #[test]
+    fn flex_order_limit_matches_task_bound() {
+        // The admitted range is documented at ±100 so a stable sort of the
+        // admitted profile stays small; keep both edges inclusive.
+        assert_eq!(FLEX_ORDER_LIMIT, 100);
+        assert!(admitted_flex_order("100"));
+        assert!(admitted_flex_order("-100"));
+        assert!(!admitted_flex_order("101"));
+        assert!(!admitted_flex_order("-101"));
+    }
+
+    // Build a column-flex proof with `count` items whose first is the
+    // transformed fixed-containing owner. Siblings are empty divs (literal
+    // flex-factor path requires childless non-transformed siblings, mirroring
+    // the row probe). The parent height equals `count * item_height` so the
+    // main axis is definite.
+    fn many_item_column(count: usize, item_height: f32) -> crate::style::StyledElement {
+        assert!(count >= 2, "column flex needs at least two items");
+        let fixed = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let owner = StyledNode::Element(styled_box(
+            &format!(
+                "display:block;width:40px;height:{item_height}px;transform:translate(1px,2px)"
+            ),
+            vec![fixed],
+        ));
+        let mut children = vec![owner];
+        for _ in 1..count {
+            children.push(StyledNode::Element(styled_box(
+                &format!("display:block;width:40px;height:{item_height}px"),
+                vec![],
+            )));
+        }
+        let main_axis = item_height * count as f32;
+        styled_box(
+            &format!("display:flex;flex-direction:column;width:80px;height:{main_axis}px"),
+            children,
+        )
+    }
+
+    #[test]
+    fn column_flex_literal_factors_admit_nine_through_sixteen_items() {
+        // Pin the eight-item baseline first so this test fails loudly if the
+        // legacy path regresses.
+        let mut baseline = many_item_column(8, 20.0);
+        for child in &mut baseline.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            safe_multi_column_parent(&baseline),
+            "eight-item column baseline with literal flex factors must stay admitted"
+        );
+        for count in 9..=COLUMN_FLEX_MAX_ITEMS {
+            let mut column = many_item_column(count, 20.0);
+            for child in &mut column.children {
+                let StyledNode::Element(child) = child else {
+                    unreachable!()
+                };
+                child.style.set("flex-grow", "1".into());
+                child.style.set("flex-basis", "20px".into());
+            }
+            assert!(
+                safe_multi_column_parent(&column),
+                "literal flex factors should admit {count} column items"
+            );
+        }
+    }
+
+    #[test]
+    fn column_flex_reverse_direction_admits_with_literal_factors() {
+        let mut column = many_item_column(12, 20.0);
+        column.style.set("flex-direction", "column-reverse".into());
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            safe_multi_column_parent(&column),
+            "column-reverse with literal factors must admit at count 12"
+        );
+    }
+
+    #[test]
+    fn column_flex_rejects_seventeen_items_even_with_literal_factors() {
+        let mut column = many_item_column(COLUMN_FLEX_MAX_ITEMS + 1, 20.0);
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_column_parent(&column),
+            "17 column items must stay above the admission cap"
+        );
+    }
+
+    #[test]
+    fn column_flex_rejects_nine_through_sixteen_items_without_literal_factors() {
+        // No flex-* longhands: the shrink-to-fit path has no Chrome oracle
+        // beyond the legacy eight-item cap. Even a well-formed 9-item column
+        // must fall back to the unsupported path.
+        for count in (COLUMN_FLEX_LEGACY_CAP + 1)..=COLUMN_FLEX_MAX_ITEMS {
+            let column = many_item_column(count, 20.0);
+            assert!(
+                !safe_multi_column_parent(&column),
+                "{count} column items without literal factors must stay rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn column_flex_legacy_cap_admits_without_literal_factors() {
+        // Legacy 2..=8 column path still admits without any literal longhand.
+        for count in 2..=COLUMN_FLEX_LEGACY_CAP {
+            let column = many_item_column(count, 20.0);
+            assert!(
+                safe_multi_column_parent(&column),
+                "{count} column items under the legacy cap must still admit"
+            );
+        }
+    }
+
+    #[test]
+    fn column_flex_missing_literal_factor_on_one_item_rejects() {
+        // Per-child gate: a single bare item among nine must reject even when
+        // every other child carries a literal longhand.
+        let mut column = many_item_column(9, 20.0);
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        let StyledNode::Element(stripped) = &mut column.children[4] else {
+            unreachable!()
+        };
+        stripped.style.remove("flex-grow");
+        stripped.style.remove("flex-shrink");
+        stripped.style.remove("flex-basis");
+        assert!(
+            !safe_multi_column_parent(&column),
+            "one column item without any literal factor must break the admission"
+        );
+    }
+
+    #[test]
+    fn column_flex_wrap_stays_rejected_above_legacy_cap() {
+        // Column flex-wrap is outside this slice; 9..=16 items plus
+        // `flex-wrap: wrap` keep the column proof rejected even when every
+        // child carries a literal factor.
+        let mut column = many_item_column(10, 20.0);
+        column.style.set("flex-wrap", "wrap".into());
+        for child in &mut column.children {
+            let StyledNode::Element(child) = child else {
+                unreachable!()
+            };
+            child.style.set("flex-grow", "1".into());
+            child.style.set("flex-basis", "20px".into());
+        }
+        assert!(
+            !safe_multi_column_parent(&column),
+            "column-wrap remains unsupported above the legacy cap"
+        );
+    }
+
+    #[test]
+    fn vertical_rl_transformed_owner_admits_only_block_flex_grid_with_ltr_and_2d_transform() {
+        let base = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+            vec![],
+        );
+        assert!(safe_vertical_rl_transformed_owner(&base, Display::Block));
+        // Different displays: Flex and Grid admitted; InlineBlock/InlineFlex rejected.
+        for (css, display, expected) in [
+            (
+                "display:flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+                Display::Flex,
+                true,
+            ),
+            (
+                "display:grid;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+                Display::Grid,
+                true,
+            ),
+            (
+                "display:inline-block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+                Display::InlineBlock,
+                false,
+            ),
+            (
+                "display:inline-flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+                Display::InlineFlex,
+                false,
+            ),
+        ] {
+            let el = styled_box(css, vec![]);
+            assert_eq!(
+                safe_vertical_rl_transformed_owner(&el, display),
+                expected,
+                "{css}"
+            );
+        }
+        // Accepts the admitted writing-mode across `direction: ltr` and
+        // `direction: rtl` — both resolve physical insets in the owner's
+        // local frame per the cascade-expanded leaf declarations. Still
+        // rejects vertical-lr, sideways-rl, no transform, and missing
+        // height (the mixed-direction nested descendant case is covered
+        // by `vertical_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch`).
+        let rtl = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl;direction:rtl",
+            vec![],
+        );
+        assert!(safe_vertical_rl_transformed_owner(&rtl, Display::Block));
+        for css in [
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+            "display:block;width:100px;height:80px;writing-mode:vertical-rl",
+            "display:block;width:100px;transform:translate(1px,2px);writing-mode:vertical-rl",
+        ] {
+            assert!(
+                !safe_vertical_rl_transformed_owner(&styled_box(css, vec![]), Display::Block),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn vertical_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
+        let child = styled_box("display:block", vec![]);
+        let scope_in = Scope {
+            vertical_rl_owner: true,
+            ..Scope::default()
+        };
+        let scope_out = Scope::default();
+        assert!(inside_vertical_rl_owner(&child, scope_in));
+        assert!(!inside_vertical_rl_owner(&child, scope_out));
+        assert!(!breaks_vertical_rl_owner(&child, scope_in));
+        assert!(!breaks_vertical_rl_owner(&child, scope_out));
+        // Explicit vertical-rl + ltr stays inside.
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-rl;direction:ltr",
+            vec![],
+        );
+        assert!(inside_vertical_rl_owner(&keep, scope_in));
+        assert!(!breaks_vertical_rl_owner(&keep, scope_in));
+        // Orthogonal writing-mode or rtl breaks the scope.
+        for css in [
+            "writing-mode:horizontal-tb",
+            "writing-mode:vertical-lr",
+            "direction:rtl",
+        ] {
+            let bad = styled_box(&format!("display:block;{css}"), vec![]);
+            assert!(!inside_vertical_rl_owner(&bad, scope_in), "{css}");
+            assert!(breaks_vertical_rl_owner(&bad, scope_in), "{css}");
+            // Outside the scope the descendant guards are no-ops.
+            assert!(!breaks_vertical_rl_owner(&bad, scope_out), "{css} outside");
+        }
+    }
+
+    #[test]
+    fn vertical_rl_child_scope_propagates_scope_or_elects_admitted_owner() {
+        let owner_css = "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl";
+        let owner = styled_box(owner_css, vec![]);
+        let plain = styled_box("display:block", vec![]);
+        let scope_default = Scope::default();
+        let scope_in = Scope {
+            vertical_rl_owner: true,
+            ..Scope::default()
+        };
+        assert!(vertical_rl_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!vertical_rl_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
+        // Inside an already-admitted scope, every element propagates.
+        assert!(vertical_rl_child_scope(&plain, Display::Block, scope_in));
+    }
+
+    #[test]
+    fn vertical_lr_transformed_owner_admits_only_block_flex_grid_with_ltr_and_2d_transform() {
+        let base = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+            vec![],
+        );
+        assert!(safe_vertical_lr_transformed_owner(&base, Display::Block));
+        for (css, display, expected) in [
+            (
+                "display:flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::Flex,
+                true,
+            ),
+            (
+                "display:grid;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::Grid,
+                true,
+            ),
+            (
+                "display:inline-block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::InlineBlock,
+                false,
+            ),
+            (
+                "display:inline-flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+                Display::InlineFlex,
+                false,
+            ),
+        ] {
+            let el = styled_box(css, vec![]);
+            assert_eq!(
+                safe_vertical_lr_transformed_owner(&el, display),
+                expected,
+                "{css}"
+            );
+        }
+        // Accepts the admitted writing-mode across `direction: ltr` and
+        // `direction: rtl`; still rejects vertical-rl, sideways-lr, no
+        // transform, and missing height (the mixed-direction nested
+        // descendant case is covered by
+        // `vertical_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch`).
+        let rtl = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr;direction:rtl",
+            vec![],
+        );
+        assert!(safe_vertical_lr_transformed_owner(&rtl, Display::Block));
+        for css in [
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+            "display:block;width:100px;height:80px;writing-mode:vertical-lr",
+            "display:block;width:100px;transform:translate(1px,2px);writing-mode:vertical-lr",
+        ] {
+            assert!(
+                !safe_vertical_lr_transformed_owner(&styled_box(css, vec![]), Display::Block),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn vertical_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
+        let child = styled_box("display:block", vec![]);
+        let scope_in = Scope {
+            vertical_lr_owner: true,
+            ..Scope::default()
+        };
+        let scope_out = Scope::default();
+        assert!(inside_vertical_lr_owner(&child, scope_in));
+        assert!(!inside_vertical_lr_owner(&child, scope_out));
+        assert!(!breaks_vertical_lr_owner(&child, scope_in));
+        assert!(!breaks_vertical_lr_owner(&child, scope_out));
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-lr;direction:ltr",
+            vec![],
+        );
+        assert!(inside_vertical_lr_owner(&keep, scope_in));
+        assert!(!breaks_vertical_lr_owner(&keep, scope_in));
+        for css in [
+            "writing-mode:horizontal-tb",
+            "writing-mode:vertical-rl",
+            "direction:rtl",
+        ] {
+            let bad = styled_box(&format!("display:block;{css}"), vec![]);
+            assert!(!inside_vertical_lr_owner(&bad, scope_in), "{css}");
+            assert!(breaks_vertical_lr_owner(&bad, scope_in), "{css}");
+            assert!(!breaks_vertical_lr_owner(&bad, scope_out), "{css} outside");
+        }
+    }
+
+    #[test]
+    fn vertical_lr_child_scope_propagates_scope_or_elects_admitted_owner() {
+        let owner_css = "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr";
+        let owner = styled_box(owner_css, vec![]);
+        let plain = styled_box("display:block", vec![]);
+        let scope_default = Scope::default();
+        let scope_in = Scope {
+            vertical_lr_owner: true,
+            ..Scope::default()
+        };
+        assert!(vertical_lr_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!vertical_lr_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
+        assert!(vertical_lr_child_scope(&plain, Display::Block, scope_in));
+    }
+
+    #[test]
+    fn vertical_rl_rtl_owner_scope_accepts_matching_direction_and_breaks_on_ltr_descendant() {
+        // An admitted rtl owner's child scope carries `rtl_owner: true`; a
+        // descendant that inherits (empty direction) or re-declares `rtl`
+        // stays inside, and an explicit `direction: ltr` drops out.
+        let scope_rtl = Scope {
+            vertical_rl_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        let inherit = styled_box("display:block", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-rl;direction:rtl",
+            vec![],
+        );
+        let flip = styled_box("display:block;direction:ltr", vec![]);
+        assert!(inside_vertical_rl_owner(&inherit, scope_rtl));
+        assert!(!breaks_vertical_rl_owner(&inherit, scope_rtl));
+        assert!(inside_vertical_rl_owner(&keep, scope_rtl));
+        assert!(!breaks_vertical_rl_owner(&keep, scope_rtl));
+        assert!(!inside_vertical_rl_owner(&flip, scope_rtl));
+        assert!(breaks_vertical_rl_owner(&flip, scope_rtl));
+        // The opposite — an ltr owner with an `rtl` descendant — stays rejected.
+        let scope_ltr = Scope {
+            vertical_rl_owner: true,
+            ..Scope::default()
+        };
+        let flip_other_way = styled_box("display:block;direction:rtl", vec![]);
+        assert!(!inside_vertical_rl_owner(&flip_other_way, scope_ltr));
+        assert!(breaks_vertical_rl_owner(&flip_other_way, scope_ltr));
+    }
+
+    #[test]
+    fn vertical_lr_rtl_owner_scope_accepts_matching_direction_and_breaks_on_ltr_descendant() {
+        let scope_rtl = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        let inherit = styled_box("display:block", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:vertical-lr;direction:rtl",
+            vec![],
+        );
+        let flip = styled_box("display:block;direction:ltr", vec![]);
+        assert!(inside_vertical_lr_owner(&inherit, scope_rtl));
+        assert!(!breaks_vertical_lr_owner(&inherit, scope_rtl));
+        assert!(inside_vertical_lr_owner(&keep, scope_rtl));
+        assert!(!breaks_vertical_lr_owner(&keep, scope_rtl));
+        assert!(!inside_vertical_lr_owner(&flip, scope_rtl));
+        assert!(breaks_vertical_lr_owner(&flip, scope_rtl));
+    }
+
+    #[test]
+    fn rtl_scope_direction_records_new_admissions_and_propagates_existing_scope() {
+        let rl_rtl = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl;direction:rtl",
+            vec![],
+        );
+        let rl_ltr = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+            vec![],
+        );
+        let plain = styled_box("display:block", vec![]);
+        let vertical_rl_only = AdmittedOwner {
+            vertical_rl: true,
+            vertical_lr: false,
+            sideways_rl: false,
+            sideways_lr: false,
+            horizontal_tb_rtl: false,
+        };
+        let horizontal_tb_rtl_only = AdmittedOwner {
+            vertical_rl: false,
+            vertical_lr: false,
+            sideways_rl: false,
+            sideways_lr: false,
+            horizontal_tb_rtl: true,
+        };
+        let sideways_rl_only = AdmittedOwner {
+            vertical_rl: false,
+            vertical_lr: false,
+            sideways_rl: true,
+            sideways_lr: false,
+            horizontal_tb_rtl: false,
+        };
+        let sideways_lr_only = AdmittedOwner {
+            vertical_rl: false,
+            vertical_lr: false,
+            sideways_rl: false,
+            sideways_lr: true,
+            horizontal_tb_rtl: false,
+        };
+        let no_admission = AdmittedOwner {
+            vertical_rl: false,
+            vertical_lr: false,
+            sideways_rl: false,
+            sideways_lr: false,
+            horizontal_tb_rtl: false,
+        };
+        // Newly admitted rtl vertical owner records rtl; newly admitted
+        // ltr vertical owner records ltr.
+        assert!(rtl_scope_direction(
+            &rl_rtl,
+            Scope::default(),
+            vertical_rl_only
+        ));
+        assert!(!rtl_scope_direction(
+            &rl_ltr,
+            Scope::default(),
+            vertical_rl_only
+        ));
+        // The horizontal-tb path admits only rtl owners, so any new
+        // admission records rtl.
+        assert!(rtl_scope_direction(
+            &plain,
+            Scope::default(),
+            horizontal_tb_rtl_only,
+        ));
+        // Inherited vertical-rl / horizontal-tb-rtl scopes carry the outer
+        // owner's direction forward unchanged.
+        let inherited_rtl = Scope {
+            vertical_rl_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        assert!(rtl_scope_direction(&plain, inherited_rtl, vertical_rl_only));
+        let inherited_horizontal_rtl = Scope {
+            horizontal_tb_rtl_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        assert!(rtl_scope_direction(
+            &plain,
+            inherited_horizontal_rtl,
+            horizontal_tb_rtl_only,
+        ));
+        let inherited_ltr = Scope {
+            vertical_rl_owner: true,
+            ..Scope::default()
+        };
+        assert!(!rtl_scope_direction(
+            &plain,
+            inherited_ltr,
+            vertical_rl_only
+        ));
+        // Outside any admitted scope, there is no recorded direction.
+        assert!(!rtl_scope_direction(&plain, Scope::default(), no_admission));
+        // Newly admitted rtl sideways-rl / sideways-lr owners record
+        // their own direction; the inherited scopes carry it forward.
+        let sw_rtl = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl;direction:rtl",
+            vec![],
+        );
+        let sw_ltr = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+            vec![],
+        );
+        assert!(rtl_scope_direction(
+            &sw_rtl,
+            Scope::default(),
+            sideways_rl_only
+        ));
+        assert!(!rtl_scope_direction(
+            &sw_ltr,
+            Scope::default(),
+            sideways_lr_only
+        ));
+        let inherited_sw_rtl = Scope {
+            sideways_rl_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        assert!(rtl_scope_direction(
+            &plain,
+            inherited_sw_rtl,
+            sideways_rl_only
+        ));
+        let inherited_sw_ltr = Scope {
+            sideways_lr_owner: true,
+            ..Scope::default()
+        };
+        assert!(!rtl_scope_direction(
+            &plain,
+            inherited_sw_ltr,
+            sideways_lr_only,
+        ));
+    }
+
+    #[test]
+    fn horizontal_tb_rtl_transformed_owner_admits_block_flex_grid_and_tracks_scope_breaks() {
+        // Admits rtl horizontal-tb + 2D transform with definite height
+        // across block / flex / grid displays.
+        for (css, display) in [
+            (
+                "display:block;width:100px;height:80px;transform:translate(1px,2px);direction:rtl",
+                Display::Block,
+            ),
+            (
+                "display:flex;width:100px;height:80px;transform:translate(1px,2px);direction:rtl",
+                Display::Flex,
+            ),
+            (
+                "display:grid;width:100px;height:80px;transform:translate(1px,2px);direction:rtl",
+                Display::Grid,
+            ),
+        ] {
+            let el = styled_box(css, vec![]);
+            assert!(
+                safe_horizontal_tb_rtl_transformed_owner(&el, display),
+                "{css}"
+            );
+        }
+        // Rejects the ltr owner (that path stays the unscoped default),
+        // inline displays, no transform, missing height, and an explicit
+        // non-horizontal-tb writing mode.
+        for (css, display) in [
+            (
+                "display:block;width:100px;height:80px;transform:translate(1px,2px)",
+                Display::Block,
+            ),
+            (
+                "display:inline-block;width:100px;height:80px;transform:translate(1px,2px);direction:rtl",
+                Display::InlineBlock,
+            ),
+            (
+                "display:block;width:100px;height:80px;direction:rtl",
+                Display::Block,
+            ),
+            (
+                "display:block;width:100px;transform:translate(1px,2px);direction:rtl",
+                Display::Block,
+            ),
+            (
+                "display:block;width:100px;height:80px;transform:translate(1px,2px);direction:rtl;writing-mode:vertical-rl",
+                Display::Block,
+            ),
+        ] {
+            assert!(
+                !safe_horizontal_tb_rtl_transformed_owner(&styled_box(css, vec![]), display),
+                "{css}"
+            );
+        }
+        // Scope: an admitted descendant that flips `direction: ltr`
+        // triggers `breaks_horizontal_tb_rtl_owner`; outside the scope the
+        // predicate is a no-op.
+        let scope_in = Scope {
+            horizontal_tb_rtl_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        let scope_out = Scope::default();
+        let inherit = styled_box("display:block", vec![]);
+        let flip = styled_box("display:block;direction:ltr", vec![]);
+        let orthogonal = styled_box("display:block;writing-mode:vertical-rl", vec![]);
+        assert!(!breaks_horizontal_tb_rtl_owner(&inherit, scope_in));
+        assert!(breaks_horizontal_tb_rtl_owner(&flip, scope_in));
+        assert!(breaks_horizontal_tb_rtl_owner(&orthogonal, scope_in));
+        assert!(!breaks_horizontal_tb_rtl_owner(&flip, scope_out));
+    }
+
+    #[test]
+    fn sideways_rl_transformed_owner_admits_block_flex_grid_across_ltr_and_rtl_with_2d_transform() {
+        let base = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+            vec![],
+        );
+        assert!(safe_sideways_rl_transformed_owner(&base, Display::Block));
+        // Different displays: Block / Flex / Grid admitted;
+        // InlineBlock / InlineFlex rejected.
+        for (css, display, expected) in [
+            (
+                "display:flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+                Display::Flex,
+                true,
+            ),
+            (
+                "display:grid;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+                Display::Grid,
+                true,
+            ),
+            (
+                "display:inline-block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+                Display::InlineBlock,
+                false,
+            ),
+            (
+                "display:inline-flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+                Display::InlineFlex,
+                false,
+            ),
+        ] {
+            let el = styled_box(css, vec![]);
+            assert_eq!(
+                safe_sideways_rl_transformed_owner(&el, display),
+                expected,
+                "{css}"
+            );
+        }
+        // Accepts the admitted writing-mode across `direction: ltr` and
+        // `direction: rtl`; rejects other writing modes, a missing
+        // transform, and a missing height.
+        let rtl = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl;direction:rtl",
+            vec![],
+        );
+        assert!(safe_sideways_rl_transformed_owner(&rtl, Display::Block));
+        for css in [
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-rl",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px)",
+            "display:block;width:100px;height:80px;writing-mode:sideways-rl",
+            "display:block;width:100px;transform:translate(1px,2px);writing-mode:sideways-rl",
+        ] {
+            assert!(
+                !safe_sideways_rl_transformed_owner(&styled_box(css, vec![]), Display::Block),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn sideways_rl_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
+        let child = styled_box("display:block", vec![]);
+        let scope_in = Scope {
+            sideways_rl_owner: true,
+            ..Scope::default()
+        };
+        let scope_out = Scope::default();
+        assert!(inside_sideways_rl_owner(&child, scope_in));
+        assert!(!inside_sideways_rl_owner(&child, scope_out));
+        assert!(!breaks_sideways_rl_owner(&child, scope_in));
+        assert!(!breaks_sideways_rl_owner(&child, scope_out));
+        // Explicit sideways-rl + ltr stays inside.
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-rl;direction:ltr",
+            vec![],
+        );
+        assert!(inside_sideways_rl_owner(&keep, scope_in));
+        assert!(!breaks_sideways_rl_owner(&keep, scope_in));
+        // Orthogonal / cousin writing-mode or a direction flip breaks.
+        for css in [
+            "writing-mode:horizontal-tb",
+            "writing-mode:vertical-rl",
+            "writing-mode:sideways-lr",
+            "direction:rtl",
+        ] {
+            let bad = styled_box(&format!("display:block;{css}"), vec![]);
+            assert!(!inside_sideways_rl_owner(&bad, scope_in), "{css}");
+            assert!(breaks_sideways_rl_owner(&bad, scope_in), "{css}");
+            assert!(!breaks_sideways_rl_owner(&bad, scope_out), "{css} outside");
+        }
+    }
+
+    #[test]
+    fn sideways_rl_child_scope_propagates_scope_or_elects_admitted_owner() {
+        let owner_css = "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl";
+        let owner = styled_box(owner_css, vec![]);
+        let plain = styled_box("display:block", vec![]);
+        let scope_default = Scope::default();
+        let scope_in = Scope {
+            sideways_rl_owner: true,
+            ..Scope::default()
+        };
+        assert!(sideways_rl_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!sideways_rl_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
+        assert!(sideways_rl_child_scope(&plain, Display::Block, scope_in));
+    }
+
+    #[test]
+    fn sideways_rl_rtl_owner_scope_accepts_matching_direction_and_breaks_on_ltr_descendant() {
+        let scope_rtl = Scope {
+            sideways_rl_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        let inherit = styled_box("display:block", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-rl;direction:rtl",
+            vec![],
+        );
+        let flip = styled_box("display:block;direction:ltr", vec![]);
+        assert!(inside_sideways_rl_owner(&inherit, scope_rtl));
+        assert!(!breaks_sideways_rl_owner(&inherit, scope_rtl));
+        assert!(inside_sideways_rl_owner(&keep, scope_rtl));
+        assert!(!breaks_sideways_rl_owner(&keep, scope_rtl));
+        assert!(!inside_sideways_rl_owner(&flip, scope_rtl));
+        assert!(breaks_sideways_rl_owner(&flip, scope_rtl));
+        // An ltr owner with an `rtl` descendant stays rejected.
+        let scope_ltr = Scope {
+            sideways_rl_owner: true,
+            ..Scope::default()
+        };
+        let flip_other_way = styled_box("display:block;direction:rtl", vec![]);
+        assert!(!inside_sideways_rl_owner(&flip_other_way, scope_ltr));
+        assert!(breaks_sideways_rl_owner(&flip_other_way, scope_ltr));
+    }
+
+    #[test]
+    fn sideways_lr_transformed_owner_admits_block_flex_grid_across_ltr_and_rtl_with_2d_transform() {
+        let base = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+            vec![],
+        );
+        assert!(safe_sideways_lr_transformed_owner(&base, Display::Block));
+        for (css, display, expected) in [
+            (
+                "display:flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+                Display::Flex,
+                true,
+            ),
+            (
+                "display:grid;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+                Display::Grid,
+                true,
+            ),
+            (
+                "display:inline-block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+                Display::InlineBlock,
+                false,
+            ),
+            (
+                "display:inline-flex;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr",
+                Display::InlineFlex,
+                false,
+            ),
+        ] {
+            let el = styled_box(css, vec![]);
+            assert_eq!(
+                safe_sideways_lr_transformed_owner(&el, display),
+                expected,
+                "{css}"
+            );
+        }
+        let rtl = styled_box(
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr;direction:rtl",
+            vec![],
+        );
+        assert!(safe_sideways_lr_transformed_owner(&rtl, Display::Block));
+        for css in [
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-rl",
+            "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:vertical-lr",
+            "display:block;width:100px;height:80px;writing-mode:sideways-lr",
+            "display:block;width:100px;transform:translate(1px,2px);writing-mode:sideways-lr",
+        ] {
+            assert!(
+                !safe_sideways_lr_transformed_owner(&styled_box(css, vec![]), Display::Block),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn sideways_lr_scope_admits_inheriting_descendants_and_breaks_on_orthogonal_or_direction_mismatch(
+    ) {
+        let child = styled_box("display:block", vec![]);
+        let scope_in = Scope {
+            sideways_lr_owner: true,
+            ..Scope::default()
+        };
+        let scope_out = Scope::default();
+        assert!(inside_sideways_lr_owner(&child, scope_in));
+        assert!(!inside_sideways_lr_owner(&child, scope_out));
+        assert!(!breaks_sideways_lr_owner(&child, scope_in));
+        assert!(!breaks_sideways_lr_owner(&child, scope_out));
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-lr;direction:ltr",
+            vec![],
+        );
+        assert!(inside_sideways_lr_owner(&keep, scope_in));
+        assert!(!breaks_sideways_lr_owner(&keep, scope_in));
+        for css in [
+            "writing-mode:horizontal-tb",
+            "writing-mode:vertical-lr",
+            "writing-mode:sideways-rl",
+            "direction:rtl",
+        ] {
+            let bad = styled_box(&format!("display:block;{css}"), vec![]);
+            assert!(!inside_sideways_lr_owner(&bad, scope_in), "{css}");
+            assert!(breaks_sideways_lr_owner(&bad, scope_in), "{css}");
+            assert!(!breaks_sideways_lr_owner(&bad, scope_out), "{css} outside");
+        }
+    }
+
+    #[test]
+    fn sideways_lr_child_scope_propagates_scope_or_elects_admitted_owner() {
+        let owner_css = "display:block;width:100px;height:80px;transform:translate(1px,2px);writing-mode:sideways-lr";
+        let owner = styled_box(owner_css, vec![]);
+        let plain = styled_box("display:block", vec![]);
+        let scope_default = Scope::default();
+        let scope_in = Scope {
+            sideways_lr_owner: true,
+            ..Scope::default()
+        };
+        assert!(sideways_lr_child_scope(
+            &owner,
+            Display::Block,
+            scope_default
+        ));
+        assert!(!sideways_lr_child_scope(
+            &plain,
+            Display::Block,
+            scope_default
+        ));
+        assert!(sideways_lr_child_scope(&plain, Display::Block, scope_in));
+    }
+
+    #[test]
+    fn sideways_lr_rtl_owner_scope_accepts_matching_direction_and_breaks_on_ltr_descendant() {
+        let scope_rtl = Scope {
+            sideways_lr_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        let inherit = styled_box("display:block", vec![]);
+        let keep = styled_box(
+            "display:block;writing-mode:sideways-lr;direction:rtl",
+            vec![],
+        );
+        let flip = styled_box("display:block;direction:ltr", vec![]);
+        assert!(inside_sideways_lr_owner(&inherit, scope_rtl));
+        assert!(!breaks_sideways_lr_owner(&inherit, scope_rtl));
+        assert!(inside_sideways_lr_owner(&keep, scope_rtl));
+        assert!(!breaks_sideways_lr_owner(&keep, scope_rtl));
+        assert!(!inside_sideways_lr_owner(&flip, scope_rtl));
+        assert!(breaks_sideways_lr_owner(&flip, scope_rtl));
+    }
+
+    struct Cap32Spec<'a> {
+        count: usize,
+        owner: usize,
+        main: f32,
+        height: f32,
+        direction: &'a str,
+        wrap: bool,
+        align_content: Option<&'a str>,
+    }
+
+    // Build a row or wrap row matching one `flex-row-cap32-chrome-control.mjs`
+    // probe scenario. The owner slot carries `transform:translate(1px,2px)`
+    // and a fixed descendant, exactly as the probe emits.
+    fn cap32_probe_row(
+        spec: &Cap32Spec<'_>,
+        item_style: impl Fn(usize) -> String,
+    ) -> crate::style::StyledElement {
+        assert!(spec.count >= 2 && spec.owner < spec.count);
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut children = Vec::with_capacity(spec.count);
+        for i in 0..spec.count {
+            let base = format!("display:block;width:40px;height:40px;{}", item_style(i));
+            if i == spec.owner {
+                let styled = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &styled,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        let wrap_css = if spec.wrap { "flex-wrap:wrap;" } else { "" };
+        let align_css = spec
+            .align_content
+            .map(|v| format!("align-content:{v};"))
+            .unwrap_or_default();
+        let (main, height, direction) = (spec.main, spec.height, spec.direction);
+        let parent_css = format!(
+            "display:flex;{wrap_css}{align_css}flex-direction:{direction};\
+             width:{main}px;height:{height}px"
+        );
+        styled_box(&parent_css, children)
+    }
+
+    // Reconstruct a probe scenario's row from its scenarioIdx. Returns
+    // `(row, is_wrap, main_px)`.
+    fn cap32_scenario(
+        scenario: usize,
+        owner: usize,
+        direction: &str,
+    ) -> (crate::style::StyledElement, bool, f32) {
+        match scenario {
+            0 => {
+                let spec = Cap32Spec {
+                    count: 17,
+                    owner,
+                    main: 340.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    340.0,
+                )
+            }
+            1 => {
+                let spec = Cap32Spec {
+                    count: 20,
+                    owner,
+                    main: 400.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    400.0,
+                )
+            }
+            2 => {
+                let spec = Cap32Spec {
+                    count: 24,
+                    owner,
+                    main: 480.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    480.0,
+                )
+            }
+            3 => {
+                let spec = Cap32Spec {
+                    count: 28,
+                    owner,
+                    main: 560.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    560.0,
+                )
+            }
+            4 => {
+                let spec = Cap32Spec {
+                    count: 32,
+                    owner,
+                    main: 640.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 20px".to_string()),
+                    false,
+                    640.0,
+                )
+            }
+            5 => {
+                let spec = Cap32Spec {
+                    count: 32,
+                    owner,
+                    main: 512.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex-basis:20px;flex-shrink:1".to_string()),
+                    false,
+                    512.0,
+                )
+            }
+            6 => {
+                let spec = Cap32Spec {
+                    count: 20,
+                    owner,
+                    main: 400.0,
+                    height: 80.0,
+                    direction,
+                    wrap: false,
+                    align_content: None,
+                };
+                (
+                    cap32_probe_row(&spec, |i| format!("flex-basis:16px;flex-grow:{}", i % 2)),
+                    false,
+                    400.0,
+                )
+            }
+            7 => {
+                let spec = Cap32Spec {
+                    count: 17,
+                    owner,
+                    main: 240.0,
+                    height: 200.0,
+                    direction,
+                    wrap: true,
+                    align_content: Some("flex-start"),
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 60px".to_string()),
+                    true,
+                    240.0,
+                )
+            }
+            8 => {
+                let spec = Cap32Spec {
+                    count: 24,
+                    owner,
+                    main: 240.0,
+                    height: 240.0,
+                    direction,
+                    wrap: true,
+                    align_content: Some("flex-start"),
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 60px".to_string()),
+                    true,
+                    240.0,
+                )
+            }
+            9 => {
+                let spec = Cap32Spec {
+                    count: 32,
+                    owner,
+                    main: 240.0,
+                    height: 320.0,
+                    direction,
+                    wrap: true,
+                    align_content: Some("flex-start"),
+                };
+                (
+                    cap32_probe_row(&spec, |_| "flex:1 1 60px".to_string()),
+                    true,
+                    240.0,
+                )
+            }
+            _ => unreachable!("scenario {scenario}"),
+        }
+    }
+
+    #[test]
+    fn row_flex_cap32_matches_chrome158() {
+        // Every case the Chrome 158 probe captured — 17..=32 items with
+        // literal factors, both `row` and `row-reverse`, non-wrap and wrap —
+        // must be admitted and, where non-wrap, allocate the owner's main-axis
+        // width to within 1/64 px of Chrome.
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/fixed-flex-row-cap32-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/flex-row-cap32-chrome-control.mjs"
+                ))
+            )
+        );
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 60);
+        for case in cases {
+            let direction = case["direction"].as_str().unwrap();
+            let scenario = usize::try_from(case["scenarioIdx"].as_u64().unwrap()).unwrap();
+            let owner = usize::try_from(case["owner"].as_u64().unwrap()).unwrap();
+            let (row, is_wrap, main) = cap32_scenario(scenario, owner, direction);
+            if is_wrap {
+                assert!(
+                    safe_wrapping_flex_parent(&row),
+                    "wrap {direction} scenario {scenario} owner {owner} must admit"
+                );
+            } else {
+                assert!(
+                    safe_multi_row_parent(&row),
+                    "non-wrap {direction} scenario {scenario} owner {owner} must admit"
+                );
+                let count = row.children.len();
+                let sizes = vec![(40.0f32, 40.0f32); count];
+                let widths = literal_flex_widths(&row, f64::from(main), &sizes)
+                    .expect("literal_flex_widths admits");
+                let chrome_width = case["initial"]["rects"][0][2].as_f64().unwrap();
+                let got = widths[owner];
+                assert!(
+                    (got - chrome_width).abs() <= 1.0 / 64.0 + 1e-9,
+                    "non-wrap {direction} scenario {scenario} owner {owner}: \
+                     width {got} vs Chrome {chrome_width}"
+                );
+            }
+        }
+    }
+
+    // Mirror of `scripts/flex-percentage-basis-chrome-control.mjs`'s scenarios
+    // array. Each entry is `(basis%, grow, shrink)` per item; owner is item 0.
+    // Kept small by expanding runs through helper constructors below.
+    fn percent_basis_scenarios() -> Vec<Vec<(f32, u32, u32)>> {
+        fn uniform(count: usize, basis: f32, grow: u32, shrink: u32) -> Vec<(f32, u32, u32)> {
+            (0..count).map(|_| (basis, grow, shrink)).collect()
+        }
+        vec![
+            vec![(25.0, 0, 0), (25.0, 0, 0)],
+            vec![(25.0, 1, 0), (25.0, 1, 0)],
+            vec![(50.0, 0, 0), (50.0, 0, 0)],
+            vec![(25.0, 0, 0), (25.0, 0, 0), (25.0, 0, 0)],
+            vec![(50.0, 0, 0), (25.0, 0, 0), (25.0, 0, 0)],
+            uniform(4, 10.0, 0, 0),
+            uniform(4, 25.0, 0, 0),
+            uniform(4, 10.0, 1, 0),
+            uniform(4, 50.0, 0, 1),
+            uniform(5, 20.0, 0, 0),
+            uniform(8, 10.0, 0, 0),
+            uniform(8, 10.0, 1, 0),
+            uniform(8, 25.0, 0, 1),
+            uniform(10, 10.0, 0, 0),
+            uniform(16, 5.0, 0, 0),
+            uniform(16, 5.0, 1, 0),
+        ]
+    }
+
+    // Reconstruct one probe case: 400 px row, owner is item 0 with
+    // `transform:translate(1px,2px)` and a fixed descendant. Siblings are
+    // plain divs. Each item carries literal `width:40px;height:40px` plus
+    // the scenario's percentage basis / grow / shrink longhands.
+    fn percent_basis_row(
+        scenario: &[(f32, u32, u32)],
+        direction: &str,
+    ) -> crate::style::StyledElement {
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut children = Vec::with_capacity(scenario.len());
+        for (i, (basis, grow, shrink)) in scenario.iter().enumerate() {
+            let base = format!(
+                "display:block;width:40px;height:40px;\
+                 flex-basis:{basis}%;flex-grow:{grow};flex-shrink:{shrink}"
+            );
+            if i == 0 {
+                let owned = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &owned,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        let parent_css = format!("display:flex;flex-direction:{direction};width:400px;height:40px");
+        styled_box(&parent_css, children)
+    }
+
+    #[test]
+    fn row_flex_percentage_basis_matches_chrome158() {
+        // Every case the Chrome 158 probe captured — 2..=16 items with
+        // `flex-basis:<percent>` on both `row` and `row-reverse` — must be
+        // admitted, and every per-item allocated width must match Chrome's
+        // reported layout rectangle to within 1/64 px.
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/fixed-flex-percentage-basis-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/flex-percentage-basis-chrome-control.mjs"
+                ))
+            )
+        );
+        let scenarios = percent_basis_scenarios();
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), scenarios.len() * 2);
+        for case in cases {
+            let direction = case["direction"].as_str().unwrap();
+            let scenario_idx = usize::try_from(case["scenarioIdx"].as_u64().unwrap()).unwrap();
+            let scenario = &scenarios[scenario_idx];
+            let row = percent_basis_row(scenario, direction);
+            assert!(
+                safe_multi_row_parent(&row),
+                "{direction} scenario {scenario_idx}: percentage basis must admit"
+            );
+            let sizes = vec![(40.0f32, 40.0f32); scenario.len()];
+            let widths = literal_flex_widths(&row, 400.0, &sizes)
+                .expect("literal_flex_widths admits percentage basis");
+            let chrome_items = case["initial"]["items"].as_array().unwrap();
+            assert_eq!(widths.len(), chrome_items.len());
+            for (i, (got, chrome)) in widths.iter().zip(chrome_items).enumerate() {
+                let chrome_width = chrome[2].as_f64().unwrap();
+                assert!(
+                    (got - chrome_width).abs() <= 1.0 / 64.0 + 1e-9,
+                    "{direction} scenario {scenario_idx} item {i}: \
+                     width {got} vs Chrome {chrome_width}"
+                );
+            }
+        }
+    }
+
+    fn mixed_percent_wrap_row(
+        count: usize,
+        basis_at: impl Fn(usize) -> String,
+    ) -> crate::style::StyledElement {
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:0px;top:0px;width:10px;height:10px",
+            vec![],
+        ));
+        let mut children = Vec::with_capacity(count);
+        for i in 0..count {
+            let basis = basis_at(i);
+            let base =
+                format!("display:block;width:40px;height:40px;{basis};flex-grow:0;flex-shrink:0");
+            if i == 0 {
+                let owned = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &owned,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        styled_box(
+            "display:flex;flex-wrap:wrap;flex-direction:row;\
+             width:400px;height:80px;align-content:flex-start",
+            children,
+        )
+    }
+
+    #[test]
+    fn row_flex_percentage_basis_rejects_wrap_with_mixed_px_and_percent() {
+        // Wrap resolves a percentage basis against the first-line main size,
+        // which the pure path cannot compute without laying every prior line
+        // out: percent 10 of 400 px answers 40 px whether or not it still
+        // fits, and Chrome would recompute it against a shorter first line
+        // once items wrap. 4..=8 items mixing literal `px` and `%` basis
+        // prove the wrapping admission stays narrow; a pure-`px` wrap row
+        // of the same count still admits, so the narrowing is deliberate.
+        for count in 4..=8 {
+            let mixed = mixed_percent_wrap_row(count, |i| {
+                if i.is_multiple_of(2) {
+                    "flex-basis:20px".to_string()
+                } else {
+                    "flex-basis:10%".to_string()
+                }
+            });
+            assert!(
+                !safe_wrapping_flex_parent(&mixed),
+                "wrap row with mixed px + percent basis must stay rejected \
+                 ({count} items)"
+            );
+            // Dropping the percentages leaves every proof input literal px:
+            // the wrap admission accepts the same row shape. So the
+            // rejection above hinges on the mixed percentage basis, not on
+            // the owner, the fixed descendant, or the wrap profile itself.
+            let pure_px = mixed_percent_wrap_row(count, |_| "flex-basis:20px".to_string());
+            assert!(
+                safe_wrapping_flex_parent(&pure_px),
+                "wrap row with pure px basis admits the baseline shape \
+                 ({count} items)"
+            );
+        }
+    }
+    // Mirror of `scripts/flex-wrap-reverse-chrome-control.mjs`'s scenarios
+    // array: `(container-width, container-height, per-item (basis, grow))`.
+    // Every item carries `width:40px;height:40px` plus the literal flex
+    // longhands below. Owner is the probe's `owner` index.
+    type WrapReverseScenario = (f32, f32, Vec<(f32, u32)>);
+
+    fn wrap_reverse_scenarios() -> Vec<WrapReverseScenario> {
+        fn uniform(count: usize, basis: f32, grow: u32) -> Vec<(f32, u32)> {
+            (0..count).map(|_| (basis, grow)).collect()
+        }
+        vec![
+            (120.0, 80.0, uniform(4, 60.0, 1)),
+            (180.0, 120.0, uniform(8, 60.0, 1)),
+            (240.0, 120.0, uniform(12, 60.0, 1)),
+            (240.0, 160.0, uniform(16, 60.0, 1)),
+            (
+                180.0,
+                120.0,
+                vec![
+                    (60.0, 1),
+                    (60.0, 2),
+                    (60.0, 3),
+                    (60.0, 0),
+                    (60.0, 1),
+                    (60.0, 1),
+                    (60.0, 2),
+                    (60.0, 0),
+                ],
+            ),
+        ]
+    }
+
+    fn wrap_reverse_row(
+        scenario: &WrapReverseScenario,
+        direction: &str,
+        owner: usize,
+    ) -> crate::style::StyledElement {
+        let fixed_leaf = StyledNode::Element(styled_box(
+            "display:block;position:fixed;left:50%;top:50%;width:25%;height:50%",
+            vec![],
+        ));
+        let (width, height, items) = scenario;
+        let mut children = Vec::with_capacity(items.len());
+        for (i, (basis, grow)) in items.iter().enumerate() {
+            let base = format!(
+                "display:block;width:40px;height:40px;\
+                 flex-basis:{basis}px;flex-grow:{grow}"
+            );
+            if i == owner {
+                let owner_css = format!("{base};transform:translate(1px,2px)");
+                children.push(StyledNode::Element(styled_box(
+                    &owner_css,
+                    vec![fixed_leaf.clone()],
+                )));
+            } else {
+                children.push(StyledNode::Element(styled_box(&base, vec![])));
+            }
+        }
+        let parent_css = format!(
+            "display:flex;flex-wrap:wrap-reverse;flex-direction:{direction};\
+             width:{width}px;height:{height}px"
+        );
+        styled_box(&parent_css, children)
+    }
+
+    #[test]
+    fn row_flex_wrap_reverse_matches_chrome158() {
+        // Every case the Chrome 158 probe captured — 4 / 8 / 12 / 16 items
+        // with literal flex factors, `row` and `row-reverse`, flex-wrap:
+        // wrap-reverse — must admit and allocate every per-item width to
+        // within 1/64 px of Chrome's reported layout rectangle.
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/fixed-flex-wrap-reverse-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/flex-wrap-reverse-chrome-control.mjs"
+                ))
+            )
+        );
+        let scenarios = wrap_reverse_scenarios();
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 20);
+        for case in cases {
+            let direction = case["direction"].as_str().unwrap();
+            let scenario_idx = usize::try_from(case["scenarioIdx"].as_u64().unwrap()).unwrap();
+            let owner = usize::try_from(case["owner"].as_u64().unwrap()).unwrap();
+            let scenario = &scenarios[scenario_idx];
+            let row = wrap_reverse_row(scenario, direction, owner);
+            assert!(
+                safe_wrapping_flex_parent(&row),
+                "{direction} scenario {scenario_idx} owner {owner}: wrap-reverse must admit"
+            );
+            // Verify per-item widths against Chrome. Lines distribute left-to-
+            // right by `literal_flex_widths` per line; wrap-reverse only
+            // reverses the cross-axis line order, so per-item widths are
+            // identical to the same shape under `flex-wrap:wrap`.
+            let (parent_width, _, items) = scenario;
+            let sizes: Vec<(f32, f32)> = items.iter().map(|_| (40.0_f32, 40.0_f32)).collect();
+            let basis: Vec<f64> = items.iter().map(|(b, _)| f64::from(*b)).collect();
+            let (lines, _heights) = wrapping_lines(&basis, &sizes, *parent_width, 0.0);
+            let chrome_items = case["initial"]["items"].as_array().unwrap();
+            assert_eq!(chrome_items.len(), items.len());
+            for line in &lines {
+                let available = f64::from(*parent_width);
+                let mut group = row.clone();
+                group.children = row.children[line.clone()].to_vec();
+                let widths = literal_flex_widths(&group, available, &sizes[line.clone()])
+                    .expect("literal_flex_widths admits a wrap-reverse line");
+                for (i, got) in line.clone().zip(widths) {
+                    let chrome_width = chrome_items[i][2].as_f64().unwrap();
+                    assert!(
+                        (got - chrome_width).abs() <= 1.0 / 64.0 + 1e-9,
+                        "{direction} scenario {scenario_idx} owner {owner} item {i}: \
+                         width {got} vs Chrome {chrome_width}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn row_flex_wrap_reverse_rejects_mixed_px_and_percent_basis() {
+        // Same narrowing as the wrap path: a percentage basis in a
+        // wrap-reverse row needs per-line Chrome-driven resolution, so
+        // mixing literal `px` with `%` basis across 4..=8 items must stay
+        // rejected. Pure-`px` wrap-reverse rows of the same count still
+        // admit, so the rejection hinges on the mixed basis, not the owner,
+        // the fixed descendant or the wrap-reverse profile itself.
+        for count in 4..=8 {
+            let mut mixed = mixed_percent_wrap_row(count, |i| {
+                if i.is_multiple_of(2) {
+                    "flex-basis:20px".to_string()
+                } else {
+                    "flex-basis:10%".to_string()
+                }
+            });
+            mixed.style.set("flex-wrap", "wrap-reverse".into());
+            assert!(
+                !safe_wrapping_flex_parent(&mixed),
+                "wrap-reverse row with mixed px + percent basis must stay rejected \
+                 ({count} items)"
+            );
+            let mut pure_px = mixed_percent_wrap_row(count, |_| "flex-basis:20px".to_string());
+            pure_px.style.set("flex-wrap", "wrap-reverse".into());
+            assert!(
+                safe_wrapping_flex_parent(&pure_px),
+                "wrap-reverse row with pure px basis admits the baseline shape \
+                 ({count} items)"
+            );
+        }
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_admits_only_top_start_outer_with_htb_rtl_wrapper() {
+        let wrapper = styled_box(
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl",
+            vec![],
+        );
+        // Vertical-lr ltr outer: inline-start = top, block-start = left.
+        // Physical top-left = logical start corner.
+        let vlr_ltr = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, vlr_ltr));
+        // Sideways-lr rtl outer: sideways-lr's bottom-up inline flipped
+        // to top by rtl. Physical top-left = logical start corner.
+        let slr_rtl = Scope {
+            sideways_lr_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        };
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, slr_rtl));
+        // Every other admitted outer shape stays outside the predicate.
+        for scope in [
+            Scope {
+                horizontal_tb_rtl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_lr_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_rl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_lr_owner: true,
+                rtl_owner: false,
+                ..Scope::default()
+            },
+        ] {
+            assert!(!tolerated_rtl_cross_wm_wrapper(&wrapper, scope));
+        }
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_rejects_non_htb_or_non_rtl_wrappers() {
+        let vlr_ltr = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        for css in [
+            "display:block;position:relative;writing-mode:vertical-rl;direction:rtl",
+            "display:block;position:relative;writing-mode:horizontal-tb",
+            "display:block;position:relative;direction:rtl",
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:ltr",
+            "display:block;position:relative;writing-mode:sideways-rl;direction:rtl",
+        ] {
+            assert!(
+                !tolerated_rtl_cross_wm_wrapper(&styled_box(css, vec![]), vlr_ltr),
+                "{css}"
+            );
+        }
+        let wrapper = styled_box(
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl",
+            vec![],
+        );
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, vlr_ltr));
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_rejects_new_containing_block_or_position_fixed() {
+        let vlr_ltr = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        for css in [
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl;transform:translate(3px,4px)",
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl;translate:3px 4px",
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl;transform-style:preserve-3d;transform:translate(1px,2px)",
+            "display:block;position:fixed;writing-mode:horizontal-tb;direction:rtl",
+        ] {
+            assert!(
+                !tolerated_rtl_cross_wm_wrapper(&styled_box(css, vec![]), vlr_ltr),
+                "{css}"
+            );
+        }
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_single_tolerance_per_scope() {
+        let wrapper = styled_box(
+            "display:block;position:relative;writing-mode:horizontal-tb;direction:rtl",
+            vec![],
+        );
+        let outer_scope = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        };
+        assert!(tolerated_rtl_cross_wm_wrapper(&wrapper, outer_scope));
+        let inner_scope = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            cross_wm_rtl_wrapper_active: true,
+            ..Scope::default()
+        };
+        assert!(!tolerated_rtl_cross_wm_wrapper(&wrapper, inner_scope));
+    }
+
+    #[test]
+    fn rtl_cross_wm_wrapper_scope_lets_fixed_leaf_cascade_wm_without_breaking() {
+        let scope = Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            cross_wm_rtl_wrapper_active: true,
+            ..Scope::default()
+        };
+        let inheriting_leaf = styled_box("display:block;position:fixed;left:5px;top:7px", vec![]);
+        assert!(!breaks_vertical_lr_owner(&inheriting_leaf, scope));
+        let explicit_htb_leaf = styled_box(
+            "display:block;position:fixed;left:5px;top:7px;writing-mode:horizontal-tb",
+            vec![],
+        );
+        assert!(!breaks_vertical_lr_owner(&explicit_htb_leaf, scope));
+        let ltr_flip_leaf = styled_box(
+            "display:block;position:fixed;left:5px;top:7px;direction:ltr",
+            vec![],
+        );
+        assert!(breaks_vertical_lr_owner(&ltr_flip_leaf, scope));
+    }
+
+    #[test]
+    fn is_top_start_corner_outer_scope_matches_two_narrow_shapes() {
+        assert!(is_top_start_corner_outer_scope(Scope {
+            vertical_lr_owner: true,
+            rtl_owner: false,
+            ..Scope::default()
+        }));
+        assert!(is_top_start_corner_outer_scope(Scope {
+            sideways_lr_owner: true,
+            rtl_owner: true,
+            ..Scope::default()
+        }));
+        for scope in [
+            Scope::default(),
+            Scope {
+                horizontal_tb_rtl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                vertical_lr_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_rl_owner: true,
+                rtl_owner: true,
+                ..Scope::default()
+            },
+            Scope {
+                sideways_lr_owner: true,
+                rtl_owner: false,
+                ..Scope::default()
+            },
+        ] {
+            assert!(!is_top_start_corner_outer_scope(scope));
+        }
+    }
+
+    fn grid_placement_container(case: &serde_json::Value) -> crate::style::StyledElement {
+        let cols: Vec<&str> = case["cols"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let rows: Vec<&str> = case["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        let owner = case["owner"].as_u64().unwrap() as usize;
+        let items = case["items"].as_array().unwrap();
+        let children: Vec<StyledNode> = items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let p = item.as_array().unwrap();
+                let extra = if i == owner {
+                    ";overflow:hidden;transform:translate(1px,0)"
+                } else {
+                    ""
+                };
+                let css = format!(
+                    "grid-column:{}/{};grid-row:{}/{}{extra}",
+                    p[0].as_u64().unwrap(),
+                    p[1].as_u64().unwrap(),
+                    p[2].as_u64().unwrap(),
+                    p[3].as_u64().unwrap(),
+                );
+                StyledNode::Element(styled_box(&css, vec![]))
+            })
+            .collect();
+        let container_css = format!(
+            "display:grid;width:{}px;height:{}px;grid-template-columns:{};\
+             grid-template-rows:{};column-gap:{}px;row-gap:{}px",
+            case["w"].as_f64().unwrap(),
+            case["h"].as_f64().unwrap(),
+            cols.join(" "),
+            rows.join(" "),
+            case["cg"].as_f64().unwrap(),
+            case["rg"].as_f64().unwrap(),
+        );
+        styled_box(&container_css, children)
+    }
+
+    fn grid_placement_matches_chrome158_case(case: &serde_json::Value) {
+        let container = grid_placement_container(case);
+        let owner = case["owner"].as_u64().unwrap() as usize;
+        assert!(
+            safe_grid_placement_parent(&container),
+            "must admit case: {case}"
+        );
+        let rects = grid_placement_rects(&container).expect("rects");
+        let grid = case["measured"]["g"].as_array().unwrap();
+        let gx = grid[0].as_f64().unwrap();
+        let gy = grid[1].as_f64().unwrap();
+        let measured = case["measured"]["children"].as_array().unwrap();
+        assert_eq!(rects.len(), measured.len());
+        for (i, rect) in rects.iter().enumerate() {
+            let want = measured[i].as_array().unwrap();
+            let dx = if i == owner { 1.0 } else { 0.0 };
+            let got = [
+                f64::from(rect[0]) + gx + dx,
+                f64::from(rect[1]) + gy,
+                f64::from(rect[2]),
+                f64::from(rect[3]),
+            ];
+            for (axis, (a, b)) in got.iter().zip(want.iter()).enumerate() {
+                let b = b.as_f64().unwrap();
+                assert!(
+                    (a - b).abs() <= 1.0 / 64.0 + 1e-9,
+                    "child {i} axis {axis}: got {a} vs Chrome {b} ({case})"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn grid_placement_matches_chrome158() {
+        use sha2::Digest;
+        let oracle: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/grid-placement-chrome158.json"
+        ))
+        .unwrap();
+        assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+        assert_eq!(
+            oracle["executableSha256"],
+            "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+        );
+        assert_eq!(
+            oracle["probeSha256"],
+            format!(
+                "{:x}",
+                sha2::Sha256::digest(include_bytes!(
+                    "../../../../scripts/grid-placement-chrome-control.mjs"
+                ))
+            )
+        );
+        let cases = oracle["cases"].as_array().unwrap();
+        assert_eq!(cases.len(), 20);
+        for case in cases {
+            grid_placement_matches_chrome158_case(case);
+        }
+    }
+
+    #[test]
+    fn grid_placement_rejects_auto_flow_and_span_and_name() {
+        // Base admissible shape: 2 items in a 2x1 explicit grid.
+        let admissible = "display:grid;width:100px;height:30px;\
+             grid-template-columns:50px 50px;grid-template-rows:30px;\
+             column-gap:0px;row-gap:0px";
+        let item_a = StyledNode::Element(styled_box("grid-column:1/2;grid-row:1/2", vec![]));
+        let item_b = StyledNode::Element(styled_box("grid-column:2/3;grid-row:1/2", vec![]));
+        let base = styled_box(admissible, vec![item_a.clone(), item_b.clone()]);
+        assert!(safe_grid_placement_parent(&base));
+        // Reject auto-flow.
+        let mut with_flow = base.clone();
+        with_flow.style.set("grid-auto-flow", "column".into());
+        assert!(!safe_grid_placement_parent(&with_flow));
+        // Reject grid-auto-columns and grid-auto-rows.
+        for prop in ["grid-auto-columns", "grid-auto-rows"] {
+            let mut with_auto = base.clone();
+            with_auto.style.set(prop, "20px".into());
+            assert!(!safe_grid_placement_parent(&with_auto), "{prop}");
+        }
+        // Reject named lines (non-digit tokens).
+        for span in ["span 2", "main / end", "col1 / col3"] {
+            let item = StyledNode::Element(styled_box(
+                &format!("grid-column:{span};grid-row:1/2"),
+                vec![],
+            ));
+            let bad = styled_box(admissible, vec![item, item_b.clone()]);
+            assert!(!safe_grid_placement_parent(&bad), "{span}");
+        }
+        // Reject grid-template-areas.
+        let mut with_areas = base.clone();
+        with_areas
+            .style
+            .set("grid-template-areas", "\"a b\"".into());
+        assert!(!safe_grid_placement_parent(&with_areas));
+        // Reject when child count is outside 2..=12.
+        let too_few = styled_box(admissible, vec![item_a.clone()]);
+        assert!(!safe_grid_placement_parent(&too_few));
+        let too_many: Vec<StyledNode> = (0..13)
+            .map(|_| StyledNode::Element(styled_box("grid-column:1/2;grid-row:1/2", vec![])))
+            .collect();
+        let overflow = styled_box(admissible, too_many);
+        assert!(!safe_grid_placement_parent(&overflow));
+    }
+
+    #[test]
+    fn grid_placement_cumulative_builds_line_positions() {
+        assert_eq!(
+            grid_placement_cumulative(&[50.0, 50.0], 0.0),
+            [0.0, 50.0, 100.0]
+        );
+        assert_eq!(
+            grid_placement_cumulative(&[30.0, 40.0, 50.0], 4.0),
+            [0.0, 34.0, 78.0, 132.0]
+        );
+    }
+
+    #[test]
+    fn grid_placement_line_pair_rejects_everything_but_literal_integers() {
+        let style = |value: &str| cascaded(&format!("grid-column:{value}"));
+        assert_eq!(
+            grid_placement_line_pair(&style("1 / 2"), "grid-column", 3),
+            Some((1, 2))
+        );
+        for value in [
+            "span 2", "1", "0 / 2", "1 / 0", "1 / 5", "auto / 2", "-1 / 2",
+        ] {
+            assert!(
+                grid_placement_line_pair(&style(value), "grid-column", 3).is_none(),
+                "{value}"
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod flat_numeric_policy_tests {
+    use super::*;
+
+    #[test]
+    fn affine_flat_3d_numeric_policy_does_not_widen_default_2d_grammar() {
+        for name in ["scale", "scalez", "matrix3d"] {
+            let args = if name == "matrix3d" {
+                "1,0,0,0,0,1,0,0,0,0,1e100,0,0,0,0,1"
+            } else {
+                "1e100"
+            };
+            assert!(!valid_function(name, args), "{name}");
+            assert!(valid_flat_function(name, args), "{name}");
+        }
+        assert!(valid_function("scale", "1.25"));
+        assert!(valid_flat_function("scale", "1.25"));
+        assert!(!valid_flat_function("scale", "not-a-number"));
+        assert!(!valid_flat_function("scale", "1,2,3"));
+        let style = ComputedStyle::from_pairs([("transform", "scaleZ(1e100)")]);
+        assert!(!establishes_transform(&style));
+        assert!(!establishes_transform_with_flat_evidence(&style, false));
+    }
+}
+
+#[cfg(test)]
+mod final_flat_3d_grammar_gap_tests {
+    use super::*;
+
+    #[test]
+    fn affine_flat_3d_function_grammar_rejects_non_css_whitespace_and_unknown_names() {
+        for numbers in [
+            TransformNumbers::LegacyFiniteF32,
+            TransformNumbers::CertifiedCssNumber,
+        ] {
+            assert!(!valid_function_numbers("scale", "1\u{000b}", numbers));
+            assert!(!valid_function_numbers("not-a-transform", "1", numbers));
+            assert!(valid_function_numbers("ScAlE", "1\t", numbers));
+        }
     }
 }

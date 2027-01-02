@@ -1,0 +1,1200 @@
+{
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collectorSha256": "c36c2210e9dbd4354f992fbb3ec64547161c33510724fb6958b7738911f1273a",
+  "manifestSha256": "03a12e0f9c9560fec5e938ec73e4678a0643f7529aeb26d8bb027d748e4983b4",
+  "viewport": [
+    800,
+    1200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "requests": [],
+  "cases": [
+    {
+      "source": "flex-basis-001.html",
+      "sourceSha256": "0c9bb54ba52dd7c21e8f341726762e0ffe66dc27e7060d3d0d6cfb954f777719",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "tag": "div",
+          "rect": [
+            68,
+            50,
+            40,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "rect": [
+            68,
+            50,
+            40,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-002.html",
+      "sourceSha256": "344865219d26f00ffb47ba9bec75118e9fa36869fa35deb87ed3212f8b056ddf",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "tag": "div",
+          "rect": [
+            68,
+            50,
+            40,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "rect": [
+            68,
+            50,
+            40,
+            100
+          ]
+        },
+        {
+          "id": "cover",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-003.html",
+      "sourceSha256": "1114967f57086f52766557de6cca4f04b47f3a493a5280eba5ed40ed32cfdbbe",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "cover",
+          "rect": [
+            58,
+            50,
+            50,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-004.html",
+      "sourceSha256": "1af4891123f577f2722fddd19ba59f4c43b8b5399b40d7680d380ffa635b3ac4",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            30,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "tag": "div",
+          "rect": [
+            38,
+            50,
+            50,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            30,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "rect": [
+            38,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "cover",
+          "rect": [
+            88,
+            50,
+            20,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-005.html",
+      "sourceSha256": "db3fbf735acf30345a89649de2bfc9f11fd0f18394789be6490d1fb0fcb5235b",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-006.html",
+      "sourceSha256": "041ac47caa5a52ec40b78cb0d7cd707bca5c73576f2db2b480bf098a863210f5",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-007.html",
+      "sourceSha256": "b0dd62aa4355aa119ef255c33e1038ae33853422da9eb73a5179258128fc57bd",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "tag": "div",
+          "rect": [
+            58,
+            50,
+            50,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "rect": [
+            58,
+            50,
+            50,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-basis-008.html",
+      "sourceSha256": "41eb799ad0922b3ae8c608a80b1b45c99930caf6937a19169d1ff285f46fa6dc",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "ref",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            40,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "tag": "div",
+          "rect": [
+            48,
+            50,
+            60,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "ref",
+          "rect": [
+            8,
+            50,
+            40,
+            100
+          ]
+        },
+        {
+          "id": "test",
+          "rect": [
+            48,
+            50,
+            60,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-direction-row-reverse.html",
+      "sourceSha256": "f46017a8418eee7e488055e6b0c973eff0dcb129b5eb32138cc1be0d3bc4c109",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row-reverse",
+      "container": [
+        8,
+        50,
+        784,
+        52
+      ],
+      "children": [
+        {
+          "id": "",
+          "tag": "span",
+          "rect": [
+            647,
+            67,
+            128,
+            18
+          ]
+        },
+        {
+          "id": "",
+          "tag": "span",
+          "rect": [
+            487,
+            67,
+            128,
+            18
+          ]
+        },
+        {
+          "id": "",
+          "tag": "span",
+          "rect": [
+            327,
+            67,
+            128,
+            18
+          ]
+        },
+        {
+          "id": "",
+          "tag": "span",
+          "rect": [
+            167,
+            67,
+            128,
+            18
+          ]
+        }
+      ],
+      "allIds": []
+    },
+    {
+      "source": "flex-grow-002.html",
+      "sourceSha256": "49e6ba0e2385b2ad9c454ca862efceaed850136880d48406314846f2841d85f5",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test1",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "test2",
+          "tag": "div",
+          "rect": [
+            68,
+            50,
+            20,
+            100
+          ]
+        },
+        {
+          "id": "test3",
+          "tag": "div",
+          "rect": [
+            88,
+            50,
+            20,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test1",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "test2",
+          "rect": [
+            68,
+            50,
+            20,
+            100
+          ]
+        },
+        {
+          "id": "test3",
+          "rect": [
+            88,
+            50,
+            20,
+            100
+          ]
+        },
+        {
+          "id": "cover",
+          "rect": [
+            88,
+            50,
+            20,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-shrink-001.html",
+      "sourceSha256": "327e0ba94a83d3c4a37884079242933080ecd7f3be2b2cea2d42c244f122ff84",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test1",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "test2",
+          "tag": "div",
+          "rect": [
+            68,
+            50,
+            40,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test1",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        },
+        {
+          "id": "test2",
+          "rect": [
+            68,
+            50,
+            40,
+            100
+          ]
+        },
+        {
+          "id": "cover",
+          "rect": [
+            8,
+            50,
+            60,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "flex-shrink-002.html",
+      "sourceSha256": "280e785c004a2180dfe56f2b60bc123ccb1401f2a0edf8a837788f416ddaa078",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "test1",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "test2",
+          "tag": "div",
+          "rect": [
+            58,
+            50,
+            50,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "container",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        },
+        {
+          "id": "test1",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "test2",
+          "rect": [
+            58,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "cover",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "gap-011.html",
+      "sourceSha256": "5882285bdc92e935d92b67550e50ee397647baef8f1069ff3fd6f39bd9ae9f01",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        200,
+        100
+      ],
+      "children": [
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            100,
+            50
+          ]
+        },
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            100,
+            100,
+            50
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "reference-overlapped-red",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "gap-012.html",
+      "sourceSha256": "058d21e9890e22f9101dc1e9fc5c09f0fc7f4af44c86a83d91d2d30e36b2f365",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "column",
+      "container": [
+        8,
+        50,
+        100,
+        200
+      ],
+      "children": [
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            50,
+            100
+          ]
+        },
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            58,
+            50,
+            50,
+            100
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "reference-overlapped-red",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        }
+      ]
+    },
+    {
+      "source": "gap-013.html",
+      "sourceSha256": "606dfbc0ba57bebfdfd696ff676226a27b04c4f1790abdfd37e0e529fc684c67",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "row",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            0,
+            100
+          ]
+        },
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            108,
+            50,
+            0,
+            100
+          ]
+        }
+      ],
+      "allIds": []
+    },
+    {
+      "source": "gap-014.html",
+      "sourceSha256": "5c22c5c42aaa43b357926e163b7c2debae07197025a2c8b5949347e0fec04c2f",
+      "contentType": "text/html",
+      "doctype": "html",
+      "compatMode": "CSS1Compat",
+      "fontStatus": "loaded",
+      "direction": "column",
+      "container": [
+        8,
+        50,
+        100,
+        100
+      ],
+      "children": [
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            50,
+            100,
+            10
+          ]
+        },
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            100,
+            100,
+            0
+          ]
+        },
+        {
+          "id": "",
+          "tag": "div",
+          "rect": [
+            8,
+            140,
+            100,
+            10
+          ]
+        }
+      ],
+      "allIds": [
+        {
+          "id": "reference-overlapped-red",
+          "rect": [
+            8,
+            50,
+            100,
+            100
+          ]
+        }
+      ]
+    }
+  ],
+  "authoredCasesSha256": "24d813e2f85064b41dd0d40c2387a222ffcb8d51187a8b2df22391d51a06d3b4",
+  "authored": [
+    {
+      "id": "explicit-minimum-wins-over-maximum",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:20px;height:40px\"><div style=\"height:10px;width:100px;min-width:30px;max-width:20px;flex-basis:0px\"></div></div></body>",
+      "htmlSha256": "a068d5fcaa083c17689b60b5cae959eb3a553dc605daa9991764d8386d4585c6",
+      "container": [
+        0,
+        0,
+        20,
+        40
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "rect": [
+            0,
+            0,
+            30,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "maximum-does-not-become-automatic-minimum",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:30px;height:40px\"><div style=\"height:10px;width:100px;max-width:40px\"></div><div style=\"height:10px;width:100px\"></div></div></body>",
+      "htmlSha256": "c071b59dd1361b94c07454ba73824cf449899adcb407126dd5acbd5f2dea38c5",
+      "container": [
+        0,
+        0,
+        30,
+        40
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "rect": [
+            0,
+            0,
+            15,
+            10
+          ]
+        },
+        {
+          "tag": "div",
+          "rect": [
+            15,
+            0,
+            15,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "explicit-minimum-freezes-shrink",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:50px;height:40px\"><div style=\"height:10px;width:100px;min-width:30px\"></div><div style=\"height:10px;width:100px\"></div></div></body>",
+      "htmlSha256": "4e1bb766a05a1114b8b226d1bbc5dc6ab3429184e0907b78ef52a8e6b7492e35",
+      "container": [
+        0,
+        0,
+        50,
+        40
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "rect": [
+            0,
+            0,
+            30,
+            10
+          ]
+        },
+        {
+          "tag": "div",
+          "rect": [
+            30,
+            0,
+            20,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "block-content-contribution",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:100px;height:40px\"><div style=\"height:10px;width:100px;flex-basis:0px\"><div style=\"height:10px;width:30px\"></div></div><div style=\"height:10px;width:40px\"></div></div></body>",
+      "htmlSha256": "6dd57e2b3a65010e74dc17d0cefb6252a4dbf6c689a7443109c6bd65ff3e332e",
+      "container": [
+        0,
+        0,
+        100,
+        40
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "rect": [
+            0,
+            0,
+            30,
+            10
+          ]
+        },
+        {
+          "tag": "div",
+          "rect": [
+            30,
+            0,
+            40,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "replaced-canvas-retains-definite-size",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:flex;width:100px;height:40px\"><canvas width=40 height=20 style=\"width:40px;height:20px;flex:none\"></canvas><div style=\"height:10px;width:100px\"></div></div></body>",
+      "htmlSha256": "f7b9e414665bdc5dbc6a4271d8edf936a31f8b66ad8c87079463173d5683da2d",
+      "container": [
+        0,
+        0,
+        100,
+        40
+      ],
+      "children": [
+        {
+          "tag": "canvas",
+          "rect": [
+            0,
+            0,
+            40,
+            20
+          ]
+        },
+        {
+          "tag": "div",
+          "rect": [
+            40,
+            0,
+            60,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grid-retains-preferred-size-contribution",
+      "html": "<!doctype html><body style=\"margin:0\"><div id=g style=\"display:grid;grid-template-columns:40px;width:100px;height:40px\"><div style=\"height:10px;width:100px\"></div></div></body>",
+      "htmlSha256": "e428e849c888c36faca12aaa24eb410995ee4e9def8ae71fc418c90b29c0b42d",
+      "container": [
+        0,
+        0,
+        100,
+        40
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "rect": [
+            0,
+            0,
+            100,
+            10
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "url": "/dom/nodes/moveBefore/pointer-events.html",
+  "slug": "dom-nodes-movebefore-pointer-events",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-movebefore-and-no-pointer-capture-retention",
+      "hostGapExplanation": "Exercises `Element.prototype.moveBefore` preserving pointer capture across an atomic move, driven by `test_driver.Actions()`. No turbo-dom lane implements moveBefore or pointer capture state, and the probe's static server does not ship the testdriver bridge."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "FAIL",
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS; 1 FAIL. 1/1 subtests non-PASS.",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Pointer capture should not be released when moving",
+          "status": 1
+        }
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "FAIL",
+      "note": "0/1 testharness subtests PASS under RUST_ASYNC_PROBE_JS with TURBO_DOM_WPT_CONFORMANCE=chrome158; 1 FAIL.",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on test_driver (pointer actions / role-helper / selection-driver) which is not available in the Rust browser-env probe.",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "Pointer capture should not be released when moving",
+          "status": 1
+        }
+      ]
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Probe's static server does not serve the WPT testdriver bridge (testdriver.js / testdriver-vendor.js / testdriver-actions.js); every URL in this batch references `test_driver` for pointer / send_keys / get_computed_role, so the Chrome 158 oracle fails via `test_driver is not defined` / `Timeout` without the WebDriver bridge. Recorded as xfail so a later turbo-dom change cannot silently pass against an oracle environment that never ran the test as WPT intended."
+}

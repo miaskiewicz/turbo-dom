@@ -1,0 +1,40 @@
+{
+  "url": "/dom/events/handler-count.html?document",
+  "slug": "dom-events-handler-count-document",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on `test_driver.Actions()` to synthesize real pointer events over the testdriver WebDriver bridge; the probe's static server does not satisfy it, so `test_driver` is undefined and the promise_tests throw before dispatch. The npm JS runtime and rtdom both lack a WebDriver-backed `test_driver` surface; no turbo-dom lane simulates synthetic input."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on `test_driver.Actions()` to synthesize real pointer events over the testdriver WebDriver bridge; the probe's static server does not satisfy it, so `test_driver` is undefined and the promise_tests throw before dispatch. The npm JS runtime and rtdom both lack a WebDriver-backed `test_driver` surface; no turbo-dom lane simulates synthetic input."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on `test_driver.Actions()` to synthesize real pointer events over the testdriver WebDriver bridge; the probe's static server does not satisfy it, so `test_driver` is undefined and the promise_tests throw before dispatch. The npm JS runtime and rtdom both lack a WebDriver-backed `test_driver` surface; no turbo-dom lane simulates synthetic input."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-pointer-actions",
+      "hostGapExplanation": "Relies on `test_driver.Actions()` to synthesize real pointer events over the testdriver WebDriver bridge; the probe's static server does not satisfy it, so `test_driver` is undefined and the promise_tests throw before dispatch. The npm JS runtime and rtdom both lack a WebDriver-backed `test_driver` surface; no turbo-dom lane simulates synthetic input."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true,
+  "xfailReason": "Probe's static server does not serve the WPT testdriver bridge (testdriver.js / testdriver-vendor.js / testdriver-actions.js); every URL in this batch references `test_driver` for pointer / send_keys / get_computed_role, so the Chrome 158 oracle fails via `test_driver is not defined` / `Timeout` without the WebDriver bridge. Recorded as xfail so a later turbo-dom change cannot silently pass against an oracle environment that never ran the test as WPT intended."
+}

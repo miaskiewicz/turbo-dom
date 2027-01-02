@@ -1,0 +1,72 @@
+{
+  "schema": "wpt-batch-chrome158-case-v1",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/events/relatedTarget.window.html",
+  "browser": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "396dd296017866ad6360953cec4c8fc4c24d820330af92b32e3c1feaeaaf07c0",
+  "manifestSha256": "50c5a78bf4e3ec457af406e09be6a9ab77dfa770eea542a7cabbd573c8f06c6f",
+  "harnessSuffixSha256": "823b41bd2e1e2dcabe5fd2de72a55575915abfac75140c19e13b0f097b4b358b",
+  "viewport": [
+    1024,
+    768
+  ],
+  "args": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "case": {
+    "url": "/dom/events/relatedTarget.window.html",
+    "source": "dom/events/relatedTarget.window.js",
+    "kind": "window-js",
+    "sourceSha256": "b3f0d1e5f294966fef533c253ec53c367426a2ea444e2b65f8b00668c701ca51",
+    "timedOut": false,
+    "navError": null,
+    "consoleMessages": [],
+    "pageErrors": [],
+    "harnessResult": {
+      "status": {
+        "status": 0,
+        "message": null
+      },
+      "tests": [
+        {
+          "name": "Reset if target pointed to a shadow tree",
+          "status": 0,
+          "message": null,
+          "stack": null
+        },
+        {
+          "name": "Retarget a shadow-tree relatedTarget",
+          "status": 1,
+          "message": "assert_equals: expected Element node <div><p></p></div> but got DocumentFragment node with 1 child",
+          "stack": "    at Test.<anonymous> (https://wpt.test/dom/events/relatedTarget.window.js:25:7)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/events/relatedTarget.window.js:19:1"
+        },
+        {
+          "name": "Reset if target pointed to a shadow tree pre-dispatch",
+          "status": 1,
+          "message": "Cannot read properties of null (reading 'appendChild')",
+          "stack": "TypeError: Cannot read properties of null (reading 'appendChild')\n    at Test.<anonymous> (https://wpt.test/dom/events/relatedTarget.window.js:32:72)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at HTMLDivElement.<anonymous> (https://wpt.test/resources/testharness.js:2916:35)\n    at Test.<anonymous> (https://wpt.test/dom/events/relatedTarget.window.js:34:15)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/events/relatedTarget.window.js:30:1"
+        },
+        {
+          "name": "Retarget a shadow-tree relatedTarget, part 2",
+          "status": 1,
+          "message": "Cannot read properties of null (reading 'addEventListener')",
+          "stack": "TypeError: Cannot read properties of null (reading 'addEventListener')\n    at Test.<anonymous> (https://wpt.test/dom/events/relatedTarget.window.js:43:17)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/events/relatedTarget.window.js:41:1"
+        },
+        {
+          "name": "Reset targets on early return",
+          "status": 1,
+          "message": "assert_false: expected false got true",
+          "stack": "    at Test.<anonymous> (https://wpt.test/dom/events/relatedTarget.window.js:59:3)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/events/relatedTarget.window.js:52:1"
+        },
+        {
+          "name": "Reset targets before activation behavior",
+          "status": 1,
+          "message": "Cannot read properties of null (reading 'appendChild')",
+          "stack": "TypeError: Cannot read properties of null (reading 'appendChild')\n    at Test.<anonymous> (https://wpt.test/dom/events/relatedTarget.window.js:68:31)\n    at Test.step (https://wpt.test/resources/testharness.js:2869:25)\n    at test (https://wpt.test/resources/testharness.js:633:30)\n    at https://wpt.test/dom/events/relatedTarget.window.js:67:1"
+        }
+      ]
+    }
+  }
+}

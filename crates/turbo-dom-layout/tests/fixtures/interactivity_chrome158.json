@@ -1,0 +1,398 @@
+{
+  "browser": "158.0.8127.88",
+  "offline": true,
+  "casesSha256": "99f8736041d15b915fdf34561846b35ee5b9d8c403e479162abd3eb8a1828758",
+  "collectorSha256": "a97ca74b52a7a783ef502ae028a8371487bac7baa5af7ab236fa4e0344df7d1d",
+  "rows": [
+    {
+      "id": "plain-form-no-flags",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "input",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 3,
+          "tag": "select",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "inert-on-section",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "section",
+          "hasDisabledAttr": false,
+          "hasInertAttr": true,
+          "selfInert": true,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 3,
+          "tag": "p",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "disabled-button-on-self",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "button",
+          "hasDisabledAttr": true,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "disabled-attribute-on-plain-div-ignored",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "hasDisabledAttr": true,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "disabled-fieldset-with-legend-escape",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "fieldset",
+          "hasDisabledAttr": true,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "legend",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 4,
+          "tag": "input",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        },
+        {
+          "sid": 5,
+          "tag": "div",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 6,
+          "tag": "select",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "nested-fieldset-disabled-inner",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "fieldset",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 3,
+          "tag": "fieldset",
+          "hasDisabledAttr": true,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        },
+        {
+          "sid": 4,
+          "tag": "legend",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 5,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 6,
+          "tag": "input",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        },
+        {
+          "sid": 7,
+          "tag": "input",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "non-modal-dialog-does-not-inert-siblings",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "header",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "dialog",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 3,
+          "tag": "footer",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "modal-dialog-inerts-everything-outside",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "header",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "dialog",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": true
+        },
+        {
+          "sid": 3,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 4,
+          "tag": "footer",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 5,
+          "tag": "button",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "inert-outranks-disabled",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "div",
+          "hasDisabledAttr": false,
+          "hasInertAttr": true,
+          "selfInert": true,
+          "effectiveInert": true,
+          "effectiveDisabled": false,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "button",
+          "hasDisabledAttr": true,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": true,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        }
+      ]
+    },
+    {
+      "id": "select-disabled-does-not-propagate-to-options",
+      "observed": [
+        {
+          "sid": 1,
+          "tag": "select",
+          "hasDisabledAttr": true,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        },
+        {
+          "sid": 2,
+          "tag": "optgroup",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        },
+        {
+          "sid": 3,
+          "tag": "option",
+          "hasDisabledAttr": false,
+          "hasInertAttr": false,
+          "selfInert": false,
+          "effectiveInert": false,
+          "effectiveDisabled": true,
+          "matchesModal": false
+        }
+      ]
+    }
+  ]
+}

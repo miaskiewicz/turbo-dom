@@ -1,0 +1,9 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/script-move-before.html",
+  "source": "dom/nodes/moveBefore/script-move-before.html",
+  "sha256": "741265e86ae9fe57dc1ec91d50d065ecd1abee0719a52e7c6f8b93e0774cddf1",
+  "bytes": 1337,
+  "relativeResources": [],
+  "description": "moveBefore() through an HTMLScriptElement or SVGScriptElement must not execute an appended text node as script"
+}

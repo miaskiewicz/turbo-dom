@@ -1,0 +1,201 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "npm",
+  "mode": "spec",
+  "resources": {
+    "html/editing/editing-0/contenteditable/contenteditable-enumerated-ascii-case-insensitive.html": "3d982084471b1b69c9f37f8444b13486e1c81694d79488214c0e8ce437e76afb",
+    "html/editing/focus/focus-management/focus-blur.html": "c554e1accf043aa7ae5cb40935064d5c3153b7023f4dd5f199c143fe53e97c1a",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "expectedFailures": [],
+  "counts": {
+    "pass": 25,
+    "expectedFailures": 0,
+    "unexpectedFailures": 0,
+    "unexpectedPasses": 0,
+    "harnessErrors": 0
+  },
+  "reports": [
+    {
+      "file": "html/editing/editing-0/contenteditable/contenteditable-enumerated-ascii-case-insensitive.html",
+      "engine": "npm",
+      "mode": "spec",
+      "host": {
+        "profile": "spec",
+        "control": true
+      },
+      "results": [
+        {
+          "name": "IDL attribute getter for attribute value \"true\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"true\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"TRUE\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"TRUE\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"false\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"false\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"FALSE\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"FALSE\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"inherit\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"inherit\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"INHERIT\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"INHERIT\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"plaintext-only\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"plaintext-only\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"PLAINTEXT-ONLY\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"PLAINTEXT-ONLY\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"foobar\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"foobar\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"falſe\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"falſe\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"plaıntext-only\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"plaıntext-only\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute getter for attribute value \"plaİntext-only\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "IDL attribute setter for value \"plaİntext-only\"",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/editing/focus/focus-management/focus-blur.html",
+      "engine": "npm",
+      "mode": "spec",
+      "host": {
+        "profile": "spec",
+        "control": true
+      },
+      "results": [
+        {
+          "name": "The focus() and blur() methods change the focus as expected",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  ]
+}

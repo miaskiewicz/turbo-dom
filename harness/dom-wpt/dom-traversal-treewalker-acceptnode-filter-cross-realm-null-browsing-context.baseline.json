@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "batch": 15,
+  "url": "/dom/traversal/TreeWalker-acceptNode-filter-cross-realm-null-browsing-context.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "chromeOracleStatus": "PASS",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Traversal cross-realm test: an iframe contentWindow loads a subframe, the subframe exposes a factory that returns a NodeIterator over the parent's document.body with a filter closure scoped to the subframe's realm; the parent removes the iframe and expects the next advance to throw once the subframe's browsing context is null. Chrome 158 oracle captured and pinned: the surface needed for the npm and rust lanes is the same iframe/popup browsing-context plumbing.",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Traversal cross-realm test: an iframe contentWindow loads a subframe, the subframe exposes a factory that returns a NodeIterator over the parent's document.body with a filter closure scoped to the subframe's realm; the parent removes the iframe and expects the next advance to throw once the subframe's browsing context is null. npm runtime (src/runtime/): createEnvironment(html) exposes no iframe contentDocument browsing context and no window.open popup realm, so the test cannot even assemble its pre-conditions.",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Traversal cross-realm test: an iframe contentWindow loads a subframe, the subframe exposes a factory that returns a NodeIterator over the parent's document.body with a filter closure scoped to the subframe's realm; the parent removes the iframe and expects the next advance to throw once the subframe's browsing context is null. npm runtime (src/runtime/): createEnvironment(html) exposes no iframe contentDocument browsing context and no window.open popup realm, so the test cannot even assemble its pre-conditions.",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Traversal cross-realm test: an iframe contentWindow loads a subframe, the subframe exposes a factory that returns a NodeIterator over the parent's document.body with a filter closure scoped to the subframe's realm; the parent removes the iframe and expects the next advance to throw once the subframe's browsing context is null. npm wasm runtime: shares src/runtime/'s document model and parser binding; same missing browsing-context plumbing.",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Traversal cross-realm test: an iframe contentWindow loads a subframe, the subframe exposes a factory that returns a NodeIterator over the parent's document.body with a filter closure scoped to the subframe's realm; the parent removes the iframe and expects the next advance to throw once the subframe's browsing context is null. npm wasm runtime: shares src/runtime/'s document model and parser binding; same missing browsing-context plumbing.",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "TreeWalker: NodeFilter from detached iframe doesn't get called",
+          "status": 1
+        }
+      ]
+    },
+    "rust-chrome158": {
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 0/1 subtests PASS. 1/1 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "TreeWalker: NodeFilter from detached iframe doesn't get called",
+          "status": 1
+        }
+      ]
+    }
+  }
+}

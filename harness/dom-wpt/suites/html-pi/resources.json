@@ -1,0 +1,46 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "domparsing/innerhtml-04.html": {
+      "gitBlob": "32c921d235d85720fc2fa44ee02b07b0bf72d0ce",
+      "sha256": "667d17511e4e4bf64561101c913892b96c3e27d25ffd4f30c5b12b04d70c442c"
+    },
+    "domparsing/innerhtml-07.html": {
+      "gitBlob": "b48b421eff8eac0f6010f3f5367b2d86d93a765e",
+      "sha256": "0b3b0d6dd56803ce140d467f0071d160dd21280867a1b3d4d5654880fa4a448a"
+    },
+    "domparsing/domparser-spurious-attributes.html": {
+      "gitBlob": "f8a7ab894d0a33aa54d8526a0af36afcb20d00f7",
+      "sha256": "2005b42ef1a5defb07c5e8890a49d08e091aafebeca3bcd97c00582b32c6f6cf"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    }
+  },
+  "subtests": {
+    "domparsing/innerhtml-04.html": 1,
+    "domparsing/innerhtml-07.html": 5,
+    "domparsing/domparser-spurious-attributes.html": 2
+  },
+  "names": {
+    "domparsing/innerhtml-04.html": [
+      "innerHTML should leave the removed children alone."
+    ],
+    "domparsing/innerhtml-07.html": [
+      "innerHTML and string conversion: null.",
+      "innerHTML and string conversion: undefined.",
+      "innerHTML and string conversion: number.",
+      "innerHTML and string conversion: toString.",
+      "innerHTML and string conversion: valueOf."
+    ],
+    "domparsing/domparser-spurious-attributes.html": [
+      "Using \">\" and HTML entities in an attribute creates no unexpected attributes.",
+      "Using \">\" and \"\\r\" in an attribute creates no unexpected attributes."
+    ]
+  }
+}

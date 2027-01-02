@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "batch": 14,
+  "url": "/dom/nodes/node-creation-realm.html",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "PASS stays PASS; drift fails. FAIL stays FAIL until a baseline + fix lands in the same commit.",
+  "lanes": {
+    "chrome-158-oracle": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and asserts node-creation realm identity across an iframe contentWindow (document.querySelector('iframe').contentWindow). Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and asserts node-creation realm identity across an iframe contentWindow (document.querySelector('iframe').contentWindow). Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-native-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and asserts node-creation realm identity across an iframe contentWindow (document.querySelector('iframe').contentWindow). Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-spec": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and asserts node-creation realm identity across an iframe contentWindow (document.querySelector('iframe').contentWindow). Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "npm-wasm-chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "Loads /resources/testharness(report).js and asserts node-creation realm identity across an iframe contentWindow (document.querySelector('iframe').contentWindow). Needs real cross-realm iframe constructors. Deferred per PLAN (noRuntimeOrChromeCapture=true).",
+      "subtests": []
+    },
+    "rust-spec": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 13/13 subtests PASS",
+      "subtests": [
+        "Document.createTextNode() creates a node in the target document's realm",
+        "Document.createComment() creates a node in the target document's realm",
+        "Document.createProcessingInstruction() creates a node in the target document's realm",
+        "Document.createDocumentFragment() creates a node in the target document's realm",
+        "Document.createAttribute() creates a node in the target document's realm",
+        "Document.createCDATASection() creates a node in the target document's realm",
+        "DOMImplementation.createDocumentType() creates a node in the associated document's realm",
+        "DOMImplementation.createDocument() creates the document in the target realm",
+        "DOMImplementation.createHTMLDocument() creates the document and its contents in the target realm",
+        "cloneNode() clones into the node's node document realm",
+        "importNode() imports into the target document's realm",
+        "Range.cloneContents() builds the fragment in the range's node document realm",
+        "innerHTML parses Text and Comment nodes in the node document's realm after adoption"
+      ]
+    },
+    "rust-chrome158": {
+      "status": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 13/13 subtests PASS",
+      "subtests": [
+        "Document.createTextNode() creates a node in the target document's realm",
+        "Document.createComment() creates a node in the target document's realm",
+        "Document.createProcessingInstruction() creates a node in the target document's realm",
+        "Document.createDocumentFragment() creates a node in the target document's realm",
+        "Document.createAttribute() creates a node in the target document's realm",
+        "Document.createCDATASection() creates a node in the target document's realm",
+        "DOMImplementation.createDocumentType() creates a node in the associated document's realm",
+        "DOMImplementation.createDocument() creates the document in the target realm",
+        "DOMImplementation.createHTMLDocument() creates the document and its contents in the target realm",
+        "cloneNode() clones into the node's node document realm",
+        "importNode() imports into the target document's realm",
+        "Range.cloneContents() builds the fragment in the range's node document realm",
+        "innerHTML parses Text and Comment nodes in the node document's realm after adoption"
+      ]
+    }
+  }
+}

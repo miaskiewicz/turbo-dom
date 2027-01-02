@@ -1,0 +1,47 @@
+{
+  "url": "/dom/nodes/attr-identity-preserved-across-gc.html",
+  "slug": "dom-nodes-attr-identity-preserved-across-gc",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-exposed-gc-and-iframe-contentwindow",
+      "hostGapExplanation": "Needs a privileged `globalThis.gc()` plus a working `iframe.contentWindow` to adopt an element created in another realm's Document across GC and assert `getAttributeNode` still returns the realm's `Attr`. The npm runtime has no exposed GC and no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document. The Rust rtdom has no GC root pinning for Attr identity across a forced collection either."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-exposed-gc-and-iframe-contentwindow",
+      "hostGapExplanation": "Needs a privileged `globalThis.gc()` plus a working `iframe.contentWindow` to adopt an element created in another realm's Document across GC and assert `getAttributeNode` still returns the realm's `Attr`. The npm runtime has no exposed GC and no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document. The Rust rtdom has no GC root pinning for Attr identity across a forced collection either."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-exposed-gc-and-iframe-contentwindow",
+      "hostGapExplanation": "Needs a privileged `globalThis.gc()` plus a working `iframe.contentWindow` to adopt an element created in another realm's Document across GC and assert `getAttributeNode` still returns the realm's `Attr`. The npm runtime has no exposed GC and no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document. The Rust rtdom has no GC root pinning for Attr identity across a forced collection either."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-exposed-gc-and-iframe-contentwindow",
+      "hostGapExplanation": "Needs a privileged `globalThis.gc()` plus a working `iframe.contentWindow` to adopt an element created in another realm's Document across GC and assert `getAttributeNode` still returns the realm's `Attr`. The npm runtime has no exposed GC and no iframe contentDocument/contentWindow; turbo-dom-browser-env owns a single top-level document and does not navigate an owned child document. The Rust rtdom has no GC root pinning for Attr identity across a forced collection either."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Spec); 3/3 subtests PASS",
+      "subtests": [
+        "Attr node of a connected element",
+        "Attr node of a disconnected element",
+        "Attr node obtained before adoption keeps its realm"
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "reason": "promoted UNSUPPORTED->PASS by per-url-runner.mjs (rust/browser-env/Chrome158); 3/3 subtests PASS",
+      "subtests": [
+        "Attr node of a connected element",
+        "Attr node of a disconnected element",
+        "Attr node obtained before adoption keeps its realm"
+      ]
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

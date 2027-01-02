@@ -45,6 +45,97 @@ pub(super) fn cancel_activation(node: Handle, previous: bool) {
     set_indeterminate(node, previous);
 }
 
+/// Adoption moves native flags with the original node, including radio/text inputs.
+pub(super) fn take_adopted(mapping: &[(Handle, Handle)]) -> Vec<Handle> {
+    DOM.with(|dom| {
+        let mut dom = dom.borrow_mut();
+        let Some(state) = dom.as_mut() else {
+            return Vec::new();
+        };
+        if state.input_members.indeterminate.is_empty() {
+            return Vec::new();
+        }
+        mapping
+            .iter()
+            .filter_map(|(old, new)| {
+                state
+                    .input_members
+                    .indeterminate
+                    .remove(old)
+                    .then_some(*new)
+            })
+            .collect()
+    })
+}
+
+pub(super) fn restore_adopted(nodes: Vec<Handle>) {
+    if nodes.is_empty() {
+        return;
+    }
+    let restored = DOM.with(|dom| {
+        dom.borrow_mut()
+            .as_mut()
+            .map(|state| state.input_members.indeterminate.extend(nodes))
+            .is_some()
+    });
+    if restored {
+        bump_style_state();
+    }
+}
+
+#[cfg(test)]
+mod adoption_tests {
+    use super::*;
+    use crate::browser_env::tests;
+
+    #[test]
+    fn moved_flags_are_removed_from_source_and_empty_moves_do_not_dirty_style() {
+        tests::init_v8();
+        let isolate = &mut tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        reset();
+        assert!(take_adopted(&[]).is_empty());
+        restore_adopted(Vec::new());
+        install_independent_html_checked(scope, "<!doctype html><body>");
+        let source = v8::String::new(scope, "document").unwrap();
+        let document = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let owner = DomScope::for_object(scope, document);
+        let nodes = with_tree_mut(|tree| {
+            (0..4)
+                .map(|_| tree.create_element("input"))
+                .collect::<Vec<_>>()
+        })
+        .unwrap();
+        assert!(take_adopted(&[(nodes[0], nodes[1])]).is_empty());
+        set_indeterminate(nodes[0], true);
+        set_indeterminate(nodes[2], true);
+        let flags = take_adopted(&[(nodes[3], nodes[1]), (nodes[0], nodes[1])]);
+        assert_eq!(flags, vec![nodes[1]]);
+        assert!(!indeterminate(nodes[0]));
+        assert!(!indeterminate(nodes[1]));
+        assert!(indeterminate(nodes[2]));
+        let before = host_style_revisions().1;
+        restore_adopted(flags);
+        assert!(indeterminate(nodes[1]));
+        assert!(indeterminate(nodes[2]));
+        assert_eq!(host_style_revisions().1, before + 1);
+        restore_adopted(Vec::new());
+        assert_eq!(host_style_revisions().1, before + 1);
+        drop(owner);
+        reset();
+        let retired = host_style_revisions().1;
+        restore_adopted(vec![nodes[1]]);
+        assert_eq!(host_style_revisions().1, retired);
+    }
+}
+
 fn preorder(root: Handle) -> Vec<Handle> {
     with_tree(|tree| {
         let mut result = Vec::new();

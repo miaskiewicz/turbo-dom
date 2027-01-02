@@ -1,0 +1,23 @@
+{
+  "sourceCommit": "f605c5a1a88ecbb56e983e9bf950d453d5c3d810",
+  "packetSha256": "f76db27319961c22532a70393360f7cd354b6c6bed4bc22b271e8e1db325ef5e",
+  "originalReports": 60,
+  "freshScopedNodeReports": 4,
+  "variants": 12,
+  "historicalAndCurrentChromeIds": 24,
+  "chromeAndNpmChromeRawPass": 22,
+  "chromeAndNpmChromeRawFail": 2,
+  "npmSpecRawPass": 24,
+  "originalWrapperHarnessErrorsRetained": 4,
+  "originalRowsChanged": 0,
+  "officialGuardsAuditedCaptures": 1100,
+  "extraOfficialGateFailures": 0,
+  "actualReceiptNegativeCases": 8,
+  "productionChanged": false,
+  "trackedHarnessChanged": false,
+  "nativeBuild": false,
+  "cumulativeFrozen401VariantsRechecked": 220,
+  "remainingFrozen401Variants": 181,
+  "whole401Complete": false,
+  "newDomExpansionCredit": 0
+}

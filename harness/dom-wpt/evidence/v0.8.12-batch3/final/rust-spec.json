@@ -1,0 +1,195 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "browserEnv",
+  "mode": "spec",
+  "resources": {
+    "html/browsers/the-window-object/named-access-on-the-window-object/nested-context.html": "7e049480a335a80bf7b517e7d594b409a31ac70c0bc5bb4bed6b3b2a5669107e",
+    "html/browsers/the-window-object/named-access-on-the-window-object/changing.html": "e599537f978a691676c6c9e3bcc86ae34223309a3d7d6bbf26c5cb85a6973161",
+    "html/browsers/the-window-object/named-access-on-the-window-object/removing.html": "c69258779f3e8f284d8bea474d8b8bf9c986b92d470f9328d960b15c820bd265",
+    "html/browsers/the-window-object/named-access-on-the-window-object/multi-match.html": "7450c6ff9e00e501afb8e672fa53cbb0fc26f0a88652ec76cacd7da8f2242b66",
+    "css/cssom/CSSConditionRule-conditionText.html": "f6cd38915dc04ee5399d796312fb76ff7622279ebbc07ce2988e226c7386775e",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+  },
+  "runner": {
+    "path": "harness/dom-wpt/window-css-run.mjs",
+    "sha256": "366028d7c42e1b37b203107fe1587e4ba952a90910e66f8771b289b8c534c892"
+  },
+  "expectedFailures": [],
+  "counts": {
+    "pass": 11,
+    "expectedFailures": 0,
+    "unsupported": 0,
+    "unexpectedFailures": 0,
+    "unexpectedPasses": 0,
+    "harnessErrors": 0
+  },
+  "reports": [
+    {
+      "file": "html/browsers/the-window-object/named-access-on-the-window-object/nested-context.html",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "host": {
+        "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+        "sha256": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "A named property that matches any element that contains a nested browsing context, must return the WindowProxy of that context",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "A named property that matches an element that contains a nested browsing context must return the element if using id",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/browsers/the-window-object/named-access-on-the-window-object/changing.html",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "host": {
+        "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+        "sha256": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "Changing an attribute must update the named properties (id)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Changing an attribute must update the named properties (name)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Changing an attribute must not remove the named properties if a different attribute still matches (id)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Changing an attribute must not remove the named properties if a different attribute still matches (name)",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Changing an attribute that is not id or name must not cause errors",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/browsers/the-window-object/named-access-on-the-window-object/removing.html",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "host": {
+        "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+        "sha256": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "Removing an element must update the named properties",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "Removing a non-element node must not cause errors",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/browsers/the-window-object/named-access-on-the-window-object/multi-match.html",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "host": {
+        "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+        "sha256": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "A named property must return a HTMLCollection if there are multiple matches",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "css/cssom/CSSConditionRule-conditionText.html",
+      "engine": "browserEnv",
+      "mode": "spec",
+      "host": {
+        "stderr": "turbo-dom 0.8.11, V8 15.8.62.31-rusty\nturbo-dom-wpt-conformance:{\"engine\":\"browserEnv\",\"mode\":\"spec\",\"control\":\"pi-replacement-character\",\"accepted\":true}\n",
+        "sha256": "2a048b28410325fd658d85c16e2b79cda30cba8e8824fdeb112f35ee54457e59",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "CSSConditionRule.conditionText",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  ]
+}

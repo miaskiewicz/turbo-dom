@@ -1,0 +1,21 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "resources": {
+    "html/editing/editing-0/contenteditable/contenteditable-enumerated-ascii-case-insensitive.html": {
+      "sha256": "3d982084471b1b69c9f37f8444b13486e1c81694d79488214c0e8ce437e76afb",
+      "gitBlob": "0125b95667f200770f4c7530464c790c558ae3b8"
+    },
+    "html/editing/focus/focus-management/focus-blur.html": {
+      "sha256": "c554e1accf043aa7ae5cb40935064d5c3153b7023f4dd5f199c143fe53e97c1a",
+      "gitBlob": "a03993877d2b15055e60599a0c8cdcb41118e498"
+    },
+    "resources/testharness.js": {
+      "sha256": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+      "gitBlob": "dd841a084662637b32b7f064b1816ab0b35f89d1"
+    },
+    "resources/testharnessreport.js": {
+      "sha256": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+      "gitBlob": "405a2d8b06f00fe8292e0e9d5b917e193cfd416c"
+    }
+  }
+}

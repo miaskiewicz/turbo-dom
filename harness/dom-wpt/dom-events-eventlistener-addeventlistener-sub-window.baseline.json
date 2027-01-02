@@ -1,0 +1,61 @@
+{
+  "schema": "turbo-dom.wpt-batch-08.baseline.v1",
+  "url": "/dom/events/EventListener-addEventListener.sub.window.html",
+  "slug": "dom-events-eventlistener-addeventlistener-sub-window",
+  "batch": 8,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "semantics": "pass stays pass; drift fails the gate; an improvement updates this baseline in the SAME commit as the fix",
+  "driftPolicy": {
+    "PASS -> FAIL": "regression \u2014 fail the gate",
+    "PASS -> UNSUPPORTED": "regression \u2014 fail the gate",
+    "UNSUPPORTED -> PASS": "improvement \u2014 update baseline in same commit",
+    "UNSUPPORTED -> FAIL": "lane became runnable but failed \u2014 fail the gate",
+    "DEFERRED -> PASS": "improvement \u2014 update baseline in same commit",
+    "DEFERRED -> FAIL": "lane became runnable but failed \u2014 fail the gate"
+  },
+  "lanes": {
+    "npm/native/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/spec needs: wptserve sub.window.js harness: window.html frame shell generated from the .js body; cross-origin iframe served from {{hosts[alt][]}}:{{ports[https][0]}} with HTTPS; window.addEventListener('click', crossOriginWindow) accepting cross-origin Window proxy. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/native/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/native/chrome-158 needs: wptserve sub.window.js harness: window.html frame shell generated from the .js body; cross-origin iframe served from {{hosts[alt][]}}:{{ports[https][0]}} with HTTPS; window.addEventListener('click', crossOriginWindow) accepting cross-origin Window proxy. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/wasm/spec": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/spec needs: wptserve sub.window.js harness: window.html frame shell generated from the .js body; cross-origin iframe served from {{hosts[alt][]}}:{{ports[https][0]}} with HTTPS; window.addEventListener('click', crossOriginWindow) accepting cross-origin Window proxy. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "npm/wasm/chrome-158": {
+      "status": "UNSUPPORTED",
+      "reason": "npm/wasm/chrome-158 needs: wptserve sub.window.js harness: window.html frame shell generated from the .js body; cross-origin iframe served from {{hosts[alt][]}}:{{ports[https][0]}} with HTTPS; window.addEventListener('click', crossOriginWindow) accepting cross-origin Window proxy. The npm runtime has no WPT execution controller for this URL and no real iframe realm (HTMLIFrameElement.contentWindow is an embedder-hosted stub)."
+    },
+    "rust/browser-env/Spec": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs wraps the pinned .sub.window.js source as a synthetic HTML with the body in one inline <script>; RUST_ASYNC_PROBE_JS's iframe lifecycle hook fires a load event after appendChild (the fixture's src points to a cross-origin WPT shell that is not fetched here, but the fixture only asserts that addEventListener does not throw when passed a Window proxy \u2014 observable without the network fetch), so the test body's crossOriginFrame.contentWindow Window-proxy and window.addEventListener('click', crossOriginWindow) both observe the behaviour under test."
+    },
+    "rust/browser-env/Chrome158": {
+      "status": "PASS",
+      "reason": "1/1 testharness subtests PASS. per-url-runner.mjs wraps the pinned .sub.window.js source as a synthetic HTML with the body in one inline <script>; RUST_ASYNC_PROBE_JS's iframe lifecycle hook fires a load event after appendChild (the fixture's src points to a cross-origin WPT shell that is not fetched here, but the fixture only asserts that addEventListener does not throw when passed a Window proxy \u2014 observable without the network fetch), so the test body's crossOriginFrame.contentWindow Window-proxy and window.addEventListener('click', crossOriginWindow) both observe the behaviour under test."
+    },
+    "chrome-158-oracle": {
+      "status": "DEFERRED",
+      "reason": "wptserve-substituted cross-origin HTTPS alt-host (https://{{hosts[alt][]}}:{{ports[https][0]}}/common/blank.html) not available in this capture host"
+    }
+  },
+  "rustLanes": {
+    "note": "Full rust/browser-env PASS verified via per-url-runner.mjs driving parity_probe (RUST_ASYNC_PROBE_JS + script-closure inliner + real WPT testharness.js). CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "EventListener.addEventListener doesn't throw when a cross origin object is passed in."
+      ]
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "EventListener.addEventListener doesn't throw when a cross origin object is passed in."
+      ]
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/xml-entity-limits-0812-chrome-control.mjs",
+    "sha256": "c6d615e7a33ae976e7f39d0c8dd938a28f4765c66f5279dc43f5563c34a1dac1"
+  },
+  "results": [
+    {
+      "probe": "xml_entity_limits_0812_probe.js",
+      "sha256": "627595b1110451890725203249948e03c888b3368793e17fe1183a04ff4fbd06",
+      "result": [
+        {
+          "name": "small-text",
+          "sourceUnits": 74,
+          "expectedUnits": 64,
+          "root": "r",
+          "error": false,
+          "valueUnits": 64,
+          "entityTooBig": false
+        },
+        {
+          "name": "bounded-text",
+          "sourceUnits": 3736,
+          "expectedUnits": 900000,
+          "root": "r",
+          "error": false,
+          "valueUnits": 900000,
+          "entityTooBig": false
+        },
+        {
+          "name": "large-text",
+          "sourceUnits": 100126,
+          "expectedUnits": 3000000,
+          "root": "r",
+          "error": false,
+          "valueUnits": 3000000,
+          "entityTooBig": false
+        },
+        {
+          "name": "small-attribute",
+          "sourceUnits": 76,
+          "expectedUnits": 64,
+          "root": "r",
+          "error": false,
+          "valueUnits": 64,
+          "entityTooBig": false
+        },
+        {
+          "name": "large-attribute",
+          "sourceUnits": 100128,
+          "expectedUnits": 3000000,
+          "root": "r",
+          "error": false,
+          "valueUnits": 3000000,
+          "entityTooBig": false
+        },
+        {
+          "name": "large-default",
+          "sourceUnits": 100146,
+          "expectedUnits": 3000000,
+          "root": "r",
+          "error": false,
+          "valueUnits": 3000000,
+          "entityTooBig": false
+        }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,10 @@ export interface ParserBinding {
     declaration?: string | null;
     wellFormed: boolean;
   };
+  /** Shared codec capability. Required for fatal decoding and ISO-2022-JP. */
+  TextDecoderState?: new(label: Uint8Array) => {
+    decode(bytes: Uint8Array, last: boolean, fatal: boolean): string | null | undefined;
+  };
   [key: string]: unknown;
 }
 
@@ -86,6 +90,12 @@ export interface Environment {
 
 export declare function createEnvironment(html?: string, options?: EnvironmentOptions): Environment;
 
+/** Top-level XML document ingress (XML / XHTML / SVG). Parses through the same
+ * native XML parser that backs DOMParser.parseFromString and wraps the resulting
+ * XMLDocument in a window. The accepted `contentType`s are `text/xml`,
+ * `application/xml`, `application/xhtml+xml`, and `image/svg+xml`. */
+export declare function createXmlEnvironment(xml: string, options?: EnvironmentOptions & { contentType?: 'text/xml' | 'application/xml' | 'application/xhtml+xml' | 'image/svg+xml' }): Environment;
+
 /** Inject a ready parser binding; `null` clears it. */
 export declare function setParser(binding: ParserBinding | null): void;
 /** Force a parser mode; `null` consults the environment again. */
@@ -94,6 +104,22 @@ export declare function getParser(): ParserBinding;
 
 /** Install a virtual clock (milliseconds); anything but a function restores the real one. */
 export declare function setClock(fn: (() => number) | null): void;
+
+/**
+ * Install a compiler that turns on<type>="..." content attribute strings into
+ * real Functions in the embedder's own realm (e.g. a vm context's global
+ * scope), so inline handler bodies can read the embedder's globals. The
+ * compiler receives (source, element, type) and returns a Function or null.
+ */
+export declare function setInlineEventHandlerCompiler(document: unknown, compiler: ((source: string, element: unknown, type: string) => (((event: Event) => unknown) | null)) | null): void;
+
+/**
+ * Install a per-Document hyperlink activation host that runs when an anchor
+ * or area element with an href attribute is activated. createEnvironment
+ * installs a default that writes location.hash for same-document fragment
+ * navigation.
+ */
+export declare function setHyperlinkActivationHost(document: unknown, handler: ((element: unknown, event: Event) => void) | null): void;
 
 export declare function customElementState(el: unknown): CustomElementState;
 /** Record an element's custom element state; returns whether it changed. */

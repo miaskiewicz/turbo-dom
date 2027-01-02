@@ -1,0 +1,81 @@
+{
+  "schema": "turbo-dom.wpt-worker-pilot.chrome.v1",
+  "url": "/dom/observable/tentative/observable-every.any.worker.html",
+  "slug": "dom-observable-tentative-observable-every-any-worker",
+  "wave": 4,
+  "batch": 36,
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "binaryPath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    "version": "158.0.8127.88",
+    "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12",
+    "module": "file:///Users/grzegorz/github-flux/payroll-app/node_modules/playwright-core"
+  },
+  "probe": "scripts/dom-wpt-worker-batch-36-chrome-control.mjs",
+  "recordedAt": "2026-12-31T00:00:00.000Z",
+  "status": "CAPTURED",
+  "result": {
+    "harness_status": {
+      "status": "OK",
+      "message": null,
+      "stack": null
+    },
+    "tests": [
+      {
+        "name": "every(): Promise resolves to true if all values pass the predicate",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Promise resolves to false if any value fails the predicate",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Abort the subscription to the source if the predicate does not pass",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Lifecycle checks when all values pass the predicate",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Lifecycle checks when any value fails the predicate",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Resolves with true if the observable completes without emitting a value",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Rejects with any error emitted from the source observable",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Rejects with any error thrown from the predicate",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Index is passed into the predicate",
+        "status": "Pass",
+        "message": ""
+      },
+      {
+        "name": "every(): Rejects with a DOMException if the source Observable is aborted",
+        "status": "Pass",
+        "message": ""
+      }
+    ]
+  },
+  "consoleLog": [],
+  "pageErrors": []
+}

@@ -1,0 +1,140 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/moveBefore-custom-element-registry.html",
+  "laneContract": {
+    "lanes": [
+      "native-spec",
+      "native-chrome-158",
+      "wasm-spec",
+      "wasm-chrome-158"
+    ],
+    "parserSelection": "TURBO_DOM_PARSER environment variable per lane process; lane-runner refuses when not explicit.",
+    "unsupportedPolicy": "FAIL is NEVER relabeled UNSUPPORTED. moveBefore IS implemented by both the native and WASM parser-backed runtimes; no API gap for this URL."
+  },
+  "lanes": {
+    "native-spec": {
+      "parserMode": "native",
+      "conformance": "spec",
+      "parserBindingReport": "native",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "An element with the global registry keeps it when moved into a shadow root with a scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved out of its shadow root",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved into a shadow root with a different scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with the global registry isn't upgraded by a scoped registry when moved into its shadow root",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "native-chrome-158": {
+      "parserMode": "native",
+      "conformance": "chrome-158",
+      "parserBindingReport": "native",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "An element with the global registry keeps it when moved into a shadow root with a scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved out of its shadow root",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved into a shadow root with a different scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with the global registry isn't upgraded by a scoped registry when moved into its shadow root",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "wasm-spec": {
+      "parserMode": "wasm",
+      "conformance": "spec",
+      "parserBindingReport": "wasm",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "An element with the global registry keeps it when moved into a shadow root with a scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved out of its shadow root",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved into a shadow root with a different scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with the global registry isn't upgraded by a scoped registry when moved into its shadow root",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "wasm-chrome-158": {
+      "parserMode": "wasm",
+      "conformance": "chrome-158",
+      "parserBindingReport": "wasm",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "An element with the global registry keeps it when moved into a shadow root with a scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved out of its shadow root",
+          "status": 1
+        },
+        {
+          "name": "An element with a scoped registry keeps it when moved into a shadow root with a different scoped registry",
+          "status": 1
+        },
+        {
+          "name": "An element with the global registry isn't upgraded by a scoped registry when moved into its shadow root",
+          "status": 1
+        }
+      ],
+      "runError": null
+    }
+  },
+  "rustLanes": {
+    "note": "turbo-dom-browser-env already ships scoped CustomElementRegistry per shadow root. Spot-checked via `harness/dom-wpt/per-url-runner.mjs` driving parity_probe --wpt-html in chrome-158 conformance; all 4 subtests PASS on rust/browser-env/Chrome158. The npm lanes above remain FAIL per batch-03's sealed contract (`CustomElementRegistry is not defined`); npm parity would require a new scoped-registry subsystem, deferred.",
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "An element with the global registry keeps it when moved into a shadow root with a scoped registry",
+        "An element with a scoped registry keeps it when moved out of its shadow root",
+        "An element with a scoped registry keeps it when moved into a shadow root with a different scoped registry",
+        "An element with the global registry isn't upgraded by a scoped registry when moved into its shadow root"
+      ]
+    }
+  }
+}

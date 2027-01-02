@@ -1,0 +1,39 @@
+{
+  "url": "/dom/nodes/DocumentType-literal-xhtml.xhtml",
+  "slug": "dom-nodes-documenttype-literal-xhtml",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "PASS",
+      "subtests": 1,
+      "note": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
+    },
+    "native-chrome158": {
+      "verdict": "PASS",
+      "subtests": 1,
+      "note": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs executing the fixture through src/runtime createEnvironment() + testharness.js; 1/1 subtests PASS"
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-top-level-xml-document-ingress",
+      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-top-level-xml-document-ingress",
+      "hostGapExplanation": "Neither the npm runtime (createEnvironment(html)) nor the turbo-dom-browser-env document stream opens a top-level XML document from a WPT URL. DOMParser.parseFromString supports XML strings but is not the top-level ingress."
+    },
+    "rust-spec": {
+      "verdict": "PASS",
+      "subtests": 1,
+      "note": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs driving parity_probe (turbo-dom-browser-env V8 15.8.62.31 host) through --wpt-html; 1/1 subtests PASS"
+    },
+    "rust-chrome158": {
+      "verdict": "PASS",
+      "subtests": 1,
+      "note": "promoted UNSUPPORTED->PASS by harness/dom-wpt/per-url-runner.mjs driving parity_probe (turbo-dom-browser-env V8 15.8.62.31 host) through --wpt-html; 1/1 subtests PASS"
+    }
+  },
+  "chromeOracleVerdict": "PASS",
+  "xfailInOracle": false
+}

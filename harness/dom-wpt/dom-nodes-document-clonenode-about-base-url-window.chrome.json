@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "dom-nodes-document-clonenode-about-base-url-window.chrome",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/Document-cloneNode-about-base-url.window.html",
+  "source": "dom/nodes/Document-cloneNode-about-base-url.window.js",
+  "oracle": {
+    "schema": 1,
+    "id": "dom-wpt:/dom/nodes/Document-cloneNode-about-base-url.window.html",
+    "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "chrome": {
+      "version": "158.0.8127.88",
+      "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "url": "/dom/nodes/Document-cloneNode-about-base-url.window.html",
+    "target": "http://127.0.0.1:54725/dom/nodes/Document-cloneNode-about-base-url.window.html",
+    "timedOut": false,
+    "harnessStatus": {
+      "status": 0,
+      "message": null
+    },
+    "subtests": [
+      {
+        "name": "An about:blank document inherits the initiator base URL",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\""
+      },
+      {
+        "name": "Deep clone of an about:blank document",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\""
+      },
+      {
+        "name": "Shallow clone of an about:blank document",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\""
+      },
+      {
+        "name": "Clone of an about:blank document after detaching the source",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\""
+      },
+      {
+        "name": "Clone of an about:blank document with a <base>",
+        "status": 1,
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'appendChild')\""
+      }
+    ],
+    "subtestRollup": {
+      "1": 5
+    },
+    "consoleMessages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "pageErrors": []
+  },
+  "wptServeSubstituteCaveat": "same .window.html wrapper shape.",
+  "probe": "scripts/dom-nodes-document-clonenode-about-base-url-window-chrome-control.mjs"
+}

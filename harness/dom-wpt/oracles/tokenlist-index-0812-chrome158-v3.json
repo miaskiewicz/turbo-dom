@@ -1,0 +1,7952 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/tokenlist-0812-chrome-control.mjs",
+    "sha256": "4fdc9458ae4ddc3fd82d3a28a7c91b4db69b76dc673666fba0508b4d5c265d88"
+  },
+  "results": [
+    {
+      "probe": "tokenlist_index_0812_probe.js",
+      "sha256": "50aed414f5dee2daac2fdc58de9f4c2bd9c323c009ab6bbe578d46df5691245e",
+      "result": [
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "0",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "1",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "2",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "4294967295",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "4294967295"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "",
+          "key": "01",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "",
+            "items": [],
+            "keys": [
+              "01"
+            ],
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "0",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "1",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "2",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "4294967295",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a",
+          "key": "01",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "0",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "1",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "2",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "4294967295",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "4294967295"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 0,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 1,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 2,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 3,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 4,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 5,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 6,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 7,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 8,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 9,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 10,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "data": "a b",
+          "key": "01",
+          "descriptor": 11,
+          "result": true,
+          "before": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "01"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          },
+          "after": {
+            "value": "new next third",
+            "items": [
+              "new",
+              "next",
+              "third"
+            ],
+            "keys": [
+              "0",
+              "1",
+              "2",
+              "01"
+            ],
+            "descriptor": {
+              "value": "new",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "prototype",
+          "arrayParent": false,
+          "isArray": false,
+          "arrayInstance": false,
+          "ownPrototype": true,
+          "iterator": true
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 0,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 1,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 2,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 3,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 4,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 5,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 6,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 7,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 8,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 9,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 10,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "0",
+          "descriptor": 11,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 0,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 1,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 2,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 3,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 4,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 5,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 6,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 7,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 8,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 9,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 10,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "object-define",
+          "key": "2",
+          "descriptor": 11,
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "strict-set",
+          "error": "TypeError",
+          "state": {
+            "value": "a",
+            "items": [
+              "a"
+            ],
+            "keys": [
+              "0"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "set",
+          "result": true,
+          "state": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "deleteProperty",
+          "result": false,
+          "state": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "preventExtensions",
+          "result": false,
+          "state": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "seal",
+          "error": "TypeError",
+          "state": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        },
+        {
+          "route": "freeze",
+          "error": "TypeError",
+          "state": {
+            "value": "a b",
+            "items": [
+              "a",
+              "b"
+            ],
+            "keys": [
+              "0",
+              "1"
+            ],
+            "descriptor": {
+              "value": "a",
+              "writable": false,
+              "enumerable": true,
+              "configurable": true
+            },
+            "extensible": true
+          }
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "readonly-tokenlist-mutations",
+      "test": {
+        "kind": "direct",
+        "id": "native-tokenlist-index-mutations"
+      },
+      "standardExpected": {
+        "reflectDefine": false,
+        "reflectSet": false,
+        "objectDefine": "TypeError",
+        "strictSet": "TypeError"
+      },
+      "chromeObserved": {
+        "reflectDefine": true,
+        "reflectSet": true,
+        "objectDefine": "TypeError",
+        "strictSet": "TypeError"
+      }
+    }
+  ]
+}

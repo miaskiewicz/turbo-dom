@@ -1,0 +1,39 @@
+{
+  "url": "/dom/ranges/tentative/OpaqueRange-update-event-order.html",
+  "slug": "dom-ranges-tentative-opaquerange-update-event-order",
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "lanes": {
+    "native-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver (test_driver.set_test_context, Actions, selection drag) to drive user selection and must observe the compositor-driven selectionchange / pointerdown / pointerup event ordering around a transient OpaqueRange update. No turbo-dom lane ships testdriver or a selection pipeline that updates OpaqueRange on pointer events. The oracle fails the same way under the probe's static server."
+    },
+    "native-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver (test_driver.set_test_context, Actions, selection drag) to drive user selection and must observe the compositor-driven selectionchange / pointerdown / pointerup event ordering around a transient OpaqueRange update. No turbo-dom lane ships testdriver or a selection pipeline that updates OpaqueRange on pointer events. The oracle fails the same way under the probe's static server."
+    },
+    "wasm-spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver (test_driver.set_test_context, Actions, selection drag) to drive user selection and must observe the compositor-driven selectionchange / pointerdown / pointerup event ordering around a transient OpaqueRange update. No turbo-dom lane ships testdriver or a selection pipeline that updates OpaqueRange on pointer events. The oracle fails the same way under the probe's static server."
+    },
+    "wasm-chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/no-testdriver-synthesized-input-events",
+      "hostGapExplanation": "The WPT test uses testdriver (test_driver.set_test_context, Actions, selection drag) to drive user selection and must observe the compositor-driven selectionchange / pointerdown / pointerup event ordering around a transient OpaqueRange update. No turbo-dom lane ships testdriver or a selection pipeline that updates OpaqueRange on pointer events. The oracle fails the same way under the probe's static server."
+    },
+    "rust/browser-env/Spec": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal); the fixture's host requirements are not met by the current probe surface."
+    },
+    "rust/browser-env/Chrome158": {
+      "verdict": "UNSUPPORTED",
+      "hostGap": "host-gap/probe-no-completion",
+      "hostGapExplanation": "turbo-dom-browser-env V8 host / probe cannot reach testharness completion for this fixture (HARNESS_ERROR: no completion signal)"
+    }
+  },
+  "chromeOracleVerdict": "FAIL",
+  "xfailInOracle": true
+}

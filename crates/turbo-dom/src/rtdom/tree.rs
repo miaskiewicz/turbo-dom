@@ -560,7 +560,8 @@ mod parser_units;
 #[path = "pi_pseudoattrs.rs"]
 mod pi_pseudoattrs;
 pub use document_stream::{
-    DocumentStream, FragmentAction, FragmentFilter, FragmentMutation, StreamShadowRoot,
+    DocumentStream, DocumentWriteError, FragmentAction, FragmentFilter, FragmentMutation,
+    StreamShadowRoot,
 };
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
@@ -588,12 +589,28 @@ mod custom_states;
 
 #[path = "custom_element_state.rs"]
 mod custom_element_state;
+#[path = "frame_census.rs"]
+mod frame_census;
+#[path = "frame_census_stub_host.rs"]
+pub mod frame_census_stub_host;
 #[path = "fullscreen_state.rs"]
 mod fullscreen_state;
+#[path = "fullscreen_top_layer.rs"]
+mod fullscreen_top_layer;
 #[path = "hover_state.rs"]
 mod hover_state;
+#[path = "modal_dialog_state.rs"]
+mod modal_dialog_state;
+#[path = "popover_state.rs"]
+mod popover_state;
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
+pub use frame_census::{
+    FrameCensus, FrameCensusEntry, FrameClip, FrameEmbeddingBorder, FrameEpoch, FrameId,
+    FrameRegistrationError, FrameStatus, FrameUpdate, Origin,
+};
+pub use frame_census_stub_host::{FrameCensusStubHost, FrameEvent, FrameEventOutcome};
+pub use popover_state::PopoverKind;
 
 #[path = "storage.rs"]
 mod storage;
@@ -696,6 +713,55 @@ pub struct Tree {
     fullscreen_stack: Vec<Handle>,
     /// The embedder-reported native hover chain (`hover_state.rs`, turbo-dom#597).
     hover_chain: Vec<Handle>,
+    /// The host-attested modal-dialog stack with chronology
+    /// (`modal_dialog_state.rs`, miaskiewicz/turbo-dom#670). Bottom first; each
+    /// entry pairs the dialog with the monotonic `sequence` it got on `showModal`.
+    modal_dialog_stack: Vec<(Handle, u64)>,
+    /// Next `sequence` the modal-dialog stack hands out. Strictly monotonic over the
+    /// lifetime of the document, never reset by `pop`/`clear`, so later pushes stay
+    /// provably above earlier ones even once the earlier ones close.
+    next_modal_dialog_sequence: u64,
+    /// The host-attested popover top-layer stack with chronology
+    /// (`popover_state.rs`, miaskiewicz/turbo-dom#670 wave 4). Bottom first; each
+    /// entry pairs the popover element with the monotonic `sequence` it got on
+    /// `showPopover`, and the [`PopoverKind`] it was opened as.
+    popover_stack: Vec<(Handle, u64, PopoverKind)>,
+    /// Next `sequence` the popover stack hands out. Strictly monotonic like
+    /// [`Self::next_modal_dialog_sequence`].
+    next_popover_sequence: u64,
+    /// The host-attested fullscreen top-layer entry with chronology
+    /// (`fullscreen_top_layer.rs`, miaskiewicz/turbo-dom#670). Strictly zero or
+    /// one entry; a nested `requestFullscreen()` on a different element REPLACES
+    /// the previous entry. Orthogonal to [`Self::fullscreen_stack`], which
+    /// serves the `:fullscreen` selector.
+    fullscreen_top_layer: Option<(Handle, u64)>,
+    /// Next `sequence` the fullscreen top-layer entry hands out. Strictly
+    /// monotonic over the lifetime of the document, never reset by a replacement
+    /// or exit, so a later entry stays provably above every earlier one — even
+    /// though only one entry is retained at any given moment.
+    next_fullscreen_top_layer_sequence: u64,
+    /// The host-attested `blob:` URL registry
+    /// (`blob_registry.rs`, miaskiewicz/turbo-dom#673). Empty until the host
+    /// calls [`Self::blob_registry_mut`] — zero overhead for documents that
+    /// never touch a `blob:` URL.
+    blob_registry: super::blob_registry::BlobRegistry,
+    /// The host-attested frame census with its monotonic lifecycle epoch
+    /// (`frame_census.rs`, miaskiewicz/turbo-dom#670 wave 5). Held in an
+    /// `Arc` so a layout snapshot capture is a cheap reference bump. A
+    /// fresh document starts with the root frame alone.
+    frame_census: std::sync::Arc<frame_census::FrameCensus>,
+    /// Next id [`Tree::register_frame`] hands out. `0` is reserved for the
+    /// root frame, so this starts at `1`. Strictly monotonic for the
+    /// lifetime of the document; a removed frame's id is never reissued.
+    next_frame_id: u64,
+    /// Next value the [`FrameEpoch`] counter will advance to on the next
+    /// mutation. Starts at `0`; the initial epoch is `FrameEpoch(0)` and
+    /// the first mutation lifts it to `FrameEpoch(1)`.
+    next_frame_epoch: u64,
+    /// Which owner element each registered frame belongs to. Released on
+    /// [`Tree::remove_frame`] so the owning element can be re-registered
+    /// after the host rebuilds the frame.
+    frame_owners: FxHashMap<Handle, frame_census::FrameId>,
 }
 
 /// The boolean IDL form-state properties whose selector semantics can diverge from the
@@ -875,7 +941,33 @@ impl Tree {
             custom_element_states: FxHashMap::default(),
             fullscreen_stack: Vec::new(),
             hover_chain: Vec::new(),
+            modal_dialog_stack: Vec::new(),
+            next_modal_dialog_sequence: 0,
+            popover_stack: Vec::new(),
+            next_popover_sequence: 0,
+            fullscreen_top_layer: None,
+            next_fullscreen_top_layer_sequence: 0,
+            blob_registry: super::blob_registry::BlobRegistry::new(),
+            frame_census: std::sync::Arc::new(frame_census::FrameCensus::new()),
+            next_frame_id: 1,
+            next_frame_epoch: 0,
+            frame_owners: FxHashMap::default(),
         }
+    }
+
+    /// Borrow the per-document `blob:` URL registry (read).
+    #[must_use]
+    pub fn blob_registry(&self) -> &super::blob_registry::BlobRegistry {
+        &self.blob_registry
+    }
+
+    /// Borrow the per-document `blob:` URL registry (write): the host calls
+    /// [`BlobRegistry::register`](super::blob_registry::BlobRegistry::register)
+    /// before publishing a `blob:` URL to the page and
+    /// [`revoke`](super::blob_registry::BlobRegistry::revoke) when it drops
+    /// the URL.
+    pub fn blob_registry_mut(&mut self) -> &mut super::blob_registry::BlobRegistry {
+        &mut self.blob_registry
     }
 
     #[inline]

@@ -1,0 +1,108 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chrome": {
+    "version": "158.0.8127.88",
+    "browserVersion": "158.0.8127.88",
+    "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.evidence/release-0.8.12/chrome158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+  },
+  "playwright": {
+    "version": "1.64.1-flashwright.12"
+  },
+  "scope": "turbo-dom WPT batch 39 (7 URLs from other-unselected deferred buckets: moveBefore size-container-query, OpaqueRange update event order, dom idlharness exclude=Node, four passive touchmove/touchstart cancelability listeners). The 8th URL in batch 39's brief (moveBefore-display-lock-preserve) is already pinned under batch 21's schema and is not re-captured here. Five URLs need wptrunner's testdriver-vendor.js + testdriver-actions to synthesize touch / selection input; the IDL URL needs wpt serve to generate the .window.html wrapper plus WebIDLParser.js + idlharness.js; the one moveBefore URL needs the atomic-move DOM method. The probe records the real (TIMEOUT / ERROR / Fail / Pass) harness observation here so per-URL baselines mark xfailInOracle correctly.",
+  "urls": [
+    "/dom/nodes/moveBefore/moveBefore-size-query.html",
+    "/dom/ranges/tentative/OpaqueRange-update-event-order.html",
+    "/dom/idlharness.window.html?exclude=Node",
+    "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-document.html",
+    "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-root.html",
+    "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-window.html",
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-div.html"
+  ],
+  "observations": {
+    "/dom/nodes/moveBefore/moveBefore-size-query.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "moveBefore() between different size containers invalidates target",
+          "status": "Pass",
+          "message": "Asserts runPassassert_equals(\"rgb(0, 128, 0)\", \"rgb(0, 128, 0)\")\n    at Test.<anonymous> ( /dom/nodes/moveBefore/moveBefore-size-query.html:24:5)"
+        },
+        {
+          "name": "assert_equals(\"rgb(0, 128, 0)\", \"rgb(0, 128, 0)\")\n    at Test.<anonymous> ( /dom/nodes/moveBefore/moveBefore-size-query.html:24:5)",
+          "status": "Pass",
+          "message": ""
+        }
+      ]
+    },
+    "/dom/ranges/tentative/OpaqueRange-update-event-order.html": {
+      "harnessStatus": "Timeout",
+      "tests": [
+        {
+          "name": "Event order: OpaqueRange updates between beforeinput and input (input).",
+          "status": "Timeout",
+          "message": "Test timed outAsserts runNo asserts ran"
+        },
+        {
+          "name": "Canceled beforeinput leaves OpaqueRange unchanged (input).",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "Event order: OpaqueRange updates between beforeinput and input (textarea).",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        },
+        {
+          "name": "Canceled beforeinput leaves OpaqueRange unchanged (textarea).",
+          "status": "Not Run",
+          "message": "Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/idlharness.window.html?exclude=Node": {
+      "harnessStatus": "ERROR",
+      "tests": [],
+      "error": "Error: page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:59183/dom/idlharness.window.html?exclude=Node\nCall log:\n  - navigating to \"http://127.0.0.1:59183/dom/idlharness.window.html?exclude=Node\", waiting until \"load\"\n"
+    },
+    "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-document.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchmove event listener on document",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:59183/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:59183/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:59183/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:59183/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:59183/resources/testharness.js:2869:25)\n    at http://127.0.0.1:59183/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-root.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchmove event listener on root",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:59183/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:59183/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:59183/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:59183/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:59183/resources/testharness.js:2869:25)\n    at http://127.0.0.1:59183/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-touchmove-event-listener-on-window.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchmove event listener on window",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:59183/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:59183/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:59183/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:59183/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:59183/resources/testharness.js:2869:25)\n    at http://127.0.0.1:59183/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    },
+    "/dom/events/non-cancelable-when-passive/passive-touchstart-event-listener-on-div.html": {
+      "harnessStatus": "OK",
+      "tests": [
+        {
+          "name": "passive touchstart event listener on div",
+          "status": "Fail",
+          "message": "promise_test: Unhandled rejection with value: object \"Error: action_sequence() is not implemented by testdriver-vendor.js\"Error\n    at get_stack (http://127.0.0.1:59183/resources/testharness.js:4802:21)\n    at new AssertionError (http://127.0.0.1:59183/resources/testharness.js:4795:22)\n    at assert (http://127.0.0.1:59183/resources/testharness.js:4779:19)\n    at Test.<anonymous> (http://127.0.0.1:59183/resources/testharness.js:764:29)\n    at Test.step (http://127.0.0.1:59183/resources/testharness.js:2869:25)\n    at http://127.0.0.1:59183/resources/testharness.js:2916:35Asserts runNo asserts ran"
+        }
+      ]
+    }
+  }
+}

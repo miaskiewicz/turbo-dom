@@ -1,0 +1,140 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "url": "/dom/nodes/moveBefore/form-associated-custom-element-reset.html",
+  "laneContract": {
+    "lanes": [
+      "native-spec",
+      "native-chrome-158",
+      "wasm-spec",
+      "wasm-chrome-158"
+    ],
+    "parserSelection": "TURBO_DOM_PARSER environment variable per lane process; lane-runner refuses when not explicit.",
+    "unsupportedPolicy": "FAIL is NEVER relabeled UNSUPPORTED. moveBefore IS implemented by both the native and WASM parser-backed runtimes; no API gap for this URL."
+  },
+  "lanes": {
+    "native-spec": {
+      "parserMode": "native",
+      "conformance": "spec",
+      "parserBindingReport": "native",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "native-chrome-158": {
+      "parserMode": "native",
+      "conformance": "chrome-158",
+      "parserBindingReport": "native",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "wasm-spec": {
+      "parserMode": "wasm",
+      "conformance": "spec",
+      "parserBindingReport": "wasm",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    },
+    "wasm-chrome-158": {
+      "parserMode": "wasm",
+      "conformance": "chrome-158",
+      "parserBindingReport": "wasm",
+      "overall": {
+        "status": 0,
+        "message": null
+      },
+      "subtests": [
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a document",
+          "status": 1
+        },
+        {
+          "name": "Moving a non-form ID match updates custom control form owners in a shadow tree",
+          "status": 1
+        },
+        {
+          "name": "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+          "status": 1
+        },
+        {
+          "name": "Moving a custom control without an ID across a shadow boundary resets its form owner",
+          "status": 1
+        }
+      ],
+      "runError": null
+    }
+  },
+  "rustLanes": {
+    "note": "turbo-dom-browser-env already ships ElementInternals with cross-shadow-boundary form-owner retargeting (closest_form resolves the form attribute against the element's own root tree on every read, so moveBefore across shadow boundaries flips the owner naturally). Spot-checked via per-url-runner.mjs driving parity_probe --wpt-html in chrome-158 conformance; 4/4 subtests PASS. The npm lanes above remain FAIL per batch-03's sealed contract (no ElementInternals / attachInternals in the npm runtime).",
+    "rust/browser-env/Chrome158": {
+      "verdict": "PASS",
+      "subtests": [
+        "Moving a non-form ID match updates custom control form owners in a document",
+        "Moving a non-form ID match updates custom control form owners in a shadow tree",
+        "Moving an ancestor of an ID match across a shadow boundary updates custom control form owners in both trees",
+        "Moving a custom control without an ID across a shadow boundary resets its form owner"
+      ]
+    }
+  }
+}

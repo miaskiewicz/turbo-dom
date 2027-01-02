@@ -1,0 +1,256 @@
+{
+  "browser": "158.0.8127.88",
+  "sourceSha256": "38efcb30e6299236d89977c7926d71b54303f6c7a48dbe9619885a500f5a783a",
+  "cases": [
+    {
+      "name": "single-show-modal",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "two-dialogs-nested",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a",
+            "b"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "close-earlier-keeps-later",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a",
+            "b"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "close",
+          "error": null,
+          "modalStack": [
+            "b"
+          ],
+          "targetOpen": false,
+          "targetMatchesModal": false,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "reopen-after-close-gets-higher-order",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a",
+            "b"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "close",
+          "error": null,
+          "modalStack": [
+            "b"
+          ],
+          "targetOpen": false,
+          "targetMatchesModal": false,
+          "targetIsConnected": true
+        },
+        {
+          "id": "c",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "b",
+            "c"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "show-modal-twice-throws",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "non-modal-show-stays-out",
+      "steps": [
+        {
+          "id": "a",
+          "op": "show",
+          "error": null,
+          "modalStack": [],
+          "targetOpen": true,
+          "targetMatchesModal": false,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "b"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "popover-stays-out-of-modal-stack",
+      "steps": [
+        {
+          "id": "p",
+          "op": "showPopover",
+          "error": null,
+          "modalStack": [],
+          "targetOpen": false,
+          "targetMatchesModal": false,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        }
+      ]
+    },
+    {
+      "name": "remove-pops-from-stack",
+      "steps": [
+        {
+          "id": "a",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "b",
+          "op": "showModal",
+          "error": null,
+          "modalStack": [
+            "a",
+            "b"
+          ],
+          "targetOpen": true,
+          "targetMatchesModal": true,
+          "targetIsConnected": true
+        },
+        {
+          "id": "a",
+          "op": "remove",
+          "error": null,
+          "modalStack": [
+            "b"
+          ],
+          "targetOpen": null,
+          "targetMatchesModal": null,
+          "targetIsConnected": null
+        }
+      ]
+    }
+  ]
+}

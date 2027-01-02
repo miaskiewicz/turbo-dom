@@ -1,0 +1,126 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "chrome",
+  "mode": "chrome",
+  "resources": {
+    "selection/stringifier.tentative.html": "e3225162b569f65c843cd69fb4f3f687b4a7dafdfe3a45df1005ed441e06477b",
+    "html/semantics/forms/the-input-element/range-2.html": "d6558a656501f93be864f6dfbf7e12ff7139b332f8a891f29a619c7453bbc760",
+    "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+    "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae",
+    "selection/toString-ff-bug-001.html": "18870717abb3b2c473c270013c44dd0a2df2cde81b4ce5dd21a07fb4bad52fc1"
+  },
+  "runner": {
+    "path": "harness/dom-wpt/selection-range-run.mjs",
+    "sha256": "4f68a2345a8f9d92e9902355b04692cfb2455503771321bf021186cbbf834d61"
+  },
+  "expectedFailures": [],
+  "counts": {
+    "pass": 6,
+    "expectedFailures": 0,
+    "unsupported": 0,
+    "unexpectedFailures": 1,
+    "unexpectedPasses": 0,
+    "harnessErrors": 0
+  },
+  "reports": [
+    {
+      "file": "selection/stringifier.tentative.html",
+      "engine": "chrome",
+      "mode": "chrome",
+      "host": {
+        "version": "158.0.8127.88",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "Selection: stringifier",
+          "status": 1,
+          "message": "assert_equals: expected \"foo bar\" but got \"foo bar\\n\\n\"",
+          "classification": "UNEXPECTED FAIL"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "html/semantics/forms/the-input-element/range-2.html",
+      "engine": "chrome",
+      "mode": "chrome",
+      "host": {
+        "version": "158.0.8127.88",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "range input value set to ''",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value set to an integer",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value equals 50",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value equals 100",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        },
+        {
+          "name": "range input value equals 2",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    },
+    {
+      "file": "selection/toString-ff-bug-001.html",
+      "engine": "chrome",
+      "mode": "chrome",
+      "host": {
+        "version": "158.0.8127.88",
+        "assertionProof": {
+          "name": "__window_css_failure_proof",
+          "status": 1,
+          "message": "assert_unreached: window css assertion proof Reached unreachable code"
+        }
+      },
+      "results": [
+        {
+          "name": "Can serialize a range which starts at the end of an element",
+          "status": 0,
+          "message": null,
+          "classification": "PASS"
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      }
+    }
+  ]
+}
