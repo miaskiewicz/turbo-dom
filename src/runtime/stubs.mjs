@@ -96,6 +96,23 @@ function rectOf(el) {
   const r = el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : { width: 0, height: 0 };
   return { x: 0, y: 0, top: 0, left: 0, right: r.width, bottom: r.height, width: r.width, height: r.height };
 }
+// Shared rect intersection: overlap(a, b) in the synthetic coordinate space.
+// Both rects share origin (0,0) under src/runtime/dom.mjs's synthetic geometry,
+// so the overlap width/height is min(a, b) per axis (zero when either is zero).
+function overlapRect(a, b) {
+  const x = Math.max(a.left, b.left);
+  const y = Math.max(a.top, b.top);
+  const right = Math.min(a.right, b.right);
+  const bottom = Math.min(a.bottom, b.bottom);
+  const width = Math.max(0, right - x);
+  const height = Math.max(0, bottom - y);
+  return { x, y, top: y, left: x, right: x + width, bottom: y + height, width, height };
+}
+function viewportRect(win) {
+  const w = (win && win.innerWidth) || 1024;
+  const h = (win && win.innerHeight) || 768;
+  return { x: 0, y: 0, top: 0, left: 0, right: w, bottom: h, width: w, height: h };
+}
 export class ResizeObserver {
   constructor(cb) { this.__cb = cb; }
   observe(el) {
@@ -109,25 +126,53 @@ export class ResizeObserver {
   unobserve() {}
   disconnect() {}
 }
-export class IntersectionObserver {
-  constructor(cb, opts = {}) {
-    this.__cb = cb;
-    this.root = opts.root ?? null;
-    this.rootMargin = opts.rootMargin ?? '0px';
-    this.thresholds = Array.isArray(opts.threshold) ? opts.threshold : [opts.threshold ?? 0];
-  }
-  observe(el) {
-    const cb = this.__cb;
-    Promise.resolve().then(() => {
-      const r = rectOf(el);
-      const entry = { target: el, isIntersecting: true, intersectionRatio: 1, boundingClientRect: r, intersectionRect: r, rootBounds: null, time: 0 };
-      try { cb([entry], this); } catch { /* same */ }
-    });
-  }
-  unobserve() {}
-  disconnect() {}
-  takeRecords() { return []; }
+// IntersectionObserver with layout-driven geometry. Fires once async with the
+// real target × root overlap, computed from getBoundingClientRect() boxes on
+// both sides. Positions stay at (0,0) in the synthetic model, so the overlap
+// reduces to min(width) × min(height) per axis, but the ratio ≠ 1 as soon as
+// the root is smaller than the target. Matches Chrome's area formula for
+// intersectionRatio, including the zero-area fallback. Still fires exactly
+// once per observe() — no loop, no scroll/resize re-fire.
+export function makeIntersectionObserver(win) {
+  return class IntersectionObserver {
+    constructor(cb, opts = {}) {
+      this.__cb = cb;
+      this.root = opts.root ?? null;
+      this.rootMargin = opts.rootMargin ?? '0px';
+      this.thresholds = Array.isArray(opts.threshold) ? opts.threshold : [opts.threshold ?? 0];
+    }
+    observe(el) {
+      const cb = this.__cb;
+      const rootEl = this.root;
+      Promise.resolve().then(() => {
+        const bounding = rectOf(el);
+        const rootBounds = rootEl ? rectOf(rootEl) : viewportRect(win);
+        const intersectionRect = overlapRect(bounding, rootBounds);
+        const targetArea = bounding.width * bounding.height;
+        const overlapArea = intersectionRect.width * intersectionRect.height;
+        const intersectionRatio = targetArea > 0 ? overlapArea / targetArea : 0;
+        const entry = {
+          target: el,
+          isIntersecting: intersectionRatio > 0,
+          intersectionRatio,
+          boundingClientRect: bounding,
+          intersectionRect,
+          rootBounds,
+          time: 0,
+        };
+        try { cb([entry], this); } catch { /* same */ }
+      });
+    }
+    unobserve() {}
+    disconnect() {}
+    takeRecords() { return []; }
+  };
 }
+// Backwards-compatible default export: an observer bound to no window
+// (viewport falls back to 1024×768 when the constructor is used standalone).
+// window.mjs installs `IntersectionObserver: makeIntersectionObserver(win)` on
+// every window, so the live-window path gets the real viewport size.
+export const IntersectionObserver = makeIntersectionObserver(null);
 
 // MutationObserver: real enough to be useful — fires on observed mutations would
 // require hooking every mutation; v1 is an honest queue-based stub that records

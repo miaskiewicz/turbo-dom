@@ -35,6 +35,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import vm from "node:vm";
 import { createEnvironment, createXmlEnvironment, setInlineEventHandlerCompiler } from "../../src/runtime/index.mjs";
+import { makeLocalFetch } from "../../src/runtime/local-fetch.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WPT_ROOT = resolve(HERE, "wpt-resources");
@@ -63,7 +64,12 @@ const UNSUPPORTED_PATTERNS = Object.freeze([
   [/\b(?:new\s+)?Worker\s*\(/, "dedicated Worker instantiation"],
   [/\b(?:new\s+)?SharedWorker\s*\(/, "SharedWorker instantiation"],
   [/\bimportScripts\s*\(/, "worker importScripts"],
-  [/\bfetch\s*\(/, "network fetch"],
+  // NOTE: `fetch` is NOT in this list. The per-URL runner installs a real,
+  // WPT_ROOT-aware fetch into the vm context (src/runtime/local-fetch.mjs);
+  // relative and `/…`-rooted paths read from the pinned fixture tree, and
+  // non-local origins reject with a TypeError (honest error channel, same
+  // as a real network failure). XMLHttpRequest stays unsupported — the
+  // runtime XHR is a fetch-shim that does not parse into a Document.
   [/\bXMLHttpRequest\b/, "XMLHttpRequest"],
   [/\btest_driver\b|testdriver\.send_keys|\bevent_sender\b/, "test_driver / WebDriver automation"],
   [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/, "parser-time document.write"],
@@ -79,7 +85,13 @@ const UNSUPPORTED_PATTERNS = Object.freeze([
   [/\bPointerEvent\s*\(|\bTouchEvent\s*\(/, "PointerEvent/TouchEvent constructor"],
   [/\bdocument\s*\.\s*execCommand\b/, "document.execCommand (editing)"],
   [/\b(?:window|top|parent|opener)\s*\.\s*open\s*\(/, "window.open"],
-  [/\bIntersectionObserver\s*\(/, "real IntersectionObserver with real geometry"],
+  // NOTE: `IntersectionObserver` is NOT in this list. The runtime observer
+  // (src/runtime/stubs.mjs makeIntersectionObserver) computes real
+  // target×root overlap from getBoundingClientRect boxes and fires once
+  // async with accurate `boundingClientRect` / `rootBounds` /
+  // `intersectionRect` / `intersectionRatio` / `isIntersecting`. Positions
+  // stay at (0,0) in the synthetic model (dom.mjs), so tests that depend
+  // on real scroll or layout-driven re-firing still FAIL honestly.
 ]);
 
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -441,7 +453,7 @@ function xmlContentTypeFor(url) {
 
 
 
-function buildContext(env) {
+function buildContext(env, { requestUrl } = {}) {
   // Build a sandbox whose keys are env.window's global surface, then
   // contextify it so testharness.js and inline scripts see the DOM.
   const sandbox = {};
@@ -463,6 +475,12 @@ function buildContext(env) {
   context.console = console;
   // testharness.js needs a performance.now; fall back to Date if env has none.
   if (!context.performance) context.performance = { now: () => Date.now() };
+  // A real WPT_ROOT-aware fetch: `/a/b.js` reads WPT_ROOT/a/b.js, a relative
+  // URL resolves against the WPT request path (so `./support/foo.css` from
+  // `/dom/nodes/Document.html` reads WPT_ROOT/dom/nodes/support/foo.css).
+  // Overwrites any Node host `fetch` that leaked in via globalKeys — for a
+  // test fixture a local, offline resolver is the right default.
+  context.fetch = makeLocalFetch({ root: WPT_ROOT, base: requestUrl });
   return context;
 }
 
@@ -516,7 +534,7 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
     return { lane, slug: selection.slug, url: selection.url, status: "UNSUPPORTED", reason: `${xmlContentType ? "createXmlEnvironment" : "createEnvironment"} failed: ${error.message}`, subtests: [], timeout: false, durationMs: Date.now() - start };
   }
 
-  const context = buildContext(env);
+  const context = buildContext(env, { requestUrl: selection.url });
 
   // Inline on<type>="..." content attributes compile to real Functions in the
   // vm context so handler bodies see the test harness's globals (`activated`,
