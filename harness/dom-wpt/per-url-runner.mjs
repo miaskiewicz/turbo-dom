@@ -562,6 +562,22 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
     catch { return null; }
   });
 
+  // Bridge legacy `window.event` into the vm context so scripts reading
+  // window.event during dispatch see env.window.event LIVE (env.window exposes
+  // it through a `readWindowCurrentEvent` accessor kept in sync across every
+  // dispatch, see src/runtime/events.mjs#callListener). Without the bridge,
+  // buildContext copied the accessor's pre-dispatch return value (undefined)
+  // into the sandbox once at setup and the static copy never changed, so
+  // dom/events/window-event-restored-after-throwing-onerror.html failed at
+  // its first assert_equals(window.event, outerEvent). The sandbox is always
+  // a fresh vm.createContext return so defineProperty cannot throw here.
+  Object.defineProperty(context, 'event', {
+    configurable: true,
+    enumerable: true,
+    get: () => env.window.event,
+    set: (v) => { env.window.event = v; },
+  });
+
   // Bridge on<type> property assignments on the vm context's `window` (which
   // is the sandbox itself) to env.window so our dispatchWindowEvent fires
   // them. Tests like Event-dispatch-single-activation-behavior do
