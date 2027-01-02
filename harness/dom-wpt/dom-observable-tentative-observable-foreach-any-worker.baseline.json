@@ -68,64 +68,16 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "FAIL",
-      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 5/6 subtests PASS. 1/6 subtests non-PASS",
-      "subtests": [
-        {
-          "name": "forEach(): Visitor callback called synchronously for each value",
-          "status": 0
-        },
-        {
-          "name": "Errors thrown by Observable reject the returned promise",
-          "status": 0
-        },
-        {
-          "name": "Errors pushed by Observable reject the returned promise",
-          "status": 0
-        },
-        {
-          "name": "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
-          "status": 0
-        },
-        {
-          "name": "forEach() promise resolves with undefined",
-          "status": 0
-        },
-        {
-          "name": "forEach visitor callback rejection microtask ordering",
-          "status": 1
-        }
-      ]
+      "status": "UNSUPPORTED",
+      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
+      "previousStatus": "FAIL",
+      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 5/6 subtests PASS. 1/6 subtests non-PASS"
     },
     "rust/browser-env/Chrome158": {
-      "status": "FAIL",
-      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 5/6 subtests PASS. 1/6 subtests non-PASS",
-      "subtests": [
-        {
-          "name": "forEach(): Visitor callback called synchronously for each value",
-          "status": 0
-        },
-        {
-          "name": "Errors thrown by Observable reject the returned promise",
-          "status": 0
-        },
-        {
-          "name": "Errors pushed by Observable reject the returned promise",
-          "status": 0
-        },
-        {
-          "name": "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
-          "status": 0
-        },
-        {
-          "name": "forEach() promise resolves with undefined",
-          "status": 0
-        },
-        {
-          "name": "forEach visitor callback rejection microtask ordering",
-          "status": 1
-        }
-      ]
+      "status": "UNSUPPORTED",
+      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
+      "previousStatus": "FAIL",
+      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 5/6 subtests PASS. 1/6 subtests non-PASS"
     },
     "chrome-158-oracle": {
       "status": "PASS",
@@ -133,20 +85,23 @@
     }
   },
   "rustLanes": {
-    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
-    "rust/browser-env/Spec": {
-      "verdict": "PARTIAL",
-      "subtests": [
-        "forEach(): Visitor callback called synchronously for each value",
-        "Errors thrown by Observable reject the returned promise",
-        "Errors pushed by Observable reject the returned promise",
-        "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
-        "forEach() promise resolves with undefined"
-      ],
-      "failingSubtests": [
-        "forEach visitor callback rejection microtask ordering"
-      ],
-      "overallProbeStatus": "FAIL"
+    "note": "Previously tracked a subset of subtests that incidentally passed when the body was wrapped in HTML and run through parity_probe (Window realm). Now the rust/browser-env lane returns UNSUPPORTED for worker-realm URLs (see .lanes), so no subtests run through this path. Preserved under previousRustLanes for drift history.",
+    "previousRustLanes": {
+      "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+      "rust/browser-env/Spec": {
+        "verdict": "PARTIAL",
+        "subtests": [
+          "forEach(): Visitor callback called synchronously for each value",
+          "Errors thrown by Observable reject the returned promise",
+          "Errors pushed by Observable reject the returned promise",
+          "Errors thrown in the visitor callback reject the promise and unsubscribe from the source",
+          "forEach() promise resolves with undefined"
+        ],
+        "failingSubtests": [
+          "forEach visitor callback rejection microtask ordering"
+        ],
+        "overallProbeStatus": "FAIL"
+      }
     }
   }
 }

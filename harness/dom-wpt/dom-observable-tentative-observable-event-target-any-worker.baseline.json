@@ -61,40 +61,16 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "FAIL",
-      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 2/3 subtests PASS. 1/3 subtests non-PASS",
-      "subtests": [
-        {
-          "name": "EventTarget.when() returns an Observable",
-          "status": 1
-        },
-        {
-          "name": "Aborting the subscription should stop the emission of events",
-          "status": 0
-        },
-        {
-          "name": "EventTarget Observables can multicast subscriptions for event handling",
-          "status": 0
-        }
-      ]
+      "status": "UNSUPPORTED",
+      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
+      "previousStatus": "FAIL",
+      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 2/3 subtests PASS. 1/3 subtests non-PASS"
     },
     "rust/browser-env/Chrome158": {
-      "status": "FAIL",
-      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/3 subtests PASS. 1/3 subtests non-PASS",
-      "subtests": [
-        {
-          "name": "EventTarget.when() returns an Observable",
-          "status": 1
-        },
-        {
-          "name": "Aborting the subscription should stop the emission of events",
-          "status": 0
-        },
-        {
-          "name": "EventTarget Observables can multicast subscriptions for event handling",
-          "status": 0
-        }
-      ]
+      "status": "UNSUPPORTED",
+      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
+      "previousStatus": "FAIL",
+      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 2/3 subtests PASS. 1/3 subtests non-PASS"
     },
     "chrome-158-oracle": {
       "status": "PASS",
@@ -102,17 +78,20 @@
     }
   },
   "rustLanes": {
-    "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
-    "rust/browser-env/Spec": {
-      "verdict": "PARTIAL",
-      "subtests": [
-        "Aborting the subscription should stop the emission of events",
-        "EventTarget Observables can multicast subscriptions for event handling"
-      ],
-      "failingSubtests": [
-        "EventTarget.when() returns an Observable"
-      ],
-      "overallProbeStatus": "FAIL"
+    "note": "Previously tracked a subset of subtests that incidentally passed when the body was wrapped in HTML and run through parity_probe (Window realm). Now the rust/browser-env lane returns UNSUPPORTED for worker-realm URLs (see .lanes), so no subtests run through this path. Preserved under previousRustLanes for drift history.",
+    "previousRustLanes": {
+      "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+      "rust/browser-env/Spec": {
+        "verdict": "PARTIAL",
+        "subtests": [
+          "Aborting the subscription should stop the emission of events",
+          "EventTarget Observables can multicast subscriptions for event handling"
+        ],
+        "failingSubtests": [
+          "EventTarget.when() returns an Observable"
+        ],
+        "overallProbeStatus": "FAIL"
+      }
     }
   }
 }
