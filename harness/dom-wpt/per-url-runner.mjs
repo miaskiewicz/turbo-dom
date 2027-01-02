@@ -93,8 +93,17 @@ function sha256Hex(bytes) {
 // batches 1..33. Returns { relPath, expectedSha256 }:
 //   relPath        - WPT-rooted relative path to the HTML fixture on disk
 //   expectedSha256 - hex digest the fixture bytes must match
-function resolveFixture(selection) {
-  // Path: prefer an explicit field, else derive from URL.
+//
+// Three on-disk schemas are supported:
+//   - original: top-level `sourcePath`/`sourceFile`/`localSource` + top-level
+//               `sourceSha256`/`fixtureSha256`.
+//   - dom-wpt/selection/1: `sourceFile` + inline `resources[]` carrying each
+//                          path's `sha256` (batch 20/21/23 moveBefore cluster).
+//   - variants: `variants[0].source` + a sibling
+//               `batch-NN.resources-manifest.json` keyed by the same relPath
+//               (batch 2/17 Event-timestamp + insertion-removing-steps).
+export function resolveFixture(selection) {
+  // Path: prefer an explicit field, else derive from URL or a variant.
   let rel = selection.sourcePath ?? selection.sourceFile ?? selection.localSource;
   if (typeof rel === "string" && rel.startsWith("harness/dom-wpt/wpt-resources/")) {
     rel = rel.slice("harness/dom-wpt/wpt-resources/".length);
@@ -106,6 +115,13 @@ function resolveFixture(selection) {
     if (rel.startsWith("harness/dom-wpt/wpt-resources/")) {
       rel = rel.slice("harness/dom-wpt/wpt-resources/".length);
     }
+  }
+  // variants-schema: batch 2 / 17 carry `variants[0].source` with no top-level
+  // path. Single-variant HTML fixtures only — multi-variant selections aren't
+  // in this set and would need their own cohort entry.
+  if (!rel && Array.isArray(selection.variants) && selection.variants[0]
+      && typeof selection.variants[0].source === "string") {
+    rel = selection.variants[0].source;
   }
   if (!rel && typeof selection.url === "string") {
     rel = selection.url.replace(/^\/+/, "").split(/[?#]/, 1)[0];
@@ -122,13 +138,29 @@ function resolveFixture(selection) {
   }
   if (!rel) throw new Error(`cannot resolve fixture path for ${selection.slug}`);
 
-  // Hash: the field name varies.
-  const expectedSha256 = selection.sourceSha256 ?? selection.fixtureSha256;
+  // Hash: top-level wins, then inline resources[], then the batch manifest.
+  let expectedSha256 = selection.sourceSha256 ?? selection.fixtureSha256;
+  if (!expectedSha256 && Array.isArray(selection.resources)) {
+    for (const r of selection.resources) {
+      if (r && r.path === rel && typeof r.sha256 === "string") {
+        expectedSha256 = r.sha256;
+        break;
+      }
+    }
+  }
+  if (!expectedSha256 && Number.isInteger(selection.batch)) {
+    const mfPath = resolve(WPT_ROOT, `batch-${String(selection.batch).padStart(2, "0")}.resources-manifest.json`);
+    if (existsSync(mfPath)) {
+      const mf = JSON.parse(readFileSync(mfPath, "utf8"));
+      const entry = mf?.resources?.[rel];
+      if (entry && typeof entry.sha256 === "string") expectedSha256 = entry.sha256;
+    }
+  }
   if (!expectedSha256) throw new Error(`selection ${selection.slug} carries no sourceSha256/fixtureSha256`);
   return { relPath: rel, expectedSha256 };
 }
 
-function readVerifiedSource(selection) {
+export function readVerifiedSource(selection) {
   const { relPath, expectedSha256 } = resolveFixture(selection);
   const sourcePath = resolve(WPT_ROOT, relPath);
   const bytes = readFileSync(sourcePath);
@@ -529,6 +561,22 @@ async function runNpmNativeLane(selection, laneCfg, lane, { timeoutMs }) {
     const code = "(function(event){\n" + source + "\n})";
     try { return vm.runInContext(code, context, { filename: "inline-handler", timeout: timeoutMs }); }
     catch { return null; }
+  });
+
+  // Bridge legacy `window.event` into the vm context so scripts reading
+  // window.event during dispatch see env.window.event LIVE (env.window exposes
+  // it through a `readWindowCurrentEvent` accessor kept in sync across every
+  // dispatch, see src/runtime/events.mjs#callListener). Without the bridge,
+  // buildContext copied the accessor's pre-dispatch return value (undefined)
+  // into the sandbox once at setup and the static copy never changed, so
+  // dom/events/window-event-restored-after-throwing-onerror.html failed at
+  // its first assert_equals(window.event, outerEvent). The sandbox is always
+  // a fresh vm.createContext return so defineProperty cannot throw here.
+  Object.defineProperty(context, 'event', {
+    configurable: true,
+    enumerable: true,
+    get: () => env.window.event,
+    set: (v) => { env.window.event = v; },
   });
 
   // Bridge on<type> property assignments on the vm context's `window` (which
