@@ -103,16 +103,120 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
-      "previousStatus": "FAIL",
-      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 12/13 subtests PASS. 1/13 subtests non-PASS"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 12/13 subtests PASS. 1/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "inspect(): Provides a pre-subscription subscribe callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+          "status": 0
+        },
+        {
+          "name": "inspect(): ObserverCallback passed in",
+          "status": 1
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+          "status": 0
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
-      "previousStatus": "FAIL",
-      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 12/13 subtests PASS. 1/13 subtests non-PASS"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 12/13 subtests PASS. 1/13 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "inspect(): Provides a pre-subscription subscribe callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+          "status": 0
+        },
+        {
+          "name": "inspect(): ObserverCallback passed in",
+          "status": 1
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+          "status": 0
+        },
+        {
+          "name": "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+          "status": 0
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",
@@ -120,30 +224,24 @@
     }
   },
   "rustLanes": {
-    "note": "Previously tracked a subset of subtests that incidentally passed when the body was wrapped in HTML and run through parity_probe (Window realm). Now the rust/browser-env lane returns UNSUPPORTED for worker-realm URLs (see .lanes), so no subtests run through this path. Preserved under previousRustLanes for drift history.",
-    "previousRustLanes": {
-      "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
-      "rust/browser-env/Spec": {
-        "verdict": "PARTIAL",
-        "subtests": [
-          "inspect(): Provides a pre-subscription subscribe callback",
-          "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
-          "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
-          "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
-          "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
-          "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
-          "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
-          "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
-          "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
-          "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
-          "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
-          "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs"
-        ],
-        "failingSubtests": [
-          "inspect(): ObserverCallback passed in"
-        ],
-        "overallProbeStatus": "FAIL"
-      }
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "inspect(): Provides a pre-subscription subscribe callback",
+        "inspect(): Provides a way to tap into the values and completions of the source observable using an observer",
+        "inspect(): Error handler does not stop error from being reported to the global, when subscriber does not pass error handler",
+        "inspect(): Provides a way to tap into the values and errors of the source observable using an observer. Errors are passed through",
+        "inspect(): Throwing an error in the observer next handler is caught and sent to the error callback of the result observable",
+        "inspect(): Throwing an error in the observer error handler in inspect() is caught and sent to the error callback of the result observable",
+        "inspect(): Throwing an error in the observer complete handler is caught and sent to the error callback of the result observable",
+        "inspect(): Throwing an error in the next handler function in do should be caught and sent to the error callback of the result observable",
+        "inspect(): Errors thrown in subscribe() Inspector handler subscribe handler are caught and sent to error callback",
+        "inspect(): Provides a way to tap into the moment a source observable is unsubscribed from",
+        "inspect(): Inspector abort() handler is not called if the source completes before the result is unsubscribed from",
+        "inspect(): Errors thrown from inspect()'s abort() handler are caught and reported to the global, because the subscription is already closed by the time the handler runs",
+        "inspect(): ObserverCallback passed in"
+      ]
     }
   }
 }

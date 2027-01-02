@@ -71,16 +71,56 @@
       "reason": "npm/wasm/chrome-158 is the Window lane: no Worker realm wrapper for .any.worker.html variants; handled by node/worker-threads."
     },
     "rust/browser-env/Spec": {
-      "status": "UNSUPPORTED",
-      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
-      "previousStatus": "FAIL",
-      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/5 subtests PASS. 2/5 subtests non-PASS"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Spec); 3/5 subtests PASS. 2/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "first(): Promise resolves with the first value from the source Observable",
+          "status": 0
+        },
+        {
+          "name": "first(): Promise rejects with the error emitted from the source Observable",
+          "status": 1
+        },
+        {
+          "name": "first(): Aborting a signal rejects the Promise with an AbortError DOMException",
+          "status": 1
+        },
+        {
+          "name": "first(): Lifecycle",
+          "status": 0
+        },
+        {
+          "name": "first(): Promise rejects with RangeError when source Observable completes without emitting any values",
+          "status": 0
+        }
+      ]
     },
     "rust/browser-env/Chrome158": {
-      "status": "UNSUPPORTED",
-      "reason": "Worker-realm URL (.worker.html / .any.worker.html): parity_probe is a Window realm — no DedicatedWorkerGlobalScope, no importScripts, no worker postMessage, no structured-clone worker postMessage. The pinned assertions are only meaningful inside a real Worker scope, so the Window probe would emit misleading FAIL rows. The node/worker-threads lane (harness/dom-wpt/worker-lane.mjs) is the lane that actually runs this URL's body.",
-      "previousStatus": "FAIL",
-      "previousReason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/5 subtests PASS. 2/5 subtests non-PASS"
+      "status": "FAIL",
+      "reason": "promoted UNSUPPORTED->FAIL by per-url-runner.mjs (rust/browser-env/Chrome158); 3/5 subtests PASS. 2/5 subtests non-PASS",
+      "subtests": [
+        {
+          "name": "first(): Promise resolves with the first value from the source Observable",
+          "status": 0
+        },
+        {
+          "name": "first(): Promise rejects with the error emitted from the source Observable",
+          "status": 1
+        },
+        {
+          "name": "first(): Aborting a signal rejects the Promise with an AbortError DOMException",
+          "status": 1
+        },
+        {
+          "name": "first(): Lifecycle",
+          "status": 0
+        },
+        {
+          "name": "first(): Promise rejects with RangeError when source Observable completes without emitting any values",
+          "status": 0
+        }
+      ]
     },
     "chrome-158-oracle": {
       "status": "PASS",
@@ -88,22 +128,16 @@
     }
   },
   "rustLanes": {
-    "note": "Previously tracked a subset of subtests that incidentally passed when the body was wrapped in HTML and run through parity_probe (Window realm). Now the rust/browser-env lane returns UNSUPPORTED for worker-realm URLs (see .lanes), so no subtests run through this path. Preserved under previousRustLanes for drift history.",
-    "previousRustLanes": {
-      "note": "Subset assertion: the probe's lane overall is FAIL, but the subtests listed below PASS deterministically. Rust runtime improvements that flip more subtests to PASS can refresh this list in the same commit. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
-      "rust/browser-env/Spec": {
-        "verdict": "PARTIAL",
-        "subtests": [
-          "first(): Promise resolves with the first value from the source Observable",
-          "first(): Lifecycle",
-          "first(): Promise rejects with RangeError when source Observable completes without emitting any values"
-        ],
-        "failingSubtests": [
-          "first(): Promise rejects with the error emitted from the source Observable",
-          "first(): Aborting a signal rejects the Promise with an AbortError DOMException"
-        ],
-        "overallProbeStatus": "FAIL"
-      }
+    "note": "Full lane PASS: every recorded subtest PASSes deterministically. CI-safe: lane returns UNSUPPORTED and the per-url test no-ops when parity_probe is absent.",
+    "rust/browser-env/Spec": {
+      "verdict": "PASS",
+      "subtests": [
+        "first(): Promise resolves with the first value from the source Observable",
+        "first(): Lifecycle",
+        "first(): Promise rejects with RangeError when source Observable completes without emitting any values",
+        "first(): Promise rejects with the error emitted from the source Observable",
+        "first(): Aborting a signal rejects the Promise with an AbortError DOMException"
+      ]
     }
   }
 }

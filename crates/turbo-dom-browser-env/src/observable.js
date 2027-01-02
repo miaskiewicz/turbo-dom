@@ -327,8 +327,11 @@
     });
   });
   method(observableProto,'inspect',0,function(hooks){
-    record(this,'Observable');dictionary(hooks,'ObservableInspector');const source=this,inspector={__proto__:null};
-    if(hooks!=null){const names=['abort','complete','error','next','subscribe'];for(let i=0;i<names.length;i++){const name=names[i],fn=hooks[name];if(fn!==undefined&&fn!==null)inspector[name]=callable(fn,name);}}
+    record(this,'Observable');const source=this,inspector={__proto__:null};
+    // WHATWG Observable: inspect(observerOrCallback) accepts a bare ObserverCallback
+    // (treated as `next`) or an ObservableInspector dictionary; mirrors subscribe/observerFrom.
+    if(typeof hooks==='function'){inspector.next=callable(hooks,'next');}
+    else{dictionary(hooks,'ObservableInspector');if(hooks!=null){const names=['abort','complete','error','next','subscribe'];for(let i=0;i<names.length;i++){const name=names[i],fn=hooks[name];if(fn!==undefined&&fn!==null)inspector[name]=callable(fn,name);}}}
     return new Observable(sink=>{
       let terminal=false;const signal=apply(sinkSignal,sink,[]);
       try{if(inspector.subscribe)apply(inspector.subscribe,undefined,[]);}catch(error){terminal=true;apply(sinkError,sink,[error]);return;}
